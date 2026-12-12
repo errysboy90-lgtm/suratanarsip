@@ -23,7 +23,7 @@
 
         ctx.el.innerHTML =
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
-          '  <div><h1 class="h1">Arsip E-Faktur (DJP)</h1><p class="text-sm text-muted">Nomor E-Faktur bersifat permanen (immutable) setelah diunggah</p></div>' +
+          '  <div><h1 class="h1">Arsip E-Faktur (Coretax / DJP)</h1><p class="text-sm text-muted">Arsip faktur pajak keluaran/masukan terbitan Coretax DJP</p></div>' +
           (canEdit ? '<a href="#/efaktur-form" class="btn btn-primary">' + window.ikon('upload', 16) + ' Upload E-Faktur</a>' : '') +
           '</div>' +
           '<div class="table-wrap"><table class="table"><thead><tr><th>Nomor E-Faktur</th><th>Tujuan / Customer</th><th>Tanggal</th><th>Nilai Faktur</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
@@ -33,30 +33,30 @@
       document.querySelectorAll('.btn-edit-ef').forEach(function (b) {
         b.onclick = function () {
           window.Q('getEFakturById', { id: b.dataset.id }).then(function (r) {
-            window.Modal.open('Edit Metadata E-Faktur',
+            window.Modal.open('Edit E-Faktur',
               '<form id="ef-edit-form">' +
-              '  <div class="form-group"><label class="form-label">Nomor E-Faktur (IMMUTABLE — Tidak Dapat Diubah)</label><input class="form-control font-mono" value="' + window.esc(r.nomorEFaktur) + '" readonly disabled /></div>' +
+              '  <div class="form-group"><label class="form-label">Nomor E-Faktur Coretax / DJP</label><input id="ef-ed-nomor" class="form-control font-mono" value="' + window.esc(r.nomorEFaktur) + '" required /></div>' +
               '  <div class="form-group"><label class="form-label">Tujuan / Customer</label><input id="ef-ed-cust" class="form-control" value="' + window.esc(r.tujuanCustomer) + '" required /></div>' +
               '  <div class="grid grid-2 gap-3">' +
               '    <div class="form-group"><label class="form-label">Tanggal E-Faktur</label><input type="date" id="ef-ed-tgl" class="form-control" value="' + window.esc(r.tanggalEFaktur) + '" required /></div>' +
               '    <div class="form-group"><label class="form-label">Nilai Faktur (Rp)</label><input type="number" id="ef-ed-nilai" class="form-control" value="' + window.esc(r.nilaiFaktur) + '" /></div>' +
               '  </div>' +
               '  <div class="form-group"><label class="form-label">Catatan</label><input id="ef-ed-cat" class="form-control" value="' + window.esc(r.catatan || '') + '" /></div>' +
-              '  <button type="submit" class="btn btn-primary">Simpan Metadata</button>' +
+              '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
               '</form>',
               function () {
                 document.getElementById('ef-edit-form').onsubmit = function (e) {
                   e.preventDefault();
-                  // Sengaja TIDAK mengirim nomorEFaktur agar server-side immutability tetap terjaga
                   window.T('updateEFaktur', {
                     id: r.id,
+                    nomorEFaktur: document.getElementById('ef-ed-nomor').value.trim(),
                     tujuanCustomer: document.getElementById('ef-ed-cust').value.trim(),
                     tanggalEFaktur: document.getElementById('ef-ed-tgl').value,
                     nilaiFaktur: Number(document.getElementById('ef-ed-nilai').value || 0),
                     catatan: document.getElementById('ef-ed-cat').value.trim()
                   }, { sesudah: [['getEFakturList', {}]] }).then(function () {
                     window.Modal.close();
-                    window.Toast.show('Metadata E-Faktur diperbarui.', 'success');
+                    window.Toast.show('E-Faktur berhasil diperbarui.', 'success');
                     window.Router.muatUlang();
                   }).catch(function (err) { window.Toast.show(err.message, 'error'); });
                 };
@@ -84,7 +84,7 @@
         '  <h1 class="h2 mb-4">Upload E-Faktur Baru</h1>' +
         '  <form id="ef-form">' +
         '    <div class="grid grid-2 gap-3">' +
-        '      <div class="form-group"><label class="form-label">Nomor E-Faktur DJP (Wajib &amp; Permanen)</label><input id="ef-nomor" class="form-control font-mono" required placeholder="010.004-26.12345678" /></div>' +
+        '      <div class="form-group"><label class="form-label">Nomor E-Faktur Coretax / DJP</label><input id="ef-nomor" class="form-control font-mono" required placeholder="04002500001234567" /></div>' +
         '      <div class="form-group"><label class="form-label">Tujuan / Customer</label><input id="ef-cust" class="form-control" required /></div>' +
         '    </div>' +
         '    <div class="grid grid-2 gap-3">' +

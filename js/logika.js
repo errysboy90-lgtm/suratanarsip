@@ -748,18 +748,23 @@ var CC = {
   CC.A['updateEFaktur'] = {
     roles: ['SUPER_ADMIN', 'ADMIN'], tulis: true,
     fn: function (ctx, p) {
-      // PRD CRIT-01 & AC-EFAKTUR-02: nomorEFaktur IMMUTABLE
-      if (p.nomorEFaktur !== undefined) {
-        throw err('EFAKTUR_IMMUTABLE_FIELD', 'Nomor E-Faktur DJP bersifat permanen (immutable) dan tidak dapat diubah.');
-      }
       var r = CC.env.db.get('EFaktur', p.id);
       if (!r || r.deletedAt) throw err('NOT_FOUND', 'E-Faktur tidak ditemukan.');
       var patch = {};
+      if (p.nomorEFaktur !== undefined) {
+        var norm = normalisasiEFaktur(p.nomorEFaktur);
+        if (!norm) throw err('VALIDATION', 'Nomor E-Faktur Coretax/DJP wajib diisi.');
+        var dup = CC.env.db.all('EFaktur').filter(function (x) {
+          return !x.deletedAt && x.id !== p.id && normalisasiEFaktur(x.nomorEFaktur) === norm;
+        })[0];
+        if (dup) throw err('DUPLICATE_EFAKTUR', 'Nomor E-Faktur "' + norm + '" sudah digunakan oleh faktur lain.');
+        patch.nomorEFaktur = norm;
+      }
       ['tujuanCustomer', 'tanggalEFaktur', 'nilaiFaktur', 'catatan'].forEach(function (k) {
         if (p[k] !== undefined) patch[k] = p[k];
       });
       CC.env.db.update('EFaktur', p.id, patch);
-      logAktivitas(ctx.user, 'UPDATE', 'EFAKTUR', p.id, 'Update metadata E-Faktur ' + r.nomorEFaktur);
+      logAktivitas(ctx.user, 'UPDATE', 'EFAKTUR', p.id, 'Update E-Faktur ' + (patch.nomorEFaktur || r.nomorEFaktur));
       return CC.env.db.get('EFaktur', p.id);
     }
   };
