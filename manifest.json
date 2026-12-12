@@ -1,0 +1,10 @@
+{
+  "name": "e-SURAT UMKM v3.2.1",
+  "short_name": "e-SURAT UMKM",
+  "description": "Sistem Manajemen Persuratan & Arsip Digital Pengadaan",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d1321",
+  "theme_color": "#00d4ff",
+  "icons": []
+}
