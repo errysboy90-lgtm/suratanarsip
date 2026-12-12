@@ -174,30 +174,35 @@
         '    <div class="flex items-center justify-between mb-6">' +
         '      <div class="flex items-center gap-3">' +
         '        <span style="color:var(--primary-container)">' + window.ikon('lock', 26) + '</span>' +
-        '        <div><h1 class="h2">Masuk ke Sistem</h1><p class="text-xs text-muted">e-SURAT UMKM v3.2.1</p></div>' +
+        '        <div><h1 class="h2">Masuk ke Sistem</h1><p class="text-xs text-muted">e-SURAT UMKM v3.2.1 &bull; ' + ((window.CONFIG && !window.CONFIG.USE_MOCK && window.CONFIG.GAS_API_URL) ? '<span style="color:var(--tertiary)">Terhubung ke GAS</span>' : '<span style="color:var(--amber)">Mode Demo Lokal</span>') + '</p></div>' +
         '      </div>' +
         '      <a href="#/landing" class="btn btn-secondary btn-sm">Beranda</a>' +
         '    </div>' +
         '    <form id="login-form">' +
         '      <div class="form-group"><label class="form-label" for="login-user">Username</label><input id="login-user" class="form-control" required autocomplete="username" placeholder="superadmin / admin / staff" /></div>' +
-        '      <div class="form-group"><label class="form-label" for="login-pass">Password</label><input id="login-pass" type="password" class="form-control" required autocomplete="current-password" placeholder="••••••••" /></div>' +
+        '      <div class="form-group"><label class="form-label" for="login-pass">Password</label>' +
+        '        <div style="position:relative">' +
+        '          <input id="login-pass" type="password" class="form-control" style="padding-right:46px" required autocomplete="current-password" placeholder="••••••••" />' +
+        '          <button type="button" id="btn-toggle-pass" aria-label="Lihat atau sembunyikan password" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;min-width:40px;min-height:40px;display:flex;align-items:center;justify-content:center">' + window.ikon('eye', 18) + '</button>' +
+        '        </div>' +
+        '      </div>' +
         '      <div id="login-err" class="text-sm mb-3" style="color:var(--error)"></div>' +
         '      <button type="submit" class="btn btn-primary w-full" id="btn-login-submit">Masuk Sekarang</button>' +
         '    </form>' +
-        (window.CONFIG && window.CONFIG.USE_MOCK
-          ? '<div class="mt-4 p-3 glass-card text-xs"><div class="text-muted mb-2"><b>Akun Demo Instan</b> (password: <code>password123</code>):</div><div class="flex flex-wrap gap-2"><button type="button" class="btn btn-secondary btn-sm demo-fill" data-u="superadmin">Super Admin</button><button type="button" class="btn btn-secondary btn-sm demo-fill" data-u="admin">Admin</button><button type="button" class="btn btn-secondary btn-sm demo-fill" data-u="staff">Staff</button></div></div>'
-          : '') +
         '  </div>' +
         '</div>';
     },
     afterRender: function () {
       window.API.hangatkan('admin');
-      document.querySelectorAll('.demo-fill').forEach(function (b) {
-        b.onclick = function () {
-          document.getElementById('login-user').value = b.dataset.u;
-          document.getElementById('login-pass').value = 'password123';
+      var toggleBtn = document.getElementById('btn-toggle-pass');
+      var passInp = document.getElementById('login-pass');
+      if (toggleBtn && passInp) {
+        toggleBtn.onclick = function () {
+          var isHidden = passInp.type === 'password';
+          passInp.type = isHidden ? 'text' : 'password';
+          toggleBtn.style.color = isHidden ? 'var(--primary)' : 'var(--text-muted)';
         };
-      });
+      }
       document.getElementById('login-form').onsubmit = function (e) {
         e.preventDefault();
         var btn = document.getElementById('btn-login-submit');
