@@ -99,11 +99,6 @@
         }).join('') || '<p class="text-sm text-muted">Tidak ada tenggat mendesak dalam 90 hari.</p>';
 
         ctx.el.innerHTML =
-          '<div class="mb-4">' +
-          '  <div class="text-xs text-muted mb-1">e-SURAT UMKM &rsaquo; <span style="color:var(--primary)">Dashboard</span></div>' +
-          '  <h1 class="h1">Selamat Datang, ' + window.esc(perusahaan) + '!</h1>' +
-          '</div>' +
-
           '<div class="grid grid-4 gap-3 mb-6">' +
           '  <a href="#/surat-masuk-form" class="btn btn-gradient">+ Tambah Surat Masuk</a>' +
           (!isStaff ? '<a href="#/surat-keluar-form" class="btn btn-secondary">' + window.ikon('send', 16) + ' Terbitkan Surat Keluar</a>' : '') +
@@ -112,11 +107,11 @@
           '</div>' +
 
           '<div class="grid grid-5 gap-3 mb-6">' +
-          '  <div class="glass-card cyan-glow p-5"><div class="flex items-center justify-between mb-3"><span style="color:var(--primary)">' + window.ikon('inbox', 20) + '</span><span class="badge badge-emerald">Aktif</span></div><div class="h1">' + (k.suratMasuk || 0) + '</div><div class="text-xs text-muted mt-1">Total Surat Masuk</div></div>' +
-          '  <div class="glass-card purple-glow p-5"><div class="flex items-center justify-between mb-3"><span style="color:var(--secondary)">' + window.ikon('send', 20) + '</span><span class="badge badge-emerald">Draf: ' + (k.suratKeluarDraf || 0) + '</span></div><div class="h1">' + (k.suratKeluarTerbit || 0) + '</div><div class="text-xs text-muted mt-1">Total Surat Keluar Terbit</div></div>' +
-          '  <div class="glass-card cyan-glow p-5"><div class="flex items-center justify-between mb-3"><span style="color:var(--primary)">' + window.ikon('contract', 20) + '</span><span class="badge badge-cyan">Keluar</span></div><div class="h1">' + (k.kontrakKeluarAktif || 0) + '</div><div class="text-xs text-muted mt-1">Kontrak Keluar Aktif</div></div>' +
-          '  <div class="glass-card purple-glow p-5"><div class="flex items-center justify-between mb-3"><span style="color:var(--secondary)">' + window.ikon('check', 20) + '</span><span class="badge badge-purple">Masuk</span></div><div class="h1">' + (k.kontrakMasukAktif || 0) + '</div><div class="text-xs text-muted mt-1">Kontrak Masuk Aktif</div></div>' +
-          '  <div class="glass-card error-glow p-5"><div class="flex items-center justify-between mb-3"><span style="color:var(--error)">' + window.ikon('radar', 20) + '</span><span class="badge badge-red">Darurat</span></div><div class="h1" style="color:var(--error)">' + (k.radarUrgent || 0) + ' H-7</div><div class="text-xs text-muted mt-1">Radar Tenggat Alert</div></div>' +
+          '  <div class="glass-card cyan-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(0,212,255,0.15);color:var(--primary);display:inline-flex">' + window.ikon('inbox', 20) + '</span><span class="badge badge-emerald">Aktif</span></div><div class="h1">' + (k.suratMasuk || 0) + '</div><div class="text-xs text-muted mt-1">Total Surat Masuk</div></div>' +
+          '  <div class="glass-card purple-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(87,27,193,0.28);color:var(--secondary);display:inline-flex">' + window.ikon('send', 20) + '</span><span class="badge badge-emerald">Draf: ' + (k.suratKeluarDraf || 0) + '</span></div><div class="h1">' + (k.suratKeluarTerbit || 0) + '</div><div class="text-xs text-muted mt-1">Total Surat Keluar Terbit</div></div>' +
+          '  <div class="glass-card cyan-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(0,212,255,0.15);color:var(--primary);display:inline-flex">' + window.ikon('contract', 20) + '</span><span class="badge badge-cyan">Keluar</span></div><div class="h1">' + (k.kontrakKeluarAktif || 0) + '</div><div class="text-xs text-muted mt-1">Kontrak Keluar Aktif</div></div>' +
+          '  <div class="glass-card purple-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(87,27,193,0.28);color:var(--secondary);display:inline-flex">' + window.ikon('check', 20) + '</span><span class="badge badge-purple">Masuk</span></div><div class="h1">' + (k.kontrakMasukAktif || 0) + '</div><div class="text-xs text-muted mt-1">Kontrak Masuk Aktif</div></div>' +
+          '  <div class="glass-card error-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(147,0,10,0.4);color:var(--error);display:inline-flex">' + window.ikon('radar', 20) + '</span><span class="badge badge-red">Darurat</span></div><div class="h1" style="color:var(--error)">' + (k.radarUrgent || 0) + ' H-7</div><div class="text-xs text-muted mt-1">Radar Tenggat Alert</div></div>' +
           '</div>' +
 
           '<div class="glass-card cyan-glow p-6 mb-6">' +

@@ -320,28 +320,20 @@
   // ==========================================================================
   window.Shell = {
     NAV: [
-      { group: 'Utama', items: [
-        { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
-        { id: 'surat-masuk', label: 'Surat Masuk', icon: 'inbox', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
-        { id: 'surat-keluar', label: 'Surat Keluar', icon: 'send', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] }
-      ]},
-      { group: 'Kontrak & Keuangan', items: [
-        { id: 'kontrak-keluar', label: 'Kontrak Keluar', icon: 'contract', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
-        { id: 'kontrak-masuk', label: 'Kontrak Masuk', icon: 'contract', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
-        { id: 'efaktur', label: 'E-Faktur', icon: 'receipt', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
-        { id: 'berita-acara', label: 'Berita Acara', icon: 'gavel', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] }
-      ]},
-      { group: 'Arsip, CRM & Laporan', items: [
-        { id: 'arsip-radar', label: 'Arsip & Radar Tenggat', icon: 'radar', roles: ['SUPER_ADMIN', 'ADMIN'] },
-        { id: 'crm-kontak', label: 'CRM Kontak', icon: 'contacts', roles: ['SUPER_ADMIN', 'ADMIN'] },
-        { id: 'laporan', label: 'Laporan & Ekspor', icon: 'chart', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
-        { id: 'log-aktivitas', label: 'Log Aktivitas', icon: 'history', roles: ['SUPER_ADMIN', 'ADMIN'] }
-      ]},
-      { group: 'Administrasi', items: [
-        { id: 'master-data', label: 'Perusahaan & Pejabat', icon: 'building', roles: ['SUPER_ADMIN'] },
-        { id: 'pengguna', label: 'Manajemen Pengguna', icon: 'shield', roles: ['SUPER_ADMIN'] },
-        { id: 'pengaturan', label: 'Pengaturan & Doc Engine', icon: 'settings', roles: ['SUPER_ADMIN', 'ADMIN'] }
-      ]}
+      { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
+      { id: 'surat-masuk', label: 'Surat Masuk', icon: 'inbox', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
+      { id: 'surat-keluar', label: 'Surat Keluar', icon: 'send', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
+      { id: 'kontrak-keluar', label: 'Kontrak Keluar', icon: 'contract', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
+      { id: 'kontrak-masuk', label: 'Kontrak Masuk', icon: 'contract', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
+      { id: 'efaktur', label: 'E-Faktur', icon: 'receipt', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
+      { id: 'berita-acara', label: 'Berita Acara', icon: 'gavel', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
+      { id: 'arsip-radar', label: 'Arsip & Radar Tenggat', icon: 'radar', roles: ['SUPER_ADMIN', 'ADMIN'] },
+      { id: 'crm-kontak', label: 'CRM Kontak', icon: 'contacts', roles: ['SUPER_ADMIN', 'ADMIN'] },
+      { id: 'laporan', label: 'Laporan & Ekspor', icon: 'chart', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
+      { id: 'log-aktivitas', label: 'Log Aktivitas', icon: 'history', roles: ['SUPER_ADMIN', 'ADMIN'] },
+      { id: 'master-data', label: 'Perusahaan & Pejabat', icon: 'building', roles: ['SUPER_ADMIN'] },
+      { id: 'pengguna', label: 'Manajemen Pengguna', icon: 'shield', roles: ['SUPER_ADMIN'] },
+      { id: 'pengaturan', label: 'Pengaturan', icon: 'settings', roles: ['SUPER_ADMIN', 'ADMIN'] }
     ],
 
     ensure: function (activeId) {
@@ -349,16 +341,14 @@
       if (!document.getElementById('admin-shell')) {
         var me = window.Sesi.me || { nama: 'Pengguna', role: 'STAFF' };
         var boot = window.Sesi.boot || {};
-        var navHtml = '';
-        this.NAV.forEach(function (grp) {
-          var visible = grp.items.filter(function (it) { return it.roles.indexOf(me.role) !== -1; });
-          if (!visible.length) return;
-          navHtml += '<div class="nav-group-label">' + grp.group + '</div>';
-          visible.forEach(function (it) {
+        var perusahaan = (boot.perusahaan && (boot.perusahaan.kodePerusahaan || boot.perusahaan.namaPerusahaan)) || 'PT ABC';
+        var initials = String(me.nama || 'AD').split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ''; }).join('').toUpperCase() || 'AD';
+        var navHtml = this.NAV
+          .filter(function (it) { return it.roles.indexOf(me.role) !== -1; })
+          .map(function (it) {
             var badge = (it.id === 'arsip-radar' && boot.radarCount) ? '<span class="badge badge-red" style="margin-left:auto">' + boot.radarCount + '</span>' : '';
-            navHtml += '<a href="#/' + it.id + '" class="nav-link" data-nav="' + it.id + '">' + window.ikon(it.icon, 18) + '<span>' + it.label + '</span>' + badge + '</a>';
-          });
-        });
+            return '<a href="#/' + it.id + '" class="nav-link" data-nav="' + it.id + '">' + window.ikon(it.icon, 18) + '<span>' + it.label + '</span>' + badge + '</a>';
+          }).join('');
 
         root.innerHTML =
           '<div class="app-shell" id="admin-shell">' +
@@ -366,29 +356,36 @@
           '  <aside class="sidebar" id="sidebar">' +
           '    <div class="p-4 flex items-center justify-between" style="border-bottom:1px solid var(--border-subtle)">' +
           '      <a href="#/landing" class="flex items-center gap-2" style="text-decoration:none;color:var(--text)">' +
-          '        <span style="color:var(--primary-container)">' + window.ikon('qr', 24) + '</span>' +
-          '        <div><div class="h3" style="font-size:0.95rem">e-SURAT UMKM</div><div class="text-xs text-muted">v3.2.1 Enterprise</div></div>' +
+          '        <span class="flex items-center justify-center" style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--primary-container),var(--secondary-container));color:#fff">' + window.ikon('qr', 20) + '</span>' +
+          '        <div><div class="h3" style="font-size:0.95rem">e-SURAT</div><div class="text-xs text-muted">v3.2.1 Enterprise</div></div>' +
           '      </a>' +
           '      <button type="button" class="btn-icon mobile-only-btn" id="btn-close-sidebar" aria-label="Tutup Menu">' + window.ikon('close', 18) + '</button>' +
           '    </div>' +
-          '    <nav style="flex:1;overflow-y:auto;padding:0.5rem 0">' + navHtml + '</nav>' +
+          '    <nav style="flex:1;overflow-y:auto;padding:0.75rem 0">' + navHtml + '</nav>' +
           '    <div class="p-4" style="border-top:1px solid var(--border-subtle)">' +
-          '      <div class="text-xs text-muted mb-2">Masuk sebagai: <b>' + window.esc(me.nama) + '</b><br><span class="badge badge-cyan mt-2">' + window.esc(me.role) + '</span></div>' +
-          '      <button type="button" class="btn btn-danger w-full btn-sm mt-2" id="btn-logout-sidebar">' + window.ikon('logout', 16) + ' Keluar</button>' +
+          '      <button type="button" class="btn btn-danger w-full btn-sm" id="btn-logout-sidebar">' + window.ikon('logout', 16) + ' Logout</button>' +
           '    </div>' +
           '  </aside>' +
           '  <div class="main-wrap">' +
           '    <header class="topbar">' +
           '      <div class="flex items-center gap-3">' +
           '        <button type="button" class="btn-icon mobile-only-btn" id="btn-open-sidebar" aria-label="Buka Menu">' + window.ikon('menu', 20) + '</button>' +
-          '        <div class="text-sm text-muted" id="topbar-breadcrumb">e-SURAT UMKM</div>' +
+          '        <div><div class="text-xs text-muted">e-SURAT UMKM &rsaquo; <span id="topbar-breadcrumb" style="color:var(--primary)">Dashboard</span></div><div class="h3" style="font-size:1rem">Selamat Datang, ' + window.esc(perusahaan) + '!</div></div>' +
           '      </div>' +
           '      <div class="flex items-center gap-2">' +
-          '        <button type="button" class="btn-icon" id="btn-refresh-page" title="Segarkan Data">' + window.ikon('refresh', 18) + '</button>' +
-          '        <a href="#/verifikasi" class="btn btn-secondary btn-sm">' + window.ikon('qr', 16) + ' Verifikasi QR</a>' +
+          '        <button type="button" class="btn-icon" id="btn-refresh-page" title="Segarkan Data">' + window.ikon('refresh', 17) + '</button>' +
+          '        <a href="#/arsip-radar" class="btn-icon" style="position:relative" title="Notifikasi Radar Tenggat">' + window.ikon('bell', 18) + (boot.radarCount ? '<span style="position:absolute;top:-4px;right:-4px;background:var(--error-container);color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 4px">' + boot.radarCount + '</span>' : '') + '</a>' +
+          '        <a href="#/pengaturan" class="flex items-center gap-2" style="text-decoration:none;background:var(--surface-high);border:1px solid var(--outline-variant);border-radius:999px;padding:4px 12px 4px 4px">' +
+          '          <span class="flex items-center justify-center text-xs" style="width:32px;height:32px;border-radius:999px;background:linear-gradient(135deg,var(--primary-container),var(--secondary-container));color:#fff;font-weight:700">' + window.esc(initials) + '</span>' +
+          '          <span style="line-height:1.15"><div class="text-xs" style="color:var(--text);font-weight:600">' + window.esc(me.nama) + '</div><div style="font-size:10px;color:var(--text-muted)">' + window.esc(me.role) + '</div></span>' +
+          '        </a>' +
           '      </div>' +
           '    </header>' +
           '    <main class="page-content" id="page-content"></main>' +
+          '    <footer class="p-4 text-xs text-muted flex flex-wrap items-center justify-between gap-2" style="border-top:1px solid var(--border-subtle);background:var(--surface-lowest)">' +
+          '      <div>&copy; 2026 e-SURAT UMKM v3.2.1. Hak Cipta Dilindungi.</div>' +
+          '      <div class="flex gap-4"><a href="#/verifikasi" style="color:var(--text-muted);text-decoration:none">Verifikasi QR</a><a href="#/laporan" style="color:var(--text-muted);text-decoration:none">Laporan</a><a href="#/pengaturan" style="color:var(--text-muted);text-decoration:none">Pengaturan</a></div>' +
+          '    </footer>' +
           '  </div>' +
           '</div>';
 
