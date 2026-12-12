@@ -399,14 +399,30 @@ textarea.form-control { min-height: 96px; resize: vertical; }
 .grid-2 { grid-template-columns: 1fr; }
 .grid-3 { grid-template-columns: 1fr; }
 .grid-4 { grid-template-columns: 1fr; }
+.grid-5 { grid-template-columns: 1fr; }
+.grid-12 { grid-template-columns: 1fr; }
 @media (min-width: 640px) {
   .grid-2 { grid-template-columns: repeat(2, 1fr); }
   .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-5 { grid-template-columns: repeat(2, 1fr); }
 }
 @media (min-width: 1024px) {
   .grid-3 { grid-template-columns: repeat(3, 1fr); }
   .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-5 { grid-template-columns: repeat(5, 1fr); }
+  .grid-12 { grid-template-columns: repeat(12, 1fr); }
+  .col-span-7 { grid-column: span 7; }
+  .col-span-5 { grid-column: span 5; }
 }
+
+.btn-gradient {
+  background: linear-gradient(90deg, var(--primary-container), var(--secondary-container));
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(0, 212, 255, 0.25);
+}
+.btn-gradient:hover:not(:disabled) { opacity: 0.94; transform: translateY(-1px); }
+.purple-glow { border-color: rgba(208, 188, 255, 0.35); box-shadow: 0 0 20px rgba(139, 92, 246, 0.14); }
+.error-glow { border-color: rgba(255, 180, 171, 0.4); box-shadow: 0 0 20px rgba(239, 68, 68, 0.14); }
 
 /* Tables */
 .table-wrap {

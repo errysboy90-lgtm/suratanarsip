@@ -1,15 +1,15 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id" class="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>e-SURAT UMKM v3.2.1 — Digital Persuratan Terintegrasi</title>
+  <title>e-SURAT UMKM v3.2.1 â€” Digital Persuratan Terintegrasi</title>
   <meta name="theme-color" content="#00d4ff" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/style.css?v=3.2.2" />
+  <link rel="stylesheet" href="./css/style.css?v=3.2.6" />
 </head>
 <body>
   <div class="ambient-glow" aria-hidden="true"></div>
@@ -19,24 +19,24 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- Core Engine (Turbo2 + Pure Logic + Demo Fallback) -->
-  <script defer src="./js/config.js?v=3.2.2"></script>
-  <script defer src="./js/ikon.js?v=3.2.2"></script>
-  <script defer src="./js/api.js?v=3.2.2"></script>
-  <script defer src="./js/data.js?v=3.2.2"></script>
-  <script defer src="./js/upload.js?v=3.2.2"></script>
-  <script defer src="./js/logika.js?v=3.2.2"></script>
-  <script defer src="./js/demo.js?v=3.2.2"></script>
-  <script defer src="./js/router.js?v=3.2.2"></script>
+  <script defer src="./js/config.js?v=3.2.6"></script>
+  <script defer src="./js/ikon.js?v=3.2.6"></script>
+  <script defer src="./js/api.js?v=3.2.6"></script>
+  <script defer src="./js/data.js?v=3.2.6"></script>
+  <script defer src="./js/upload.js?v=3.2.6"></script>
+  <script defer src="./js/logika.js?v=3.2.6"></script>
+  <script defer src="./js/demo.js?v=3.2.6"></script>
+  <script defer src="./js/router.js?v=3.2.6"></script>
 
   <!-- 31 Stitch UI Modules -->
-  <script defer src="./js/views/public.js?v=3.2.2"></script>
-  <script defer src="./js/views/dashboard.js?v=3.2.2"></script>
-  <script defer src="./js/views/surat.js?v=3.2.2"></script>
-  <script defer src="./js/views/kontrak.js?v=3.2.2"></script>
-  <script defer src="./js/views/efaktur_ba.js?v=3.2.2"></script>
-  <script defer src="./js/views/arsip_radar.js?v=3.2.2"></script>
-  <script defer src="./js/views/crm.js?v=3.2.2"></script>
-  <script defer src="./js/views/admin_master.js?v=3.2.2"></script>
+  <script defer src="./js/views/public.js?v=3.2.6"></script>
+  <script defer src="./js/views/dashboard.js?v=3.2.6"></script>
+  <script defer src="./js/views/surat.js?v=3.2.6"></script>
+  <script defer src="./js/views/kontrak.js?v=3.2.6"></script>
+  <script defer src="./js/views/efaktur_ba.js?v=3.2.6"></script>
+  <script defer src="./js/views/arsip_radar.js?v=3.2.6"></script>
+  <script defer src="./js/views/crm.js?v=3.2.6"></script>
+  <script defer src="./js/views/admin_master.js?v=3.2.6"></script>
 
   <script>
     window.addEventListener('DOMContentLoaded', function () {
@@ -45,7 +45,7 @@
       }
       window.Sesi.init();
 
-      // Turbo2 §4.3: F5 tanpa menunggu (render dari boot tersimpan + SWR, lalu verifikasi diam-diam)
+      // Turbo2 Â§4.3: F5 tanpa menunggu (render dari boot tersimpan + SWR, lalu verifikasi diam-diam)
       var bootLama = window.Sesi.bootTersimpan();
       if (window.Sesi.token && bootLama) {
         window.Sesi.terapkanBoot(bootLama);
