@@ -77,8 +77,9 @@
             '<td><span class="badge ' + stClass + '">' + window.esc(r.status) + '</span></td>' +
             '<td>' + (r.scanUrl ? '<span class="badge badge-emerald">Ada Scan</span>' : '<span class="text-xs text-muted">-</span>') + '</td>' +
             '<td><div class="flex gap-2">' +
-            (canEdit ? '<a href="#/surat-masuk-form?id=' + encodeURIComponent(r.id) + '" class="btn btn-secondary btn-sm">' + window.ikon('edit', 14) + '</a>' : '') +
-            (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-sm" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
+            '<button type="button" class="btn btn-secondary btn-sm btn-view-sm" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
+            (canEdit ? '<a href="#/surat-masuk-form?id=' + encodeURIComponent(r.id) + '" class="btn btn-secondary btn-sm" title="Edit">' + window.ikon('edit', 14) + '</a>' : '') +
+            (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-sm" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
             '</div></td></tr>';
         }).join('') || '<tr><td colspan="8" class="text-center text-muted p-6">Belum ada data surat masuk.</td></tr>';
 
@@ -94,6 +95,17 @@
     afterRender: function () {
       var s = document.getElementById('sm-search');
       if (s) s.oninput = window.debounce(function () { window.HST.smSearch = s.value; window.Router.muatUlang(); }, 250);
+      document.querySelectorAll('.btn-view-sm').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getSuratMasukById', { id: b.dataset.id }).then(function (r) {
+            window.bukaModalDetail('Detail Surat Masuk', [
+              ['No. Agenda', r.nomorAgenda], ['Tanggal Terima', r.tanggalTerima],
+              ['Asal Surat', r.asalSurat], ['Perihal', r.perihal],
+              ['Disposisi', r.disposisi], ['Status', r.status], ['Dicatat Oleh', r.createdBy]
+            ], r.scanUrl);
+          });
+        };
+      });
       document.querySelectorAll('.btn-del-sm').forEach(function (b) {
         b.onclick = function () {
           if (!confirm('Hapus surat masuk ini? (Soft-delete)')) return;
@@ -192,8 +204,10 @@
             '<td>' + window.esc(r.perihal) + '</td>' +
             '<td><span class="badge ' + stClass + '">' + window.esc(r.status) + '</span></td>' +
             '<td><div class="flex flex-wrap gap-2">' +
+            '<button type="button" class="btn btn-secondary btn-sm btn-view-sk" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
+            (r.status === 'DRAF' && canEdit ? '<button type="button" class="btn btn-secondary btn-sm btn-edit-sk" title="Edit Draf" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button>' : '') +
             (r.status === 'DRAF' && canEdit ? '<button type="button" class="btn btn-success btn-sm btn-terbit-sk" data-id="' + window.esc(r.id) + '">Terbitkan</button>' : '') +
-            (r.status === 'DRAF' && canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-sk" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
+            (r.status === 'DRAF' && canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-sk" title="Hapus Draf" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
             (r.status === 'TERBIT' ? '<button type="button" class="btn btn-secondary btn-sm btn-qr-sk" data-code="' + window.esc(r.verificationCode) + '" data-no="' + window.esc(r.nomorSurat) + '">' + window.ikon('qr', 14) + ' QR</button>' : '') +
             (r.status === 'TERBIT' && canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-tarik-sk" data-id="' + window.esc(r.id) + '">Tarik</button>' : '') +
             '</div></td></tr>';
@@ -208,6 +222,44 @@
       });
     },
     afterRender: function () {
+      document.querySelectorAll('.btn-view-sk').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getSuratKeluarById', { id: b.dataset.id }).then(function (r) {
+            window.bukaModalDetail('Detail Surat Keluar', [
+              ['Nomor Surat', r.nomorSurat || '(Draf)'], ['Jenis', r.kodeJenis],
+              ['Tanggal', r.tanggalSurat], ['Kepada', r.kepada],
+              ['Perihal', r.perihal], ['Status', r.status], ['Kode QR', r.verificationCode]
+            ], r.scanUrl);
+          });
+        };
+      });
+      document.querySelectorAll('.btn-edit-sk').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getSuratKeluarById', { id: b.dataset.id }).then(function (r) {
+            window.Modal.open('Edit Draf Surat Keluar',
+              '<form id="sk-ed-form">' +
+              '  <div class="form-group"><label class="form-label">Kepada / Tujuan</label><input id="sk-ed-kepada" class="form-control" value="' + window.esc(r.kepada) + '" required /></div>' +
+              '  <div class="form-group"><label class="form-label">Perihal</label><textarea id="sk-ed-perihal" class="form-control" required>' + window.esc(r.perihal) + '</textarea></div>' +
+              '  <button type="submit" class="btn btn-primary">Simpan Perubahan Draf</button>' +
+              '</form>',
+              function () {
+                document.getElementById('sk-ed-form').onsubmit = function (e) {
+                  e.preventDefault();
+                  window.T('updateSuratKeluarDraf', {
+                    id: r.id,
+                    kepada: document.getElementById('sk-ed-kepada').value.trim(),
+                    perihal: document.getElementById('sk-ed-perihal').value.trim()
+                  }, { sesudah: [['getSuratKeluarList', {}]] }).then(function () {
+                    window.Modal.close();
+                    window.Toast.show('Draf surat keluar diperbarui.', 'success');
+                    window.Router.muatUlang();
+                  }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+                };
+              }
+            );
+          });
+        };
+      });
       document.querySelectorAll('.btn-terbit-sk').forEach(function (b) {
         b.onclick = function () {
           if (!confirm('Terbitkan surat ini? Nomor global & QR Code akan dialokasikan secara permanen.')) return;

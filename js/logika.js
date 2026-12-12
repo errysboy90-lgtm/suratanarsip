@@ -878,6 +878,27 @@ var CC = {
     }
   };
 
+  CC.A['updateArsipPenting'] = {
+    roles: ['SUPER_ADMIN', 'ADMIN'], tulis: true,
+    fn: function (ctx, p) {
+      var r = CC.env.db.get('Arsip_Surat_Penting', p.id);
+      if (!r || r.deletedAt) throw err('NOT_FOUND', 'Arsip tidak ditemukan.');
+      if (r.klasifikasi === 'RAHASIA' && ctx.user.role !== 'SUPER_ADMIN') {
+        throw err('FORBIDDEN', 'Akses ditolak untuk arsip RAHASIA.');
+      }
+      var patch = {};
+      ['judulDokumen', 'jenisDokumen', 'nomorDokumen', 'tanggalTerbit', 'tanggalBerakhir', 'klasifikasi', 'scanUrl'].forEach(function (k) {
+        if (p[k] !== undefined) patch[k] = p[k];
+      });
+      if (patch.klasifikasi === 'RAHASIA' && ctx.user.role !== 'SUPER_ADMIN') {
+        throw err('FORBIDDEN', 'Hanya Super Admin yang dapat menetapkan klasifikasi RAHASIA.');
+      }
+      CC.env.db.update('Arsip_Surat_Penting', p.id, patch);
+      logAktivitas(ctx.user, 'UPDATE', 'ARSIP_PENTING', p.id, 'Update arsip ' + (patch.judulDokumen || r.judulDokumen));
+      return CC.env.db.get('Arsip_Surat_Penting', p.id);
+    }
+  };
+
   CC.A['deleteArsipPenting'] = {
     roles: ['SUPER_ADMIN', 'ADMIN'], tulis: true,
     fn: function (ctx, p) {
@@ -1039,6 +1060,21 @@ var CC = {
       CC.env.db.insert('Master_Pejabat', [row]);
       logAktivitas(ctx.user, 'CREATE', 'MASTER_PEJABAT', row.id, 'Tambah pejabat: ' + row.namaPejabat);
       return row;
+    }
+  };
+
+  CC.A['updateMasterPejabat'] = {
+    roles: ['SUPER_ADMIN'], tulis: true,
+    fn: function (ctx, p) {
+      var r = CC.env.db.get('Master_Pejabat', p.id);
+      if (!r || r.deletedAt) throw err('NOT_FOUND', 'Pejabat tidak ditemukan.');
+      var patch = {};
+      ['namaPejabat', 'jabatan', 'nip', 'spesimenTtdUrl'].forEach(function (k) {
+        if (p[k] !== undefined) patch[k] = p[k];
+      });
+      CC.env.db.update('Master_Pejabat', p.id, patch);
+      logAktivitas(ctx.user, 'UPDATE', 'MASTER_PEJABAT', p.id, 'Update pejabat: ' + (patch.namaPejabat || r.namaPejabat));
+      return CC.env.db.get('Master_Pejabat', p.id);
     }
   };
 

@@ -16,9 +16,11 @@
             '<td>' + window.esc(r.tanggalEFaktur) + '</td>' +
             '<td class="font-mono">' + window.rupiah(r.nilaiFaktur) + '</td>' +
             '<td>' + window.esc(r.catatan || '-') + '</td>' +
-            '<td>' + (canEdit
-              ? '<div class="flex gap-2"><button type="button" class="btn btn-secondary btn-sm btn-edit-ef" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button><button type="button" class="btn btn-danger btn-sm btn-del-ef" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button></div>'
-              : '-') + '</td></tr>';
+            '<td><div class="flex gap-2">' +
+            '<button type="button" class="btn btn-secondary btn-sm btn-view-ef" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
+            (canEdit ? '<button type="button" class="btn btn-secondary btn-sm btn-edit-ef" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button>' : '') +
+            (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-ef" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
+            '</div></td></tr>';
         }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Belum ada arsip E-Faktur.</td></tr>';
 
         ctx.el.innerHTML =
@@ -30,6 +32,17 @@
       });
     },
     afterRender: function () {
+      document.querySelectorAll('.btn-view-ef').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getEFakturById', { id: b.dataset.id }).then(function (r) {
+            window.bukaModalDetail('Detail E-Faktur', [
+              ['Nomor E-Faktur', r.nomorEFaktur], ['Tujuan / Customer', r.tujuanCustomer],
+              ['Tanggal E-Faktur', r.tanggalEFaktur], ['Nilai Faktur', window.rupiah(r.nilaiFaktur)],
+              ['Catatan', r.catatan]
+            ], r.scanUrl);
+          });
+        };
+      });
       document.querySelectorAll('.btn-edit-ef').forEach(function (b) {
         b.onclick = function () {
           window.Q('getEFakturById', { id: b.dataset.id }).then(function (r) {
@@ -130,7 +143,11 @@
             '<td>' + window.esc(r.tanggalKegiatan) + '</td>' +
             '<td>' + window.esc(r.mitra) + '</td>' +
             '<td>' + window.esc(r.perihal) + '</td>' +
-            '<td>' + (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-ba" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '-') + '</td></tr>';
+            '<td><div class="flex gap-2">' +
+            '<button type="button" class="btn btn-secondary btn-sm btn-view-ba" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
+            (canEdit ? '<button type="button" class="btn btn-secondary btn-sm btn-edit-ba" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button>' : '') +
+            (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-ba" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
+            '</div></td></tr>';
         }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Belum ada Berita Acara.</td></tr>';
 
         ctx.el.innerHTML =
@@ -142,6 +159,48 @@
       });
     },
     afterRender: function () {
+      document.querySelectorAll('.btn-view-ba').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getBeritaAcaraList', {}).then(function (list) {
+            var r = list.filter(function (x) { return x.id === b.dataset.id; })[0];
+            if (!r) return;
+            window.bukaModalDetail('Detail Berita Acara', [
+              ['Nomor BA', r.nomorBA], ['Jenis', r.kodeJenis], ['Tanggal Kegiatan', r.tanggalKegiatan],
+              ['Mitra', r.mitra], ['Perihal', r.perihal]
+            ], r.scanUrl);
+          });
+        };
+      });
+      document.querySelectorAll('.btn-edit-ba').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getBeritaAcaraList', {}).then(function (list) {
+            var r = list.filter(function (x) { return x.id === b.dataset.id; })[0];
+            if (!r) return;
+            window.Modal.open('Edit Berita Acara',
+              '<form id="ba-ed-form">' +
+              '  <div class="form-group"><label class="form-label">Nomor BA</label><input class="form-control font-mono" value="' + window.esc(r.nomorBA) + '" readonly disabled /></div>' +
+              '  <div class="form-group"><label class="form-label">Mitra / Pihak Terkait</label><input id="ba-ed-mitra" class="form-control" value="' + window.esc(r.mitra) + '" required /></div>' +
+              '  <div class="form-group"><label class="form-label">Perihal Kegiatan</label><textarea id="ba-ed-perihal" class="form-control" required>' + window.esc(r.perihal) + '</textarea></div>' +
+              '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
+              '</form>',
+              function () {
+                document.getElementById('ba-ed-form').onsubmit = function (e) {
+                  e.preventDefault();
+                  window.T('updateBeritaAcara', {
+                    id: r.id,
+                    mitra: document.getElementById('ba-ed-mitra').value.trim(),
+                    perihal: document.getElementById('ba-ed-perihal').value.trim()
+                  }, { sesudah: [['getBeritaAcaraList', {}]] }).then(function () {
+                    window.Modal.close();
+                    window.Toast.show('Berita Acara diperbarui.', 'success');
+                    window.Router.muatUlang();
+                  }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+                };
+              }
+            );
+          });
+        };
+      });
       document.querySelectorAll('.btn-del-ba').forEach(function (b) {
         b.onclick = function () {
           if (!confirm('Hapus Berita Acara ini?')) return;

@@ -100,7 +100,11 @@
         var pr = (res[0] && res[0][0]) || {};
         var pej = res[1] || [];
         var trs = pej.map(function (p) {
-          return '<tr><td><b>' + window.esc(p.namaPejabat) + '</b></td><td>' + window.esc(p.jabatan) + '</td><td class="font-mono">' + window.esc(p.nip) + '</td><td><button type="button" class="btn btn-danger btn-sm btn-del-pej" data-id="' + window.esc(p.id) + '">' + window.ikon('trash', 14) + '</button></td></tr>';
+          return '<tr><td><b>' + window.esc(p.namaPejabat) + '</b></td><td>' + window.esc(p.jabatan) + '</td><td class="font-mono">' + window.esc(p.nip) + '</td><td><div class="flex gap-2">' +
+            '<button type="button" class="btn btn-secondary btn-sm btn-view-pej" title="Lihat Detail" data-id="' + window.esc(p.id) + '">' + window.ikon('eye', 14) + '</button>' +
+            '<button type="button" class="btn btn-secondary btn-sm btn-edit-pej" title="Edit" data-id="' + window.esc(p.id) + '">' + window.ikon('edit', 14) + '</button>' +
+            '<button type="button" class="btn btn-danger btn-sm btn-del-pej" title="Hapus" data-id="' + window.esc(p.id) + '">' + window.ikon('trash', 14) + '</button>' +
+            '</div></td></tr>';
         }).join('') || '<tr><td colspan="4" class="text-center text-muted p-4">Belum ada pejabat penandatangan.</td></tr>';
 
         ctx.el.innerHTML =
@@ -139,6 +143,48 @@
           window.Toast.show('Master perusahaan diperbarui.', 'success');
         }).catch(function (err) { window.Toast.show(err.message, 'error'); });
       };
+      document.querySelectorAll('.btn-view-pej').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getMasterPejabat', {}).then(function (list) {
+            var p = list.filter(function (x) { return x.id === b.dataset.id; })[0];
+            if (!p) return;
+            window.bukaModalDetail('Detail Pejabat', [
+              ['Nama Lengkap', p.namaPejabat], ['Jabatan', p.jabatan], ['NIP / ID', p.nip]
+            ], p.spesimenTtdUrl);
+          });
+        };
+      });
+      document.querySelectorAll('.btn-edit-pej').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getMasterPejabat', {}).then(function (list) {
+            var p = list.filter(function (x) { return x.id === b.dataset.id; })[0];
+            if (!p) return;
+            window.Modal.open('Edit Pejabat Penandatangan',
+              '<form id="pej-ed-form">' +
+              '  <div class="form-group"><label class="form-label">Nama Lengkap &amp; Gelar</label><input id="pe-nama" class="form-control" value="' + window.esc(p.namaPejabat) + '" required /></div>' +
+              '  <div class="form-group"><label class="form-label">Jabatan</label><input id="pe-jab" class="form-control" value="' + window.esc(p.jabatan) + '" required /></div>' +
+              '  <div class="form-group"><label class="form-label">NIP / Nomor Induk</label><input id="pe-nip" class="form-control font-mono" value="' + window.esc(p.nip || '') + '" /></div>' +
+              '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
+              '</form>',
+              function () {
+                document.getElementById('pej-ed-form').onsubmit = function (e) {
+                  e.preventDefault();
+                  window.T('updateMasterPejabat', {
+                    id: p.id,
+                    namaPejabat: document.getElementById('pe-nama').value.trim(),
+                    jabatan: document.getElementById('pe-jab').value.trim(),
+                    nip: document.getElementById('pe-nip').value.trim()
+                  }, { sesudah: [['getMasterPejabat', {}]] }).then(function () {
+                    window.Modal.close();
+                    window.Toast.show('Data pejabat diperbarui.', 'success');
+                    window.Router.muatUlang();
+                  }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+                };
+              }
+            );
+          });
+        };
+      });
       document.querySelectorAll('.btn-del-pej').forEach(function (b) {
         b.onclick = function () {
           if (!confirm('Nonaktifkan (soft-delete) pejabat ini?')) return;
@@ -198,7 +244,11 @@
             '<td>' + window.esc(u.nama) + '</td>' +
             '<td>' + window.esc(u.email) + '</td>' +
             '<td><span class="badge ' + rCls + '">' + window.esc(u.role) + '</span></td>' +
-            '<td><div class="flex gap-2"><a href="#/pengguna-edit?id=' + encodeURIComponent(u.id) + '" class="btn btn-secondary btn-sm">' + window.ikon('edit', 14) + ' RBAC</a><button type="button" class="btn btn-danger btn-sm btn-del-usr" data-id="' + window.esc(u.id) + '">' + window.ikon('trash', 14) + '</button></div></td></tr>';
+            '<td><div class="flex gap-2">' +
+            '<button type="button" class="btn btn-secondary btn-sm btn-view-usr" title="Lihat Detail" data-id="' + window.esc(u.id) + '">' + window.ikon('eye', 14) + '</button>' +
+            '<a href="#/pengguna-edit?id=' + encodeURIComponent(u.id) + '" class="btn btn-secondary btn-sm" title="Edit RBAC">' + window.ikon('edit', 14) + '</a>' +
+            '<button type="button" class="btn btn-danger btn-sm btn-del-usr" title="Hapus" data-id="' + window.esc(u.id) + '">' + window.ikon('trash', 14) + '</button>' +
+            '</div></td></tr>';
         }).join('');
 
         ctx.el.innerHTML =
@@ -210,6 +260,19 @@
       });
     },
     afterRender: function () {
+      document.querySelectorAll('.btn-view-usr').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getPenggunaList', {}).then(function (list) {
+            var u = list.filter(function (x) { return x.id === b.dataset.id; })[0];
+            if (!u) return;
+            window.bukaModalDetail('Detail Pengguna', [
+              ['Username', u.username], ['Nama Lengkap', u.nama],
+              ['Email', u.email], ['Peran (RBAC)', u.role],
+              ['Status Kunci', u.lockedUntil ? 'Terkunci s/d ' + u.lockedUntil : 'Aktif']
+            ]);
+          });
+        };
+      });
       document.querySelectorAll('.btn-del-usr').forEach(function (b) {
         b.onclick = function () {
           if (!confirm('Nonaktifkan akun pengguna ini?')) return;

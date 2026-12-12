@@ -28,7 +28,11 @@
             '<td class="font-mono">' + window.esc(a.nomorDokumen) + '</td>' +
             '<td>' + window.esc(a.tanggalBerakhir) + '</td>' +
             '<td><span class="badge ' + kCls + '">' + window.esc(a.klasifikasi) + '</span></td>' +
-            '<td><button type="button" class="btn btn-danger btn-sm btn-del-arsip" data-id="' + window.esc(a.id) + '">' + window.ikon('trash', 14) + '</button></td></tr>';
+            '<td><div class="flex gap-2">' +
+            '<button type="button" class="btn btn-secondary btn-sm btn-view-arsip" title="Lihat Detail" data-id="' + window.esc(a.id) + '">' + window.ikon('eye', 14) + '</button>' +
+            '<button type="button" class="btn btn-secondary btn-sm btn-edit-arsip" title="Edit" data-id="' + window.esc(a.id) + '">' + window.ikon('edit', 14) + '</button>' +
+            '<button type="button" class="btn btn-danger btn-sm btn-del-arsip" title="Hapus" data-id="' + window.esc(a.id) + '">' + window.ikon('trash', 14) + '</button>' +
+            '</div></td></tr>';
         }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Belum ada arsip penting.</td></tr>';
 
         ctx.el.innerHTML =
@@ -46,6 +50,58 @@
       });
     },
     afterRender: function () {
+      document.querySelectorAll('.btn-view-arsip').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getArsipPentingList', {}).then(function (list) {
+            var r = list.filter(function (x) { return x.id === b.dataset.id; })[0];
+            if (!r) return;
+            window.bukaModalDetail('Detail Arsip Penting', [
+              ['Judul Dokumen', r.judulDokumen], ['Jenis', r.jenisDokumen], ['Nomor', r.nomorDokumen],
+              ['Tanggal Terbit', r.tanggalTerbit], ['Tanggal Berakhir', r.tanggalBerakhir], ['Klasifikasi', r.klasifikasi]
+            ], r.scanUrl);
+          });
+        };
+      });
+      document.querySelectorAll('.btn-edit-arsip').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getArsipPentingList', {}).then(function (list) {
+            var r = list.filter(function (x) { return x.id === b.dataset.id; })[0];
+            if (!r) return;
+            var isSuper = window.Sesi.me && window.Sesi.me.role === 'SUPER_ADMIN';
+            window.Modal.open('Edit Arsip Penting',
+              '<form id="ar-ed-form">' +
+              '  <div class="form-group"><label class="form-label">Judul Dokumen</label><input id="ar-ed-judul" class="form-control" value="' + window.esc(r.judulDokumen) + '" required /></div>' +
+              '  <div class="grid grid-2 gap-3">' +
+              '    <div class="form-group"><label class="form-label">Jenis Dokumen</label><input id="ar-ed-jenis" class="form-control" value="' + window.esc(r.jenisDokumen) + '" required /></div>' +
+              '    <div class="form-group"><label class="form-label">Nomor Dokumen</label><input id="ar-ed-nomor" class="form-control font-mono" value="' + window.esc(r.nomorDokumen) + '" required /></div>' +
+              '  </div>' +
+              '  <div class="grid grid-2 gap-3">' +
+              '    <div class="form-group"><label class="form-label">Tanggal Berakhir</label><input type="date" id="ar-ed-akhir" class="form-control" value="' + window.esc(r.tanggalBerakhir) + '" required /></div>' +
+              '    <div class="form-group"><label class="form-label">Klasifikasi</label><select id="ar-ed-klas" class="form-control"><option value="PUBLIK"' + (r.klasifikasi === 'PUBLIK' ? ' selected' : '') + '>PUBLIK</option><option value="INTERNAL"' + (r.klasifikasi === 'INTERNAL' ? ' selected' : '') + '>INTERNAL</option>' + (isSuper ? '<option value="RAHASIA"' + (r.klasifikasi === 'RAHASIA' ? ' selected' : '') + '>RAHASIA</option>' : '') + '</select></div>' +
+              '  </div>' +
+              '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
+              '</form>',
+              function () {
+                document.getElementById('ar-ed-form').onsubmit = function (e) {
+                  e.preventDefault();
+                  window.T('updateArsipPenting', {
+                    id: r.id,
+                    judulDokumen: document.getElementById('ar-ed-judul').value.trim(),
+                    jenisDokumen: document.getElementById('ar-ed-jenis').value.trim(),
+                    nomorDokumen: document.getElementById('ar-ed-nomor').value.trim(),
+                    tanggalBerakhir: document.getElementById('ar-ed-akhir').value,
+                    klasifikasi: document.getElementById('ar-ed-klas').value
+                  }, { sesudah: [['getArsipPentingList', {}], ['getRadarTenggat', {}]] }).then(function () {
+                    window.Modal.close();
+                    window.Toast.show('Arsip penting diperbarui.', 'success');
+                    window.Router.muatUlang();
+                  }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+                };
+              }
+            );
+          });
+        };
+      });
       var trig = document.getElementById('btn-radar-trigger');
       if (trig) trig.onclick = function () {
         window.T('jalankanRadarManual', {}, { sesudah: [['getRadarTenggat', {}]] }).then(function (r) {

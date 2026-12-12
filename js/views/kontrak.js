@@ -23,7 +23,11 @@
             '<td class="font-mono">' + window.rupiah(r.nilaiKontrak) + '</td>' +
             '<td>' + window.esc(r.tanggalMulai) + ' s/d ' + window.esc(r.tanggalBerakhir) + '</td>' +
             '<td>' + badgeStatus(r.status) + '</td>' +
-            '<td>' + (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-kk" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '-') + '</td></tr>';
+            '<td><div class="flex gap-2">' +
+            '<button type="button" class="btn btn-secondary btn-sm btn-view-kk" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
+            (canEdit ? '<button type="button" class="btn btn-secondary btn-sm btn-edit-kk" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button>' : '') +
+            (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-kk" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
+            '</div></td></tr>';
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada kontrak keluar.</td></tr>';
 
         ctx.el.innerHTML =
@@ -35,6 +39,53 @@
       });
     },
     afterRender: function () {
+      document.querySelectorAll('.btn-view-kk').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getKontrakKeluarById', { id: b.dataset.id }).then(function (r) {
+            window.bukaModalDetail('Detail Kontrak Keluar', [
+              ['Nomor Kontrak', r.nomorKontrak], ['Jenis', r.kodeJenis], ['Mitra / Vendor', r.mitra],
+              ['Nilai Kontrak', window.rupiah(r.nilaiKontrak)], ['Tanggal Mulai', r.tanggalMulai],
+              ['Tanggal Berakhir', r.tanggalBerakhir], ['Status', r.status]
+            ], r.scanUrl);
+          });
+        };
+      });
+      document.querySelectorAll('.btn-edit-kk').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getKontrakKeluarById', { id: b.dataset.id }).then(function (r) {
+            window.Modal.open('Edit Kontrak Keluar',
+              '<form id="kk-ed-form">' +
+              '  <div class="form-group"><label class="form-label">Nomor Kontrak</label><input class="form-control font-mono" value="' + window.esc(r.nomorKontrak) + '" readonly disabled /></div>' +
+              '  <div class="grid grid-2 gap-3">' +
+              '    <div class="form-group"><label class="form-label">Nama Mitra</label><input id="kk-ed-mitra" class="form-control" value="' + window.esc(r.mitra) + '" required /></div>' +
+              '    <div class="form-group"><label class="form-label">Nilai Kontrak (Rp)</label><input type="number" id="kk-ed-nilai" class="form-control" value="' + window.esc(r.nilaiKontrak) + '" required /></div>' +
+              '  </div>' +
+              '  <div class="grid grid-2 gap-3">' +
+              '    <div class="form-group"><label class="form-label">Tanggal Mulai</label><input type="date" id="kk-ed-mulai" class="form-control" value="' + window.esc(r.tanggalMulai) + '" required /></div>' +
+              '    <div class="form-group"><label class="form-label">Tanggal Berakhir</label><input type="date" id="kk-ed-akhir" class="form-control" value="' + window.esc(r.tanggalBerakhir) + '" required /></div>' +
+              '  </div>' +
+              '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
+              '</form>',
+              function () {
+                document.getElementById('kk-ed-form').onsubmit = function (e) {
+                  e.preventDefault();
+                  window.T('updateKontrakKeluar', {
+                    id: r.id,
+                    mitra: document.getElementById('kk-ed-mitra').value.trim(),
+                    nilaiKontrak: Number(document.getElementById('kk-ed-nilai').value || 0),
+                    tanggalMulai: document.getElementById('kk-ed-mulai').value,
+                    tanggalBerakhir: document.getElementById('kk-ed-akhir').value
+                  }, { sesudah: [['getKontrakKeluarList', {}]] }).then(function () {
+                    window.Modal.close();
+                    window.Toast.show('Kontrak keluar diperbarui.', 'success');
+                    window.Router.muatUlang();
+                  }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+                };
+              }
+            );
+          });
+        };
+      });
       document.querySelectorAll('.btn-del-kk').forEach(function (b) {
         b.onclick = function () {
           if (!confirm('Hapus kontrak keluar ini?')) return;
@@ -115,7 +166,11 @@
             '<td class="font-mono">' + window.rupiah(r.nilaiKontrak) + '</td>' +
             '<td>' + window.esc(r.tanggalMulai) + ' s/d ' + window.esc(r.tanggalBerakhir) + '</td>' +
             '<td>' + badgeStatus(r.status) + '</td>' +
-            '<td>' + (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-km" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '-') + '</td></tr>';
+            '<td><div class="flex gap-2">' +
+            '<button type="button" class="btn btn-secondary btn-sm btn-view-km" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
+            (canEdit ? '<button type="button" class="btn btn-secondary btn-sm btn-edit-km" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button>' : '') +
+            (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-km" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
+            '</div></td></tr>';
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada kontrak masuk.</td></tr>';
 
         ctx.el.innerHTML =
@@ -127,6 +182,53 @@
       });
     },
     afterRender: function () {
+      document.querySelectorAll('.btn-view-km').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getKontrakMasukById', { id: b.dataset.id }).then(function (r) {
+            window.bukaModalDetail('Detail Kontrak Masuk', [
+              ['ID Internal', r.idInternal], ['Nomor Eksternal', r.nomorKontrak],
+              ['Pemberi Kerja', r.pihakPemberiKerja], ['Nilai Kontrak', window.rupiah(r.nilaiKontrak)],
+              ['Tanggal Mulai', r.tanggalMulai], ['Tanggal Berakhir', r.tanggalBerakhir], ['Status', r.status]
+            ], r.scanUrl);
+          });
+        };
+      });
+      document.querySelectorAll('.btn-edit-km').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getKontrakMasukById', { id: b.dataset.id }).then(function (r) {
+            window.Modal.open('Edit Kontrak Masuk',
+              '<form id="km-ed-form">' +
+              '  <div class="form-group"><label class="form-label">ID Internal</label><input class="form-control font-mono" value="' + window.esc(r.idInternal) + '" readonly disabled /></div>' +
+              '  <div class="grid grid-2 gap-3">' +
+              '    <div class="form-group"><label class="form-label">Pihak Pemberi Kerja</label><input id="km-ed-pemberi" class="form-control" value="' + window.esc(r.pihakPemberiKerja) + '" required /></div>' +
+              '    <div class="form-group"><label class="form-label">Nilai Kontrak (Rp)</label><input type="number" id="km-ed-nilai" class="form-control" value="' + window.esc(r.nilaiKontrak) + '" required /></div>' +
+              '  </div>' +
+              '  <div class="grid grid-2 gap-3">' +
+              '    <div class="form-group"><label class="form-label">Tanggal Mulai</label><input type="date" id="km-ed-mulai" class="form-control" value="' + window.esc(r.tanggalMulai) + '" required /></div>' +
+              '    <div class="form-group"><label class="form-label">Tanggal Berakhir</label><input type="date" id="km-ed-akhir" class="form-control" value="' + window.esc(r.tanggalBerakhir) + '" required /></div>' +
+              '  </div>' +
+              '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
+              '</form>',
+              function () {
+                document.getElementById('km-ed-form').onsubmit = function (e) {
+                  e.preventDefault();
+                  window.T('updateKontrakMasuk', {
+                    id: r.id,
+                    pihakPemberiKerja: document.getElementById('km-ed-pemberi').value.trim(),
+                    nilaiKontrak: Number(document.getElementById('km-ed-nilai').value || 0),
+                    tanggalMulai: document.getElementById('km-ed-mulai').value,
+                    tanggalBerakhir: document.getElementById('km-ed-akhir').value
+                  }, { sesudah: [['getKontrakMasukList', {}]] }).then(function () {
+                    window.Modal.close();
+                    window.Toast.show('Kontrak masuk diperbarui.', 'success');
+                    window.Router.muatUlang();
+                  }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+                };
+              }
+            );
+          });
+        };
+      });
       document.querySelectorAll('.btn-del-km').forEach(function (b) {
         b.onclick = function () {
           if (!confirm('Hapus kontrak masuk ini?')) return;

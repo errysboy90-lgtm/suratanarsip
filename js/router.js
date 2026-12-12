@@ -43,6 +43,16 @@
     }
   };
 
+  window.bukaModalDetail = function (title, fields, scanUrl) {
+    var rows = (fields || []).map(function (f) {
+      return '<div class="flex justify-between gap-3 p-2" style="border-bottom:1px solid rgba(148,163,184,0.12)"><span class="text-xs text-muted">' + window.esc(f[0]) + '</span><span class="text-sm text-right"><b>' + window.esc(f[1] == null || f[1] === '' ? '-' : f[1]) + '</b></span></div>';
+    }).join('');
+    var scanHtml = scanUrl
+      ? '<div class="mt-4"><a href="' + window.esc(scanUrl) + '" target="_blank" rel="noopener" class="btn btn-primary btn-sm w-full">' + window.ikon('eye', 16) + ' Lihat / Unduh Berkas Scan</a></div>'
+      : '<div class="mt-4 text-xs text-muted text-center">Belum ada berkas scan terlampir.</div>';
+    window.Modal.open(title, '<div class="mb-2">' + rows + '</div>' + scanHtml);
+  };
+
   window.esc = function (s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

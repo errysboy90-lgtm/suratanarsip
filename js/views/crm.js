@@ -49,7 +49,11 @@
             '<td>' + window.esc(k.email) + '</td>' +
             '<td>' + window.esc(k.pic) + '</td>' +
             '<td><span class="badge badge-purple">' + (k.jumlahInteraksi || 0) + ' Dok</span></td>' +
-            '<td><div class="flex gap-2"><a href="#/crm-detail?id=' + encodeURIComponent(k.id) + '" class="btn btn-secondary btn-sm">' + window.ikon('eye', 14) + '</a><button type="button" class="btn btn-danger btn-sm btn-del-crm" data-id="' + window.esc(k.id) + '">' + window.ikon('trash', 14) + '</button></div></td></tr>';
+            '<td><div class="flex gap-2">' +
+            '<a href="#/crm-detail?id=' + encodeURIComponent(k.id) + '" class="btn btn-secondary btn-sm" title="Lihat Detail">' + window.ikon('eye', 14) + '</a>' +
+            '<button type="button" class="btn btn-secondary btn-sm btn-edit-crm" title="Edit" data-id="' + window.esc(k.id) + '">' + window.ikon('edit', 14) + '</button>' +
+            '<button type="button" class="btn btn-danger btn-sm btn-del-crm" title="Hapus" data-id="' + window.esc(k.id) + '">' + window.ikon('trash', 14) + '</button>' +
+            '</div></td></tr>';
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada kontak CRM.</td></tr>';
 
         ctx.el.innerHTML =
@@ -63,6 +67,47 @@
     afterRender: function () {
       var qb = document.getElementById('btn-crm-quick');
       if (qb) qb.onclick = window.bukaModalKontakCepat;
+      document.querySelectorAll('.btn-edit-crm').forEach(function (b) {
+        b.onclick = function () {
+          window.Q('getKontakList', {}).then(function (list) {
+            var k = list.filter(function (x) { return x.id === b.dataset.id; })[0];
+            if (!k) return;
+            window.Modal.open('Edit Kontak CRM',
+              '<form id="crm-ed-form">' +
+              '  <div class="form-group"><label class="form-label">Nama Mitra / Instansi</label><input id="ce-nama" class="form-control" value="' + window.esc(k.namaKontak) + '" required /></div>' +
+              '  <div class="grid grid-2 gap-3">' +
+              '    <div class="form-group"><label class="form-label">Kategori</label><input id="ce-kat" class="form-control" value="' + window.esc(k.kategori) + '" required /></div>' +
+              '    <div class="form-group"><label class="form-label">PIC</label><input id="ce-pic" class="form-control" value="' + window.esc(k.pic || '') + '" /></div>' +
+              '  </div>' +
+              '  <div class="grid grid-2 gap-3">' +
+              '    <div class="form-group"><label class="form-label">Telepon / WA</label><input id="ce-tel" class="form-control" value="' + window.esc(k.telepon || '') + '" /></div>' +
+              '    <div class="form-group"><label class="form-label">Email</label><input type="email" id="ce-email" class="form-control" value="' + window.esc(k.email || '') + '" /></div>' +
+              '  </div>' +
+              '  <div class="form-group"><label class="form-label">Alamat</label><textarea id="ce-alamat" class="form-control">' + window.esc(k.alamat || '') + '</textarea></div>' +
+              '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
+              '</form>',
+              function () {
+                document.getElementById('crm-ed-form').onsubmit = function (e) {
+                  e.preventDefault();
+                  window.T('updateKontak', {
+                    id: k.id,
+                    namaKontak: document.getElementById('ce-nama').value.trim(),
+                    kategori: document.getElementById('ce-kat').value.trim(),
+                    pic: document.getElementById('ce-pic').value.trim(),
+                    telepon: document.getElementById('ce-tel').value.trim(),
+                    email: document.getElementById('ce-email').value.trim(),
+                    alamat: document.getElementById('ce-alamat').value.trim()
+                  }, { sesudah: [['getKontakList', {}]] }).then(function () {
+                    window.Modal.close();
+                    window.Toast.show('Kontak CRM diperbarui.', 'success');
+                    window.Router.muatUlang();
+                  }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+                };
+              }
+            );
+          });
+        };
+      });
       document.querySelectorAll('.btn-del-crm').forEach(function (b) {
         b.onclick = function () {
           if (!confirm('Hapus kontak ini? (Soft-delete, riwayat dokumen tetap terjaga)')) return;
