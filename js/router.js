@@ -59,6 +59,20 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   };
 
+  // Navbar Helper (untuk form/modul, kecuali dashboard)
+  window.renderTopNavbar = function (currentPage) {
+    var searchVal = window.HST.cariSearch || '';
+    return '<div class="navbar-top" style="display:flex;align-items:center;gap:1.5rem;padding:1rem 1.5rem;background:rgba(7,14,27,0.8);border-bottom:1px solid rgba(148,163,184,0.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);position:sticky;top:0;z-index:99">' +
+      '<a href="#/dashboard" style="text-decoration:none;color:var(--text);font-weight:600;padding:0.5rem 0.75rem;border-radius:4px;transition:all 0.2s" class="navbar-link" id="nav-beranda">Beranda</a>' +
+      '<a href="#/arsip-radar" style="text-decoration:none;color:var(--text);font-weight:600;padding:0.5rem 0.75rem;border-radius:4px;transition:all 0.2s" class="navbar-link" id="nav-radar">Radar Tanggal</a>' +
+      '<div style="flex:1"></div>' +
+      '<div style="display:flex;align-items:center;gap:0.5rem;background:rgba(25,32,45,0.6);padding:0.5rem 1rem;border-radius:6px;border:1px solid rgba(148,163,184,0.16);width:280px">' +
+        '<span style="color:var(--text-muted);font-size:0.875rem">' + window.ikon('search', 16) + '</span>' +
+        '<input id="cari-search-navbar" class="form-control" style="border:none;background:transparent;padding:0;flex:1;color:var(--text);font-size:0.875rem" placeholder="Cari nomor surat..." value="' + window.esc(searchVal) + '" />' +
+      '</div>' +
+      '</div>';
+  };
+
   window.rupiah = function (n) {
     return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
   };
@@ -370,19 +384,9 @@
           '    <header class="topbar">' +
           '      <div class="flex items-center gap-3">' +
           '        <button type="button" class="btn-icon mobile-only-btn" id="btn-open-sidebar" aria-label="Buka Menu">' + window.ikon('menu', 20) + '</button>' +
-          '        <div id="topbar-dash-left"><div class="text-xs text-muted">e-SURAT UMKM &rsaquo; <span id="topbar-breadcrumb" style="color:var(--primary)">Dashboard</span></div><div class="h3" style="font-size:1rem">Selamat Datang, ' + window.esc(perusahaan) + '!</div></div>' +
-          '        <nav id="topbar-module-nav" class="hidden flex items-center gap-4" aria-label="Navigasi Atas">' +
-          '          <a href="#/dashboard" class="text-sm" style="color:var(--text);text-decoration:none;font-weight:500">Beranda</a>' +
-          '          <a href="#/surat-keluar" class="text-sm" style="color:var(--text-muted);text-decoration:none;font-weight:500">Fitur</a>' +
-          '          <a href="#/arsip-radar" class="text-sm" style="color:var(--text-muted);text-decoration:none;font-weight:500">Radar Tenggat</a>' +
-          '          <a href="#/efaktur" class="text-sm" style="color:var(--text-muted);text-decoration:none;font-weight:500">Arsip</a>' +
-          '        </nav>' +
+          '        <div><div class="text-xs text-muted">e-SURAT UMKM &rsaquo; <span id="topbar-breadcrumb" style="color:var(--primary)">Dashboard</span></div><div class="h3" style="font-size:1rem">Selamat Datang, ' + window.esc(perusahaan) + '!</div></div>' +
           '      </div>' +
           '      <div class="flex items-center gap-2">' +
-          '        <div id="topbar-module-search" class="hidden" style="position:relative;width:220px">' +
-          '          <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);display:flex;pointer-events:none">' + window.ikon('search', 15) + '</span>' +
-          '          <input id="topbar-search-input" class="form-control" style="min-height:36px;padding:0.25rem 0.75rem 0.25rem 2rem;font-size:0.8rem" placeholder="Cari nomor surat..." />' +
-          '        </div>' +
           '        <button type="button" class="btn-icon" id="btn-refresh-page" title="Segarkan Data">' + window.ikon('refresh', 17) + '</button>' +
           '        <a href="#/arsip-radar" class="btn-icon" style="position:relative" title="Notifikasi Radar Tenggat">' + window.ikon('bell', 18) + (boot.radarCount ? '<span style="position:absolute;top:-4px;right:-4px;background:var(--error-container);color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 4px">' + boot.radarCount + '</span>' : '') + '</a>' +
           '        <a href="#/pengaturan" class="flex items-center gap-2" style="text-decoration:none;background:var(--surface-high);border:1px solid var(--outline-variant);border-radius:999px;padding:4px 12px 4px 4px">' +
@@ -411,24 +415,7 @@
           window.Router.muatUlang();
           window.Toast.show('Menyegarkan data terbaru...', 'info');
         };
-        var topSearch = document.getElementById('topbar-search-input');
-        if (topSearch) {
-          topSearch.onkeydown = function (e) {
-            if (e.key === 'Enter' && topSearch.value.trim()) {
-              window.HST.smSearch = topSearch.value.trim();
-              window.Router.go('surat-masuk');
-            }
-          };
-        }
       }
-
-      var isDash = activeId === 'dashboard';
-      var dashLeft = document.getElementById('topbar-dash-left');
-      var modNav = document.getElementById('topbar-module-nav');
-      var modSearch = document.getElementById('topbar-module-search');
-      if (dashLeft) dashLeft.classList.toggle('hidden', !isDash);
-      if (modNav) modNav.classList.toggle('hidden', isDash);
-      if (modSearch) modSearch.classList.toggle('hidden', isDash);
 
       document.querySelectorAll('[data-nav]').forEach(function (el) {
         var match = activeId.indexOf(el.dataset.nav) === 0;
