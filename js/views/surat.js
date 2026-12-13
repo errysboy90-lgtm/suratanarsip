@@ -69,17 +69,17 @@
         var trs = filtered.map(function (r) {
           var stClass = r.status === 'SELESAI' ? 'badge-emerald' : r.status === 'DIDISPOSISI' ? 'badge-cyan' : 'badge-amber';
           return '<tr>' +
-            '<td class="font-mono"><b>' + window.esc(r.nomorAgenda) + '</b></td>' +
-            '<td>' + window.esc(r.tanggalTerima) + '</td>' +
-            '<td>' + window.esc(r.asalSurat) + '</td>' +
-            '<td>' + window.esc(r.perihal) + '</td>' +
-            '<td>' + window.esc(r.disposisi) + '</td>' +
-            '<td><span class="badge ' + stClass + '">' + window.esc(r.status) + '</span></td>' +
-            '<td>' + (r.scanUrl ? '<span class="badge badge-emerald">Ada Scan</span>' : '<span class="text-xs text-muted">-</span>') + '</td>' +
-            '<td><div class="flex gap-2">' +
-            '<button type="button" class="btn btn-secondary btn-sm btn-view-sm" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
-            (canEdit ? '<a href="#/surat-masuk-form?id=' + encodeURIComponent(r.id) + '" class="btn btn-secondary btn-sm" title="Edit">' + window.ikon('edit', 14) + '</a>' : '') +
-            (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-sm" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
+            '<td class="font-mono table-code">' + window.esc(r.nomorAgenda) + '</td>' +
+            '<td class="nowrap">' + window.esc(r.tanggalTerima) + '</td>' +
+            '<td><b>' + window.esc(r.asalSurat) + '</b></td>' +
+            '<td style="max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + window.esc(r.perihal) + '">' + window.esc(r.perihal) + '</td>' +
+            '<td class="nowrap">' + window.esc(r.disposisi) + '</td>' +
+            '<td class="nowrap"><span class="badge ' + stClass + '">' + window.esc(r.status) + '</span></td>' +
+            '<td class="nowrap">' + (r.scanUrl ? '<a href="' + window.esc(r.scanUrl) + '" target="_blank" rel="noopener" class="scan-link">' + window.ikon('contract', 15) + ' Lihat Scan</a>' : '<span class="text-xs text-muted">-</span>') + '</td>' +
+            '<td class="nowrap"><div class="flex items-center gap-1">' +
+            '<button type="button" class="btn-act btn-act-view btn-view-sm" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
+            (canEdit ? '<a href="#/surat-masuk-form?id=' + encodeURIComponent(r.id) + '" class="btn-act" title="Edit">' + window.ikon('edit', 16) + '</a>' : '') +
+            (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-sm" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
             '</div></td></tr>';
         }).join('') || '<tr><td colspan="8" class="text-center text-muted p-6">Belum ada data surat masuk.</td></tr>';
 
@@ -200,18 +200,18 @@
         var trs = rows.map(function (r) {
           var stClass = r.status === 'TERBIT' ? 'badge-emerald' : r.status === 'DITARIK' ? 'badge-red' : 'badge-amber';
           return '<tr>' +
-            '<td class="font-mono">' + (r.nomorSurat ? '<b>' + window.esc(r.nomorSurat) + '</b>' : '<span class="text-muted">(Draf)</span>') + '</td>' +
-            '<td><span class="badge badge-cyan">' + window.esc(r.kodeJenis) + '</span></td>' +
-            '<td>' + window.esc(r.tanggalSurat) + '</td>' +
-            '<td>' + window.esc(r.kepada) + '</td>' +
-            '<td>' + window.esc(r.perihal) + '</td>' +
-            '<td><span class="badge ' + stClass + '">' + window.esc(r.status) + '</span></td>' +
-            '<td><div class="flex flex-wrap gap-2">' +
-            '<button type="button" class="btn btn-secondary btn-sm btn-view-sk" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
-            (canEdit ? '<button type="button" class="btn btn-secondary btn-sm btn-edit-sk" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button>' : '') +
+            '<td class="font-mono table-code">' + (r.nomorSurat ? window.esc(r.nomorSurat) : '<span class="text-muted">(Draf)</span>') + '</td>' +
+            '<td class="nowrap"><span class="badge badge-cyan">' + window.esc(r.kodeJenis) + '</span></td>' +
+            '<td class="nowrap">' + window.esc(r.tanggalSurat) + '</td>' +
+            '<td><b>' + window.esc(r.kepada) + '</b></td>' +
+            '<td style="max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + window.esc(r.perihal) + '">' + window.esc(r.perihal) + '</td>' +
+            '<td class="nowrap"><span class="badge ' + stClass + '">' + window.esc(r.status) + '</span></td>' +
+            '<td class="nowrap"><div class="flex items-center gap-1">' +
+            '<button type="button" class="btn-act btn-act-view btn-view-sk" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
+            (canEdit ? '<button type="button" class="btn-act btn-edit-sk" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
             (r.status === 'DRAF' && canEdit ? '<button type="button" class="btn btn-success btn-sm btn-terbit-sk" data-id="' + window.esc(r.id) + '">Terbitkan</button>' : '') +
-            (r.status === 'DRAF' && canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-sk" title="Hapus Draf" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
-            (r.status === 'TERBIT' ? '<button type="button" class="btn btn-secondary btn-sm btn-qr-sk" data-code="' + window.esc(r.verificationCode) + '" data-no="' + window.esc(r.nomorSurat) + '">' + window.ikon('qr', 14) + ' QR</button>' : '') +
+            (r.status === 'DRAF' && canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-sk" title="Hapus Draf" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
+            (r.status === 'TERBIT' ? '<button type="button" class="btn-act btn-act-view btn-qr-sk" title="Lihat QR" data-code="' + window.esc(r.verificationCode) + '" data-no="' + window.esc(r.nomorSurat) + '">' + window.ikon('qr', 16) + '</button>' : '') +
             (r.status === 'TERBIT' && canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-tarik-sk" data-id="' + window.esc(r.id) + '">Tarik</button>' : '') +
             '</div></td></tr>';
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada surat keluar.</td></tr>';

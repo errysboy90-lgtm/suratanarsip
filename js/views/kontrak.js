@@ -17,16 +17,16 @@
         var canEdit = window.Sesi.me && window.Sesi.me.role !== 'STAFF';
         var trs = rows.map(function (r) {
           return '<tr>' +
-            '<td class="font-mono"><b>' + window.esc(r.nomorKontrak) + '</b></td>' +
-            '<td><span class="badge badge-purple">' + window.esc(r.kodeJenis) + '</span></td>' +
-            '<td>' + window.esc(r.mitra) + '</td>' +
-            '<td class="font-mono">' + window.rupiah(r.nilaiKontrak) + '</td>' +
-            '<td>' + window.esc(r.tanggalMulai) + ' s/d ' + window.esc(r.tanggalBerakhir) + '</td>' +
-            '<td>' + badgeStatus(r.status) + '</td>' +
-            '<td><div class="flex gap-2">' +
-            '<button type="button" class="btn btn-secondary btn-sm btn-view-kk" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
-            (canEdit ? '<button type="button" class="btn btn-secondary btn-sm btn-edit-kk" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button>' : '') +
-            (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-kk" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
+            '<td class="font-mono table-code">' + window.esc(r.nomorKontrak) + '</td>' +
+            '<td class="nowrap"><span class="badge badge-purple">' + window.esc(r.kodeJenis) + '</span></td>' +
+            '<td><b>' + window.esc(r.mitra) + '</b></td>' +
+            '<td class="font-mono nowrap">' + window.rupiah(r.nilaiKontrak) + '</td>' +
+            '<td class="nowrap">' + window.esc(r.tanggalMulai) + ' s/d ' + window.esc(r.tanggalBerakhir) + '</td>' +
+            '<td class="nowrap">' + badgeStatus(r.status) + '</td>' +
+            '<td class="nowrap"><div class="flex items-center gap-1">' +
+            '<button type="button" class="btn-act btn-act-view btn-view-kk" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
+            (canEdit ? '<button type="button" class="btn-act btn-edit-kk" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
+            (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-kk" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
             '</div></td></tr>';
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada kontrak keluar.</td></tr>';
 
@@ -160,16 +160,16 @@
         var canEdit = window.Sesi.me && window.Sesi.me.role !== 'STAFF';
         var trs = rows.map(function (r) {
           return '<tr>' +
-            '<td class="font-mono"><b>' + window.esc(r.idInternal) + '</b></td>' +
-            '<td class="font-mono">' + window.esc(r.nomorKontrak) + '</td>' +
-            '<td>' + window.esc(r.pihakPemberiKerja) + '</td>' +
-            '<td class="font-mono">' + window.rupiah(r.nilaiKontrak) + '</td>' +
-            '<td>' + window.esc(r.tanggalMulai) + ' s/d ' + window.esc(r.tanggalBerakhir) + '</td>' +
-            '<td>' + badgeStatus(r.status) + '</td>' +
-            '<td><div class="flex gap-2">' +
-            '<button type="button" class="btn btn-secondary btn-sm btn-view-km" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
-            (canEdit ? '<button type="button" class="btn btn-secondary btn-sm btn-edit-km" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button>' : '') +
-            (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-km" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
+            '<td class="font-mono table-code">' + window.esc(r.idInternal) + '</td>' +
+            '<td class="font-mono nowrap">' + window.esc(r.nomorKontrak) + '</td>' +
+            '<td><b>' + window.esc(r.pihakPemberiKerja) + '</b></td>' +
+            '<td class="font-mono nowrap">' + window.rupiah(r.nilaiKontrak) + '</td>' +
+            '<td class="nowrap">' + window.esc(r.tanggalMulai) + ' s/d ' + window.esc(r.tanggalBerakhir) + '</td>' +
+            '<td class="nowrap">' + badgeStatus(r.status) + '</td>' +
+            '<td class="nowrap"><div class="flex items-center gap-1">' +
+            '<button type="button" class="btn-act btn-act-view btn-view-km" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
+            (canEdit ? '<button type="button" class="btn-act btn-edit-km" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
+            (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-km" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
             '</div></td></tr>';
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada kontrak masuk.</td></tr>';
 

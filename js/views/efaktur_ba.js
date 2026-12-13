@@ -11,15 +11,15 @@
         var canEdit = window.Sesi.me && window.Sesi.me.role !== 'STAFF';
         var trs = rows.map(function (r) {
           return '<tr>' +
-            '<td class="font-mono"><b>' + window.esc(r.nomorEFaktur) + '</b></td>' +
-            '<td>' + window.esc(r.tujuanCustomer) + '</td>' +
-            '<td>' + window.esc(r.tanggalEFaktur) + '</td>' +
-            '<td class="font-mono">' + window.rupiah(r.nilaiFaktur) + '</td>' +
+            '<td class="font-mono table-code">' + window.esc(r.nomorEFaktur) + '</td>' +
+            '<td><b>' + window.esc(r.tujuanCustomer) + '</b></td>' +
+            '<td class="nowrap">' + window.esc(r.tanggalEFaktur) + '</td>' +
+            '<td class="font-mono nowrap">' + window.rupiah(r.nilaiFaktur) + '</td>' +
             '<td>' + window.esc(r.catatan || '-') + '</td>' +
-            '<td><div class="flex gap-2">' +
-            '<button type="button" class="btn btn-secondary btn-sm btn-view-ef" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
-            (canEdit ? '<button type="button" class="btn btn-secondary btn-sm btn-edit-ef" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button>' : '') +
-            (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-ef" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
+            '<td class="nowrap"><div class="flex items-center gap-1">' +
+            '<button type="button" class="btn-act btn-act-view btn-view-ef" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
+            (canEdit ? '<button type="button" class="btn-act btn-edit-ef" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
+            (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-ef" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
             '</div></td></tr>';
         }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Belum ada arsip E-Faktur.</td></tr>';
 
@@ -139,15 +139,15 @@
         var canEdit = window.Sesi.me && window.Sesi.me.role !== 'STAFF';
         var trs = rows.map(function (r) {
           return '<tr>' +
-            '<td class="font-mono"><b>' + window.esc(r.nomorBA) + '</b></td>' +
-            '<td><span class="badge badge-cyan">' + window.esc(r.kodeJenis) + '</span></td>' +
-            '<td>' + window.esc(r.tanggalKegiatan) + '</td>' +
-            '<td>' + window.esc(r.mitra) + '</td>' +
-            '<td>' + window.esc(r.perihal) + '</td>' +
-            '<td><div class="flex gap-2">' +
-            '<button type="button" class="btn btn-secondary btn-sm btn-view-ba" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
-            (canEdit ? '<button type="button" class="btn btn-secondary btn-sm btn-edit-ba" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button>' : '') +
-            (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-ba" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
+            '<td class="font-mono table-code">' + window.esc(r.nomorBA) + '</td>' +
+            '<td class="nowrap"><span class="badge badge-cyan">' + window.esc(r.kodeJenis) + '</span></td>' +
+            '<td class="nowrap">' + window.esc(r.tanggalKegiatan) + '</td>' +
+            '<td><b>' + window.esc(r.mitra) + '</b></td>' +
+            '<td style="max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + window.esc(r.perihal) + '</td>' +
+            '<td class="nowrap"><div class="flex items-center gap-1">' +
+            '<button type="button" class="btn-act btn-act-view btn-view-ba" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
+            (canEdit ? '<button type="button" class="btn-act btn-edit-ba" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
+            (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-ba" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
             '</div></td></tr>';
         }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Belum ada Berita Acara.</td></tr>';
 

@@ -547,6 +547,38 @@ textarea.form-control { min-height: 96px; resize: vertical; }
   border-bottom: 1px solid rgba(148, 163, 184, 0.08);
   vertical-align: middle;
 }
+.table td.nowrap, .badge { white-space: nowrap; }
+.table-code { color: var(--primary); font-weight: 700; white-space: nowrap; }
+.scan-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--primary-container);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.scan-link:hover { text-decoration: underline; }
+.btn-act {
+  background: transparent;
+  border: none;
+  padding: 0.35rem;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.btn-act:hover { background: rgba(148, 163, 184, 0.12); color: var(--text); }
+.btn-act-view { color: var(--primary-container); }
+.btn-act-view:hover { background: rgba(0, 212, 255, 0.12); color: var(--primary); }
+.btn-act-del { color: var(--error); }
+.btn-act-del:hover { background: rgba(239, 68, 68, 0.15); }
 .table tbody tr:hover { background: rgba(35, 42, 56, 0.5); }
 .table tbody tr:last-child td { border-bottom: none; }
 
