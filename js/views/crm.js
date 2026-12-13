@@ -151,7 +151,6 @@
     roles: ['SUPER_ADMIN', 'ADMIN'],
     render: function (ctx) {
       ctx.el.innerHTML =
-        window.renderTopNavbar('crm-form') +
         '<div class="mb-4"><a href="#/crm-kontak" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
         '<div class="glass-card p-6" style="max-width:700px">' +
         '  <h1 class="h2 mb-4">Form Tambah Kontak CRM</h1>' +

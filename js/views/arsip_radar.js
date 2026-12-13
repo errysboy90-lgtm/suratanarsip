@@ -124,7 +124,6 @@
     render: function (ctx) {
       var isSuper = window.Sesi.me && window.Sesi.me.role === 'SUPER_ADMIN';
       ctx.el.innerHTML =
-        window.renderTopNavbar('arsip-form') +
         '<div class="mb-4"><a href="#/arsip-radar" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
         '<div class="glass-card p-6" style="max-width:700px">' +
         '  <h1 class="h2 mb-4">Tambah Arsip Penting</h1>' +

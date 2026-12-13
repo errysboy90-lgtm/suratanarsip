@@ -152,7 +152,6 @@
         }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Belum ada Berita Acara.</td></tr>';
 
         ctx.el.innerHTML =
-          window.renderTopNavbar('berita-acara') +
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Berita Acara (BAP &amp; BAST)</h1><p class="text-sm text-muted">Penomoran retroaktif per tahun tanggal kegiatan (maks. 5 tahun)</p></div>' +
           (canEdit ? '<a href="#/berita-acara-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Buat Berita Acara</a>' : '') +
@@ -217,7 +216,6 @@
   window.Router.daftar('berita-acara-form', {
     render: function (ctx) {
       ctx.el.innerHTML =
-        window.renderTopNavbar('berita-acara-form') +
         '<div class="mb-4"><a href="#/berita-acara" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
         '<div class="glass-card p-6" style="max-width:700px">' +
         '  <h1 class="h2 mb-4">Buat Berita Acara (BAP / BAST)</h1>' +
