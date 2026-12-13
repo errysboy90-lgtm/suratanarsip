@@ -118,9 +118,11 @@
     publik: true,
     render: function (ctx) {
       var code = (ctx.q && ctx.q.code) || '';
+      var backTarget = window.Sesi.token ? 'dashboard' : 'landing';
+      var backLabel = window.Sesi.token ? 'Kembali ke Dashboard' : 'Kembali ke Beranda';
       ctx.el.innerHTML =
         '<div style="max-width:640px;margin:3rem auto;padding:0 1rem;position:relative;z-index:1">' +
-        '  <div class="mb-4"><a href="#/landing" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali ke Beranda</a></div>' +
+        '  <div class="mb-4"><a href="#/' + backTarget + '" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' ' + backLabel + '</a></div>' +
         '  <div class="glass-card cyan-glow p-6">' +
         '    <div class="flex items-center gap-3 mb-4"><span style="color:var(--primary-container)">' + window.ikon('qr', 28) + '</span><div><h1 class="h2">Verifikasi Keaslian Dokumen</h1><p class="text-xs text-muted">Privasi Terjaga — Hanya menampilkan 5 field identitas resmi</p></div></div>' +
         '    <div class="flex gap-2 mb-4">' +
@@ -176,7 +178,7 @@
         '        <span style="color:var(--primary-container)">' + window.ikon('lock', 26) + '</span>' +
         '        <div><h1 class="h2">Masuk ke Sistem</h1><p class="text-xs text-muted">e-SURAT UMKM v3.2.1 &bull; ' + ((window.CONFIG && !window.CONFIG.USE_MOCK && window.CONFIG.GAS_API_URL) ? '<span style="color:var(--tertiary)">Terhubung ke GAS</span>' : '<span style="color:var(--amber)">Mode Demo Lokal</span>') + '</p></div>' +
         '      </div>' +
-        '      <a href="#/landing" class="btn btn-secondary btn-sm">Beranda</a>' +
+        '      <a href="#/' + (window.Sesi.token ? 'dashboard' : 'landing') + '" class="btn btn-secondary btn-sm">' + (window.Sesi.token ? 'Dashboard' : 'Beranda') + '</a>' +
         '    </div>' +
         '    <form id="login-form">' +
         '      <div class="form-group"><label class="form-label" for="login-user">Username</label><input id="login-user" class="form-control" required autocomplete="username" placeholder="superadmin / admin / staff" /></div>' +
