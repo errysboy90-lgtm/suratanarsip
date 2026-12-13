@@ -24,7 +24,6 @@
         }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Belum ada arsip E-Faktur.</td></tr>';
 
         ctx.el.innerHTML =
-          window.renderTopNavbar('efaktur') +
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Arsip E-Faktur (Coretax / DJP)</h1><p class="text-sm text-muted">Arsip faktur pajak keluaran/masukan terbitan Coretax DJP</p></div>' +
           (canEdit ? '<a href="#/efaktur-form" class="btn btn-primary">' + window.ikon('upload', 16) + ' Upload E-Faktur</a>' : '') +

@@ -57,7 +57,6 @@
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada kontak CRM.</td></tr>';
 
         ctx.el.innerHTML =
-          window.renderTopNavbar('crm-kontak') +
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">CRM Kontak Mitra &amp; Instansi</h1><p class="text-sm text-muted">Direktori mitra bisnis dengan soft-delete &amp; riwayat interaksi dokumen</p></div>' +
           '  <div class="flex gap-2"><button type="button" class="btn btn-secondary" id="btn-crm-quick">' + window.ikon('plus', 16) + ' Tambah Cepat</button><a href="#/crm-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Form Lengkap</a></div>' +
