@@ -53,7 +53,7 @@
       document.querySelectorAll('.btn-edit-kk').forEach(function (b) {
         b.onclick = function () {
           window.Q('getKontrakKeluarById', { id: b.dataset.id }).then(function (r) {
-            window.Modal.open('Edit Kontrak Keluar',
+            window.Modal.open('Edit & Upload Berkas Kontrak Keluar',
               '<form id="kk-ed-form">' +
               '  <div class="form-group"><label class="form-label">Nomor Kontrak</label><input class="form-control font-mono" value="' + window.esc(r.nomorKontrak) + '" readonly disabled /></div>' +
               '  <div class="grid grid-2 gap-3">' +
@@ -64,9 +64,11 @@
               '    <div class="form-group"><label class="form-label">Tanggal Mulai</label><input type="date" id="kk-ed-mulai" class="form-control" value="' + window.esc(r.tanggalMulai) + '" required /></div>' +
               '    <div class="form-group"><label class="form-label">Tanggal Berakhir</label><input type="date" id="kk-ed-akhir" class="form-control" value="' + window.esc(r.tanggalBerakhir) + '" required /></div>' +
               '  </div>' +
+              '  <div class="form-group"><label class="form-label">Upload Berkas Scan Kontrak (PDF/JPG/PNG, maks. 10MB)</label>' + window.renderDropzoneHtml('kk-ed', 10, r.scanUrl) + '<input type="hidden" id="kk-ed-scan" value="' + window.esc(r.scanUrl || '') + '" /></div>' +
               '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
               '</form>',
               function () {
+                window.bindDropzone('kk-ed', 10, function (url) { document.getElementById('kk-ed-scan').value = url; });
                 document.getElementById('kk-ed-form').onsubmit = function (e) {
                   e.preventDefault();
                   window.T('updateKontrakKeluar', {
@@ -74,10 +76,11 @@
                     mitra: document.getElementById('kk-ed-mitra').value.trim(),
                     nilaiKontrak: Number(document.getElementById('kk-ed-nilai').value || 0),
                     tanggalMulai: document.getElementById('kk-ed-mulai').value,
-                    tanggalBerakhir: document.getElementById('kk-ed-akhir').value
+                    tanggalBerakhir: document.getElementById('kk-ed-akhir').value,
+                    scanUrl: document.getElementById('kk-ed-scan').value
                   }, { sesudah: [['getKontrakKeluarList', {}]] }).then(function () {
                     window.Modal.close();
-                    window.Toast.show('Kontrak keluar diperbarui.', 'success');
+                    window.Toast.show('Kontrak keluar & berkas diperbarui.', 'success');
                     window.Router.muatUlang();
                   }).catch(function (err) { window.Toast.show(err.message, 'error'); });
                 };
