@@ -57,6 +57,7 @@
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada kontak CRM.</td></tr>';
 
         ctx.el.innerHTML =
+          window.renderNavbarModule({ showSearch: false }) +
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">CRM Kontak Mitra &amp; Instansi</h1><p class="text-sm text-muted">Direktori mitra bisnis dengan soft-delete &amp; riwayat interaksi dokumen</p></div>' +
           '  <div class="flex gap-2"><button type="button" class="btn btn-secondary" id="btn-crm-quick">' + window.ikon('plus', 16) + ' Tambah Cepat</button><a href="#/crm-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Form Lengkap</a></div>' +
@@ -130,6 +131,7 @@
         }).join('') || '<tr><td colspan="4" class="text-center text-muted p-4">Belum ada riwayat interaksi dokumen.</td></tr>';
 
         ctx.el.innerHTML =
+          window.renderNavbarModule({ showSearch: false }) +
           '<div class="mb-4"><a href="#/crm-kontak" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali ke CRM</a></div>' +
           '<div class="glass-card p-6 mb-4">' +
           '  <span class="badge badge-cyan mb-2">' + window.esc(k.kategori) + '</span>' +
@@ -151,6 +153,7 @@
     roles: ['SUPER_ADMIN', 'ADMIN'],
     render: function (ctx) {
       ctx.el.innerHTML =
+        window.renderNavbarModule({ showSearch: false }) +
         '<div class="mb-4"><a href="#/crm-kontak" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
         '<div class="glass-card p-6" style="max-width:700px">' +
         '  <h1 class="h2 mb-4">Form Tambah Kontak CRM</h1>' +

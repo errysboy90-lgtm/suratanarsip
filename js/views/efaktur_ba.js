@@ -24,6 +24,7 @@
         }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Belum ada arsip E-Faktur.</td></tr>';
 
         ctx.el.innerHTML =
+          window.renderNavbarModule({ showSearch: false }) +
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Arsip E-Faktur (Coretax / DJP)</h1><p class="text-sm text-muted">Arsip faktur pajak keluaran/masukan terbitan Coretax DJP</p></div>' +
           (canEdit ? '<a href="#/efaktur-form" class="btn btn-primary">' + window.ikon('upload', 16) + ' Upload E-Faktur</a>' : '') +
@@ -92,6 +93,7 @@
   window.Router.daftar('efaktur-form', {
     render: function (ctx) {
       ctx.el.innerHTML =
+        window.renderNavbarModule({ showSearch: false }) +
         '<div class="mb-4"><a href="#/efaktur" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
         '<div class="glass-card p-6" style="max-width:700px">' +
         '  <h1 class="h2 mb-4">Upload E-Faktur Baru</h1>' +
@@ -151,6 +153,7 @@
         }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Belum ada Berita Acara.</td></tr>';
 
         ctx.el.innerHTML =
+          window.renderNavbarModule({ showSearch: false }) +
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Berita Acara (BAP &amp; BAST)</h1><p class="text-sm text-muted">Penomoran retroaktif per tahun tanggal kegiatan (maks. 5 tahun)</p></div>' +
           (canEdit ? '<a href="#/berita-acara-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Buat Berita Acara</a>' : '') +
@@ -215,6 +218,7 @@
   window.Router.daftar('berita-acara-form', {
     render: function (ctx) {
       ctx.el.innerHTML =
+        window.renderNavbarModule({ showSearch: false }) +
         '<div class="mb-4"><a href="#/berita-acara" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
         '<div class="glass-card p-6" style="max-width:700px">' +
         '  <h1 class="h2 mb-4">Buat Berita Acara (BAP / BAST)</h1>' +

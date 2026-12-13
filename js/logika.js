@@ -336,6 +336,20 @@ var CC = {
       var ba = CC.env.db.all('Berita_Acara').filter(function (r) { return !r.deletedAt; });
       var radar = kumpulkanRadar(ctx.user.role);
       var logs = ctx.user.role === 'STAFF' ? [] : CC.env.db.all('Log_Aktivitas').slice(-6).reverse();
+
+      // Hitung tren 7 hari terakhir (hari ini - 6 s/d hari ini) dari data nyata
+      var hariNama = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+      var labels = [], smArr = [], skArr = [];
+      var todayStr = CC.env.today();
+      var baseDate = new Date(todayStr + 'T00:00:00Z');
+      for (var dOff = 6; dOff >= 0; dOff--) {
+        var dt = new Date(baseDate.getTime() - dOff * 86400000);
+        var ymd = dt.toISOString().slice(0, 10);
+        labels.push(hariNama[dt.getUTCDay()]);
+        smArr.push(sm.filter(function (r) { return String(r.tanggalTerima || '').slice(0, 10) === ymd; }).length);
+        skArr.push(sk.filter(function (r) { return String(r.tanggalSurat || '').slice(0, 10) === ymd; }).length);
+      }
+
       return {
         kpi: {
           suratMasuk: sm.length,
@@ -347,6 +361,7 @@ var CC = {
           beritaAcara: ba.length,
           radarUrgent: radar.filter(function (r) { return r.sisaHari <= 30; }).length
         },
+        tren7Hari: { labels: labels, sm: smArr, sk: skArr },
         radarWidget: radar.slice(0, 5),
         recentLogs: logs
       };
@@ -484,12 +499,15 @@ var CC = {
     fn: function (ctx, p) {
       var r = CC.env.db.get('Surat_Keluar', p.id);
       if (!r || r.deletedAt) throw err('NOT_FOUND', 'Surat keluar tidak ditemukan.');
-      if (r.status !== 'DRAF') throw err('VALIDATION', 'Hanya surat berstatus DRAF yang dapat diubah.');
       var patch = {};
-      ['kodeJenis', 'kontakId', 'kepada', 'perihal', 'pejabatTtdId'].forEach(function (k) {
+      var allowed = r.status === 'DRAF'
+        ? ['kodeJenis', 'kontakId', 'kepada', 'perihal', 'pejabatTtdId', 'scanUrl']
+        : ['kontakId', 'kepada', 'perihal', 'pejabatTtdId', 'scanUrl'];
+      allowed.forEach(function (k) {
         if (p[k] !== undefined) patch[k] = p[k];
       });
       CC.env.db.update('Surat_Keluar', p.id, patch);
+      logAktivitas(ctx.user, 'UPDATE', 'SURAT_KELUAR', p.id, 'Update surat keluar ' + (r.nomorSurat || '(Draf)'));
       return CC.env.db.get('Surat_Keluar', p.id);
     }
   };

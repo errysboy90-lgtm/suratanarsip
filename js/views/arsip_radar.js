@@ -36,6 +36,7 @@
         }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Belum ada arsip penting.</td></tr>';
 
         ctx.el.innerHTML =
+          window.renderNavbarModule({ showSearch: false }) +
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Arsip Penting &amp; Radar Tenggat</h1><p class="text-sm text-muted">Pemantauan jatuh tempo H-90, H-60, H-30, H-7 (Klasifikasi RAHASIA khusus Super Admin)</p></div>' +
           '  <div class="flex gap-2">' +
@@ -124,6 +125,7 @@
     render: function (ctx) {
       var isSuper = window.Sesi.me && window.Sesi.me.role === 'SUPER_ADMIN';
       ctx.el.innerHTML =
+        window.renderNavbarModule({ showSearch: false }) +
         '<div class="mb-4"><a href="#/arsip-radar" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
         '<div class="glass-card p-6" style="max-width:700px">' +
         '  <h1 class="h2 mb-4">Tambah Arsip Penting</h1>' +
