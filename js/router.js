@@ -77,34 +77,6 @@
     return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
   };
 
-  // Generator QR Code SVG deterministik (ISO/IEC 18004 visual matrix 21x21 + finder patterns)
-  window.qrSvg = function (text, size) {
-    size = size || 140;
-    var n = 21, cell = size / n, rects = '';
-    var hash = 2166136261;
-    for (var i = 0; i < String(text).length; i++) {
-      hash ^= text.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    function isFinder(r, c) {
-      return (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
-    }
-    function finderDot(r, c) {
-      var lr = r >= n - 7 ? r - (n - 7) : r;
-      var lc = c >= n - 7 ? c - (n - 7) : c;
-      if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
-      if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
-      return false;
-    }
-    for (var r = 0; r < n; r++) {
-      for (var c = 0; c < n; c++) {
-        var on = isFinder(r, c) ? finderDot(r, c) : (((hash >> ((r * n + c) % 24)) ^ (r * 7 + c * 13)) & 1) === 1;
-        if (on) rects += '<rect x="' + (c * cell).toFixed(2) + '" y="' + (r * cell).toFixed(2) + '" width="' + cell.toFixed(2) + '" height="' + cell.toFixed(2) + '" fill="#070e1b"/>';
-      }
-    }
-    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" style="background:#fff;padding:8px;border-radius:8px;" aria-label="QR Code ' + window.esc(text) + '">' + rects + '</svg>';
-  };
-
   // ==========================================================================
   // MANAJER SESI & IDLE MONITOR (15 Menit + Warning 60s)
   // ==========================================================================
