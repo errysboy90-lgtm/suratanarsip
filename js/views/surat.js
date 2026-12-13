@@ -67,87 +67,54 @@
         });
 
         var trs = filtered.map(function (r) {
-          var stClass = r.status === 'SELESAI' ? 'tertiary-container' : r.status === 'DIDISPOSISI' ? 'secondary-container' : 'primary-container';
-          var stTextClass = r.status === 'SELESAI' ? 'tertiary' : r.status === 'DIDISPOSISI' ? 'secondary' : 'primary-container';
-          return '<tr class="hover:bg-surface-container-high/50 transition-colors duration-150">' +
-            '<td class="py-3.5 px-3"><input class="row-checkbox w-4 h-4 rounded bg-surface-container-lowest border-outline text-primary-container focus:ring-primary-container focus:ring-offset-0 cursor-pointer" type="checkbox"></td>' +
-            '<td class="py-3.5 font-label-lg text-label-lg text-primary font-semibold whitespace-nowrap px-3"><b>' + window.esc(r.nomorAgenda) + '</b></td>' +
-            '<td class="py-3.5 text-on-surface-variant whitespace-nowrap px-3">' + window.esc(r.tanggalTerima) + '</td>' +
-            '<td class="py-3.5 text-on-surface font-medium whitespace-nowrap px-3">' + window.esc(r.asalSurat) + '</td>' +
-            '<td class="py-3.5 text-on-surface px-3 max-w-[180px] truncate">' + window.esc(r.perihal) + '</td>' +
-            '<td class="py-3.5 text-on-surface-variant whitespace-nowrap px-3">' + window.esc(r.disposisi) + '</td>' +
-            '<td class="py-3.5 whitespace-nowrap px-3"><span class="inline-flex items-center px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-' + stClass + '/15 text-' + stTextClass + ' border border-' + stTextClass + '/30">' + window.esc(r.status) + '</span></td>' +
-            '<td class="py-3.5 text-center whitespace-nowrap px-3">' + (r.scanUrl ? '<button class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-primary-container hover:bg-primary-container/10 font-label-md text-label-md transition-colors btn-view-scan-sm" type="button" title="Lihat Scan" data-id="' + window.esc(r.id) + '"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span><span>Lihat Scan</span></button>' : '<span class="text-xs text-on-surface-variant">-</span>') + '</td>' +
-            '<td class="py-3.5 text-right whitespace-nowrap px-3"><div class="inline-flex items-center justify-end gap-1">' +
-            '<button type="button" title="Lihat Detail" aria-label="Lihat Detail" class="p-1.5 rounded-lg text-primary-container hover:bg-primary-container/10 transition-colors btn-view-sm" data-id="' + window.esc(r.id) + '"><span class="material-symbols-outlined text-[18px]">visibility</span></button>' +
-            (canEdit ? '<a href="#/surat-masuk-form?id=' + encodeURIComponent(r.id) + '" title="Edit" aria-label="Edit" class="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-colors"><span class="material-symbols-outlined text-[18px]">edit</span></a>' : '') +
-            '<button type="button" title="Disposisi" aria-label="Disposisi" class="p-1.5 rounded-lg text-secondary hover:bg-secondary-container/20 transition-colors"><span class="material-symbols-outlined text-[18px]">forward_to_inbox</span></button>' +
-            (canEdit ? '<button type="button" title="Hapus" aria-label="Hapus" class="p-1.5 rounded-lg text-error hover:bg-error-container/20 transition-colors btn-del-sm" data-id="' + window.esc(r.id) + '"><span class="material-symbols-outlined text-[18px]">delete</span></button>' : '') +
+          var stClass = r.status === 'SELESAI' ? 'badge-emerald' : r.status === 'DIDISPOSISI' ? 'badge-cyan' : 'badge-amber';
+          return '<tr>' +
+            '<td class="font-mono"><b>' + window.esc(r.nomorAgenda) + '</b></td>' +
+            '<td>' + window.esc(r.tanggalTerima) + '</td>' +
+            '<td>' + window.esc(r.asalSurat) + '</td>' +
+            '<td>' + window.esc(r.perihal) + '</td>' +
+            '<td>' + window.esc(r.disposisi) + '</td>' +
+            '<td><span class="badge ' + stClass + '">' + window.esc(r.status) + '</span></td>' +
+            '<td>' + (r.scanUrl ? '<button type="button" class="btn btn-secondary btn-sm btn-view-scan-sm" title="Lihat Scan" data-id="' + window.esc(r.id) + '">' + window.ikon('picture_as_pdf', 14) + ' Lihat Scan</button>' : '<span class="text-xs text-muted">-</span>') + '</td>' +
+            '<td><div class="flex gap-2">' +
+            '<button type="button" class="btn btn-secondary btn-sm btn-view-sm" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
+            (canEdit ? '<a href="#/surat-masuk-form?id=' + encodeURIComponent(r.id) + '" class="btn btn-secondary btn-sm" title="Edit">' + window.ikon('edit', 14) + '</a>' : '') +
+            (canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-sm" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
             '</div></td></tr>';
-        }).join('') || '<tr><td colspan="9" class="text-center text-on-surface-variant p-6">Belum ada data surat masuk.</td></tr>';
+        }).join('') || '<tr><td colspan="8" class="text-center text-muted p-6">Belum ada data surat masuk.</td></tr>';
 
         ctx.el.innerHTML =
           '<div class="mb-6">' +
-          '  <h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Daftar Surat Masuk</h1>' +
-          '  <p class="font-body-md text-body-md text-on-surface-variant mt-1">Kelola, pantau disposisi, dan arsipkan seluruh korespondensi masuk UMKM secara terpusat.</p>' +
+          '  <h1 class="h1 mb-2">Daftar Surat Masuk</h1>' +
+          '  <p class="text-sm text-muted mb-4">Kelola, pantau disposisi, dan arsipkan seluruh korespondensi masuk UMKM secara terpusat.</p>' +
+          '  <div class="glass-card p-4 mb-4"><input id="sm-search" class="form-control" placeholder="Cari nomor agenda, asal surat, atau perihal..." value="' + window.esc(window.HST.smSearch || '') + '" /></div>' +
           '</div>' +
-          '<div class="bg-surface-container-low/80 backdrop-blur-md border border-outline-variant/40 rounded-xl p-4 mb-4">' +
-          '  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6">' +
+          '<div class="glass-card p-4 mb-4">' +
+          '  <div class="grid grid-2 gap-6">' +
           '    <div>' +
-          '      <div class="text-xs text-on-surface-variant uppercase tracking-wide mb-3 font-label-md" style="font-weight:600">SCAN</div>' +
+          '      <div class="text-xs text-muted uppercase tracking-wide mb-3" style="font-weight:600">SCAN</div>' +
           '      <div class="flex items-center gap-2">' +
-          '        <span style="color:var(--primary-container)"><span class="material-symbols-outlined text-[20px]">upload</span></span>' +
-          '        <span class="text-sm font-label-lg font-medium">Lihat Scan</span>' +
+          '        <span style="color:var(--primary-container)">' + window.ikon('upload', 20) + '</span>' +
+          '        <span class="text-sm font-medium">Lihat Scan</span>' +
           '      </div>' +
           '    </div>' +
           '    <div>' +
-          '      <div class="text-xs text-on-surface-variant uppercase tracking-wide mb-3 font-label-md" style="font-weight:600">ACTIONS</div>' +
+          '      <div class="text-xs text-muted uppercase tracking-wide mb-3" style="font-weight:600">ACTIONS</div>' +
           '      <div class="flex items-center gap-3">' +
-          '        <button type="button" id="btn-sm-view-all" title="Lihat Semua" class="p-1.5 rounded-lg text-primary-container hover:bg-primary-container/10 transition-colors"><span class="material-symbols-outlined text-[18px]">visibility</span></button>' +
-          '        <a href="#/surat-masuk-form" title="Tambah Baru" class="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-colors"><span class="material-symbols-outlined text-[18px]">edit</span></a>' +
-          '        <button type="button" id="btn-sm-download" title="Download" class="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-colors"><span class="material-symbols-outlined text-[18px]">download</span></button>' +
-          '        <button type="button" id="btn-sm-delete-all" title="Hapus Terpilih" class="p-1.5 rounded-lg text-error hover:bg-error-container/20 transition-colors"><span class="material-symbols-outlined text-[18px]">delete</span></button>' +
+          '        <button type="button" class="btn btn-secondary btn-sm" id="btn-sm-view-all" title="Lihat Semua">' + window.ikon('eye', 16) + '</button>' +
+          '        <a href="#/surat-masuk-form" class="btn btn-secondary btn-sm" title="Tambah Baru">' + window.ikon('plus', 16) + '</a>' +
+          '        <button type="button" class="btn btn-secondary btn-sm" id="btn-sm-download" title="Download">' + window.ikon('download', 16) + '</button>' +
+          '        <button type="button" class="btn btn-danger btn-sm" id="btn-sm-delete-all" title="Hapus Terpilih">' + window.ikon('trash', 16) + '</button>' +
           '      </div>' +
           '    </div>' +
           '  </div>' +
           '</div>' +
-          '<div class="bg-surface-container-low/80 backdrop-blur-md border border-outline-variant/40 rounded-xl overflow-hidden shadow-sm mb-4">' +
-          '  <div class="overflow-x-auto">' +
-          '    <table class="w-full text-left border-collapse">' +
-          '      <thead>' +
-          '        <tr class="bg-surface-container/90 border-b border-outline-variant/40 text-on-surface-variant font-label-md text-label-md uppercase tracking-wider">' +
-          '          <th class="py-3.5 w-10 px-3"><input aria-label="Pilih semua surat" class="w-4 h-4 rounded bg-surface-container-lowest border-outline text-primary-container focus:ring-primary-container focus:ring-offset-0 cursor-pointer" id="select-all" type="checkbox"></th>' +
-          '          <th class="py-3.5 whitespace-nowrap px-3">No. Agenda</th>' +
-          '          <th class="py-3.5 whitespace-nowrap px-3">Tanggal Terima</th>' +
-          '          <th class="py-3.5 whitespace-nowrap px-3">Asal Surat</th>' +
-          '          <th class="py-3.5 px-3 max-w-[180px]">Perihal</th>' +
-          '          <th class="py-3.5 whitespace-nowrap px-3">Disposisi</th>' +
-          '          <th class="py-3.5 whitespace-nowrap px-3">Status</th>' +
-          '          <th class="py-3.5 whitespace-nowrap text-center px-3">Scan</th>' +
-          '          <th class="py-3.5 whitespace-nowrap text-right px-3">Actions</th>' +
-          '        </tr>' +
-          '      </thead>' +
-          '      <tbody class="divide-y divide-outline-variant/20 font-body-md text-body-md" id="surat-table-body">' + trs + '</tbody>' +
-          '    </table>' +
-          '  </div>' +
-          '  <div class="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3.5 bg-surface-container/60 border-t border-outline-variant/40">' +
-          '    <span class="font-body-sm text-body-sm text-on-surface-variant">Menampilkan <span class="text-on-surface font-semibold">' + filtered.length + '</span> dari <span class="text-on-surface font-semibold">' + rows.length + '</span> data</span>' +
-          '  </div>' +
-          '</div>';
+          '<div class="table-wrap"><table class="table"><thead><tr><th>No. Agenda</th><th>Tgl Terima</th><th>Asal Surat</th><th>Perihal</th><th>Disposisi</th><th>Status</th><th>Scan</th><th>Aksi</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
       });
     },
     afterRender: function () {
       var s = document.getElementById('sm-search');
       if (s) s.oninput = window.debounce(function () { window.HST.smSearch = s.value; window.Router.muatUlang(); }, 250);
-
-      // Select all checkboxes
-      var selectAll = document.getElementById('select-all');
-      var rowCheckboxes = document.querySelectorAll('.row-checkbox');
-      if (selectAll) {
-        selectAll.addEventListener('change', function (e) {
-          rowCheckboxes.forEach(function (cb) { cb.checked = e.target.checked; });
-        });
-      }
 
       // Tombol View All
       var btnViewAll = document.getElementById('btn-sm-view-all');
@@ -209,7 +176,7 @@
           window.Q('getSuratMasukById', { id: b.dataset.id }).then(function (r) {
             if (r.scanUrl) {
               window.Modal.open('Lihat Scan: ' + window.esc(r.nomorAgenda),
-                '<div class="text-center"><iframe src="' + window.esc(r.scanUrl) + '" class="w-full" style="height:600px;border:none;border-radius:8px;"></iframe></div><div class="mt-3"><a href="' + window.esc(r.scanUrl) + '" target="_blank" class="btn btn-primary btn-sm">Buka di Tab Baru</a></div>'
+                '<div style="text-align:center"><iframe src="' + window.esc(r.scanUrl) + '" style="width:100%;height:600px;border:none;border-radius:8px;"></iframe></div><div style="margin-top:12px"><a href="' + window.esc(r.scanUrl) + '" target="_blank" class="btn btn-primary btn-sm">Buka di Tab Baru</a></div>'
               );
             } else {
               window.Toast.show('Belum ada scan untuk surat ini.', 'info');
