@@ -53,6 +53,37 @@
     dz.ondrop = function (e) { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); };
   };
 
+  function bukaModalTerbitSukses(r) {
+    var url = location.origin + location.pathname + '#/verifikasi?code=' + (r.verificationCode || '');
+    window.Modal.open('Surat Keluar Berhasil Diterbitkan',
+      '<div class="text-center">' +
+      '  <div class="text-xs text-muted mb-2">NOMOR SURAT RESMI (OTOMATIS)</div>' +
+      '  <div class="glass-card p-3 mb-3 flex items-center justify-between gap-2" style="border-color:var(--primary-container)">' +
+      '    <span id="terbit-nomor-text" class="font-mono h3" style="color:var(--primary);user-select:all">' + window.esc(r.nomorSurat) + '</span>' +
+      '    <button type="button" class="btn btn-primary btn-sm" id="btn-copy-nomor-terbit">Salin Nomor</button>' +
+      '  </div>' +
+      '  <div class="mb-3" style="display:inline-block">' + window.qrSvg(url, 150) + '</div>' +
+      '  <div class="text-xs text-muted mb-3">Kode Verifikasi QR: <b class="font-mono" style="user-select:all">' + window.esc(r.verificationCode) + '</b></div>' +
+      '  <div class="flex justify-center gap-2">' +
+      '    <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-kode-terbit">Salin Kode QR</button>' +
+      '    <button type="button" class="btn btn-primary btn-sm" onclick="Modal.close()">Tutup</button>' +
+      '  </div>' +
+      '</div>',
+      function () {
+        document.getElementById('btn-copy-nomor-terbit').onclick = function () {
+          navigator.clipboard.writeText(r.nomorSurat || '').then(function () {
+            window.Toast.show('Nomor surat disalin: ' + r.nomorSurat, 'success');
+          });
+        };
+        document.getElementById('btn-copy-kode-terbit').onclick = function () {
+          navigator.clipboard.writeText(r.verificationCode || '').then(function () {
+            window.Toast.show('Kode verifikasi disalin: ' + r.verificationCode, 'success');
+          });
+        };
+      }
+    );
+  }
+
   // 1. SURAT MASUK LIST
   window.Router.daftar('surat-masuk', {
     muat: function () { return [['getSuratMasukList', {}]]; },
@@ -239,23 +270,26 @@
       document.querySelectorAll('.btn-edit-sk').forEach(function (b) {
         b.onclick = function () {
           window.Q('getSuratKeluarById', { id: b.dataset.id }).then(function (r) {
-            window.Modal.open(r.status === 'DRAF' ? 'Edit Draf Surat Keluar' : 'Edit Metadata Surat Keluar',
+            window.Modal.open(r.status === 'DRAF' ? 'Edit Draf Surat Keluar' : 'Edit & Upload Berkas Surat Keluar',
               '<form id="sk-ed-form">' +
               (r.nomorSurat ? '<div class="form-group"><label class="form-label">Nomor Surat (Terkunci)</label><input class="form-control font-mono" value="' + window.esc(r.nomorSurat) + '" readonly disabled /></div>' : '') +
               '  <div class="form-group"><label class="form-label">Kepada / Tujuan</label><input id="sk-ed-kepada" class="form-control" value="' + window.esc(r.kepada) + '" required /></div>' +
               '  <div class="form-group"><label class="form-label">Perihal</label><textarea id="sk-ed-perihal" class="form-control" required>' + window.esc(r.perihal) + '</textarea></div>' +
+              '  <div class="form-group"><label class="form-label">Upload Berkas Scan (PDF/JPG/PNG, maks. 10MB)</label>' + window.renderDropzoneHtml('sk-ed', 10, r.scanUrl) + '<input type="hidden" id="sk-ed-scan" value="' + window.esc(r.scanUrl || '') + '" /></div>' +
               '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
               '</form>',
               function () {
+                window.bindDropzone('sk-ed', 10, function (url) { document.getElementById('sk-ed-scan').value = url; });
                 document.getElementById('sk-ed-form').onsubmit = function (e) {
                   e.preventDefault();
                   window.T('updateSuratKeluarDraf', {
                     id: r.id,
                     kepada: document.getElementById('sk-ed-kepada').value.trim(),
-                    perihal: document.getElementById('sk-ed-perihal').value.trim()
+                    perihal: document.getElementById('sk-ed-perihal').value.trim(),
+                    scanUrl: document.getElementById('sk-ed-scan').value
                   }, { sesudah: [['getSuratKeluarList', {}]] }).then(function () {
                     window.Modal.close();
-                    window.Toast.show('Surat keluar diperbarui.', 'success');
+                    window.Toast.show('Surat keluar & berkas diperbarui.', 'success');
                     window.Router.muatUlang();
                   }).catch(function (err) { window.Toast.show(err.message, 'error'); });
                 };
@@ -268,7 +302,7 @@
         b.onclick = function () {
           if (!confirm('Terbitkan surat ini? Nomor global & QR Code akan dialokasikan secara permanen.')) return;
           window.T('terbitkanSuratKeluar', { id: b.dataset.id }, { sesudah: [['getSuratKeluarList', {}], ['dash.data', {}], ['getPublicDashboard', {}]] })
-            .then(function (r) { window.Toast.show('Terbit: ' + r.nomorSurat, 'success'); window.Router.muatUlang(); })
+            .then(function (r) { window.Router.muatUlang(); bukaModalTerbitSukses(r); })
             .catch(function (e) { window.Toast.show(e.message, 'error'); });
         };
       });
@@ -363,7 +397,7 @@
         window.T('addSuratKeluar', payload, { sesudah: [['getSuratKeluarList', {}]] }).then(function (draf) {
           if (mode === 'TERBIT') {
             return window.T('terbitkanSuratKeluar', { id: draf.id }, { sesudah: [['getSuratKeluarList', {}], ['dash.data', {}], ['getPublicDashboard', {}]] })
-              .then(function (terbit) { window.Toast.show('Terbit: ' + terbit.nomorSurat, 'success'); window.Router.go('surat-keluar'); });
+              .then(function (terbit) { window.Router.go('surat-keluar'); setTimeout(function () { bukaModalTerbitSukses(terbit); }, 120); });
           }
           window.Toast.show('Draf surat keluar disimpan.', 'success');
           window.Router.go('surat-keluar');
