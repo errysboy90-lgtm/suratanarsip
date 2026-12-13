@@ -41,7 +41,6 @@
       }).join('');
 
       ctx.el.innerHTML =
-        window.renderNavbarModule({ showSearch: false }) +
         '<div class="mb-4"><h1 class="h1">Laporan &amp; Ekspor Data</h1><p class="text-sm text-muted">8 jenis laporan operasional &amp; audit trail sesuai hak akses peran Anda</p></div>' +
         '<div class="grid grid-2 gap-4 mb-6">' + cards + '</div>' +
         '<div id="print-preview-area" class="glass-card p-5 hidden"></div>';
@@ -85,7 +84,6 @@
         }).join('') || '<tr><td colspan="5" class="text-center text-muted p-6">Belum ada log aktivitas.</td></tr>';
 
         ctx.el.innerHTML =
-          window.renderNavbarModule({ showSearch: false }) +
           '<div class="mb-4"><h1 class="h1">Log Aktivitas &amp; Audit Trail</h1><p class="text-sm text-muted">Rekam jejak seluruh mutasi data &amp; keamanan sistem</p></div>' +
           '<div class="table-wrap"><table class="table"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Modul</th><th>Detail</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
       });
@@ -110,7 +108,6 @@
         }).join('') || '<tr><td colspan="4" class="text-center text-muted p-4">Belum ada pejabat penandatangan.</td></tr>';
 
         ctx.el.innerHTML =
-          window.renderNavbarModule({ showSearch: false }) +
           '<h1 class="h1 mb-4">Master Perusahaan &amp; Pejabat</h1>' +
           '<div class="grid grid-2 gap-4">' +
           '  <div class="glass-card p-6">' +
@@ -202,7 +199,6 @@
     roles: ['SUPER_ADMIN'],
     render: function (ctx) {
       ctx.el.innerHTML =
-        window.renderNavbarModule({ showSearch: false }) +
         '<div class="mb-4"><a href="#/master-data" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
         '<div class="glass-card p-6" style="max-width:640px">' +
         '  <h1 class="h2 mb-4">Tambah Pejabat Penandatangan Baru</h1>' +
@@ -256,7 +252,6 @@
         }).join('');
 
         ctx.el.innerHTML =
-          window.renderNavbarModule({ showSearch: false }) +
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Manajemen Pengguna &amp; RBAC</h1><p class="text-sm text-muted">Enkripsi password PBKDF2-SHA256 100.000 iterasi &amp; proteksi brute-force</p></div>' +
           '  <a href="#/pengguna-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Tambah Pengguna</a>' +
@@ -293,7 +288,6 @@
     roles: ['SUPER_ADMIN'],
     render: function (ctx) {
       ctx.el.innerHTML =
-        window.renderNavbarModule({ showSearch: false }) +
         '<div class="mb-4"><a href="#/pengguna" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
         '<div class="glass-card p-6" style="max-width:600px">' +
         '  <h1 class="h2 mb-4">Form Tambah Pengguna</h1>' +
@@ -335,7 +329,6 @@
         var u = list.filter(function (x) { return x.id === id; })[0];
         if (!u) { ctx.el.innerHTML = '<p>Pengguna tidak ditemukan.</p>'; return; }
         ctx.el.innerHTML =
-          window.renderNavbarModule({ showSearch: false }) +
           '<div class="mb-4"><a href="#/pengguna" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
           '<div class="glass-card p-6" style="max-width:600px">' +
           '  <h1 class="h2 mb-4">Edit Pengguna &amp; RBAC: ' + window.esc(u.username) + '</h1>' +
@@ -393,7 +386,6 @@
         }).join('');
 
         ctx.el.innerHTML =
-          window.renderNavbarModule({ showSearch: false }) +
           '<h1 class="h1 mb-4">Pengaturan Sistem, Doc Engine &amp; Migrasi</h1>' +
           '<div class="grid grid-2 gap-4">' +
           '  <div class="glass-card p-6">' +

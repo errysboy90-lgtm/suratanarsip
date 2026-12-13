@@ -31,7 +31,6 @@
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada kontrak keluar.</td></tr>';
 
         ctx.el.innerHTML =
-          window.renderNavbarModule({ showSearch: false }) +
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Kontrak Keluar</h1><p class="text-sm text-muted">PO, SPK, Kontrak &amp; Addendum terintegrasi Radar Tenggat</p></div>' +
           (canEdit ? '<a href="#/kontrak-keluar-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Buat Kontrak Keluar</a>' : '') +
@@ -105,7 +104,6 @@
         if (ctx.basi()) return;
         var kOpts = '<option value="">-- Pilih Mitra --</option>' + kontak.map(function (k) { return '<option value="' + window.esc(k.id) + '" data-nama="' + window.esc(k.namaKontak) + '">' + window.esc(k.namaKontak) + '</option>'; }).join('');
         ctx.el.innerHTML =
-          window.renderNavbarModule({ showSearch: false }) +
           '<div class="mb-4"><a href="#/kontrak-keluar" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
           '<div class="glass-card p-6" style="max-width:720px">' +
           '  <h1 class="h2 mb-4">Buat Kontrak Keluar Baru</h1>' +
@@ -176,7 +174,6 @@
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada kontrak masuk.</td></tr>';
 
         ctx.el.innerHTML =
-          window.renderNavbarModule({ showSearch: false }) +
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Kontrak Masuk</h1><p class="text-sm text-muted">ID internal otomatis KM-YYYY-NNNN &amp; validasi unik nomor kontrak per tahun</p></div>' +
           (canEdit ? '<a href="#/kontrak-masuk-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Catat Kontrak Masuk</a>' : '') +
@@ -246,7 +243,6 @@
   window.Router.daftar('kontrak-masuk-form', {
     render: function (ctx) {
       ctx.el.innerHTML =
-        window.renderNavbarModule({ showSearch: false }) +
         '<div class="mb-4"><a href="#/kontrak-masuk" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
         '<div class="glass-card p-6" style="max-width:720px">' +
         '  <h1 class="h2 mb-4">Catat Kontrak Masuk Baru</h1>' +

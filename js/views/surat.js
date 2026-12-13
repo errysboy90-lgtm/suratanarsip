@@ -84,16 +84,16 @@
         }).join('') || '<tr><td colspan="8" class="text-center text-muted p-6">Belum ada data surat masuk.</td></tr>';
 
         ctx.el.innerHTML =
-          window.renderNavbarModule({ showSearch: true, searchValue: window.HST.smSearch, searchPlaceholder: 'Cari nomor agenda, asal surat, atau perihal...' }) +
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Daftar Surat Masuk</h1><p class="text-sm text-muted">Register surat masuk &amp; disposisi (maks. upload 5MB)</p></div>' +
           '  <a href="#/surat-masuk-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Catat Surat Masuk</a>' +
           '</div>' +
+          '<div class="glass-card p-4 mb-4"><input id="sm-search" class="form-control" placeholder="Cari nomor agenda, asal surat, atau perihal..." value="' + window.esc(window.HST.smSearch || '') + '" /></div>' +
           '<div class="table-wrap"><table class="table"><thead><tr><th>No. Agenda</th><th>Tgl Terima</th><th>Asal Surat</th><th>Perihal</th><th>Disposisi</th><th>Status</th><th>Scan</th><th>Aksi</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
       });
     },
     afterRender: function () {
-      var s = document.getElementById('page-search-input');
+      var s = document.getElementById('sm-search');
       if (s) s.oninput = window.debounce(function () { window.HST.smSearch = s.value; window.Router.muatUlang(); }, 250);
       document.querySelectorAll('.btn-view-sm').forEach(function (b) {
         b.onclick = function () {
@@ -132,7 +132,6 @@
         }).join('');
 
         ctx.el.innerHTML =
-          window.renderNavbarModule({ showSearch: false }) +
           '<div class="mb-4"><a href="#/surat-masuk" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
           '<div class="glass-card p-6" style="max-width:760px">' +
           '  <h1 class="h2 mb-4">' + (editId ? 'Edit Surat Masuk' : 'Tambah Surat Masuk Baru') + '</h1>' +
@@ -206,7 +205,7 @@
             '<td><span class="badge ' + stClass + '">' + window.esc(r.status) + '</span></td>' +
             '<td><div class="flex flex-wrap gap-2">' +
             '<button type="button" class="btn btn-secondary btn-sm btn-view-sk" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 14) + '</button>' +
-            (canEdit ? '<button type="button" class="btn btn-secondary btn-sm btn-edit-sk" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button>' : '') +
+            (r.status === 'DRAF' && canEdit ? '<button type="button" class="btn btn-secondary btn-sm btn-edit-sk" title="Edit Draf" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 14) + '</button>' : '') +
             (r.status === 'DRAF' && canEdit ? '<button type="button" class="btn btn-success btn-sm btn-terbit-sk" data-id="' + window.esc(r.id) + '">Terbitkan</button>' : '') +
             (r.status === 'DRAF' && canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-del-sk" title="Hapus Draf" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 14) + '</button>' : '') +
             (r.status === 'TERBIT' ? '<button type="button" class="btn btn-secondary btn-sm btn-qr-sk" data-code="' + window.esc(r.verificationCode) + '" data-no="' + window.esc(r.nomorSurat) + '">' + window.ikon('qr', 14) + ' QR</button>' : '') +
@@ -215,7 +214,6 @@
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada surat keluar.</td></tr>';
 
         ctx.el.innerHTML =
-          window.renderNavbarModule({ showSearch: false }) +
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Daftar Surat Keluar</h1><p class="text-sm text-muted">19 jenis dokumen keluar dengan penomoran atomik global &amp; QR Code</p></div>' +
           (canEdit ? '<a href="#/surat-keluar-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Buat / Terbitkan Surat</a>' : '') +
@@ -238,12 +236,11 @@
       document.querySelectorAll('.btn-edit-sk').forEach(function (b) {
         b.onclick = function () {
           window.Q('getSuratKeluarById', { id: b.dataset.id }).then(function (r) {
-            window.Modal.open(r.status === 'DRAF' ? 'Edit Draf Surat Keluar' : 'Edit Metadata Surat Keluar',
+            window.Modal.open('Edit Draf Surat Keluar',
               '<form id="sk-ed-form">' +
-              (r.nomorSurat ? '<div class="form-group"><label class="form-label">Nomor Surat (Terkunci)</label><input class="form-control font-mono" value="' + window.esc(r.nomorSurat) + '" readonly disabled /></div>' : '') +
               '  <div class="form-group"><label class="form-label">Kepada / Tujuan</label><input id="sk-ed-kepada" class="form-control" value="' + window.esc(r.kepada) + '" required /></div>' +
               '  <div class="form-group"><label class="form-label">Perihal</label><textarea id="sk-ed-perihal" class="form-control" required>' + window.esc(r.perihal) + '</textarea></div>' +
-              '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
+              '  <button type="submit" class="btn btn-primary">Simpan Perubahan Draf</button>' +
               '</form>',
               function () {
                 document.getElementById('sk-ed-form').onsubmit = function (e) {
@@ -254,7 +251,7 @@
                     perihal: document.getElementById('sk-ed-perihal').value.trim()
                   }, { sesudah: [['getSuratKeluarList', {}]] }).then(function () {
                     window.Modal.close();
-                    window.Toast.show('Surat keluar diperbarui.', 'success');
+                    window.Toast.show('Draf surat keluar diperbarui.', 'success');
                     window.Router.muatUlang();
                   }).catch(function (err) { window.Toast.show(err.message, 'error'); });
                 };
@@ -320,7 +317,6 @@
         var kOpts = '<option value="">-- Input Manual / Pilih Mitra --</option>' + kontak.map(function (k) { return '<option value="' + window.esc(k.id) + '" data-nama="' + window.esc(k.namaKontak) + '">' + window.esc(k.namaKontak) + '</option>'; }).join('');
 
         ctx.el.innerHTML =
-          window.renderNavbarModule({ showSearch: false }) +
           '<div class="mb-4"><a href="#/surat-keluar" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
           '<div class="glass-card p-6" style="max-width:760px">' +
           '  <h1 class="h2 mb-4">Buat &amp; Terbitkan Surat Keluar</h1>' +

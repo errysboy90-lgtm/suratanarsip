@@ -456,35 +456,4 @@
       window.Data.prefetch(d.muat({}), true);
     }, { passive: true });
   });
-
-  // ==========================================================================
-  // HELPER: Navbar dengan Tab Navigasi untuk Modul/Form (Upgrade v3.2.6)
-  // ==========================================================================
-  window.renderNavbarModule = function (options) {
-    options = options || {};
-    var showSearch = options.showSearch !== false; // Default true
-    var showBadge = options.showBadge !== false;   // Default true
-    var boot = window.Sesi.boot || {};
-
-    var searchHtml = showSearch
-      ? '<div style="position:relative;width:220px">' +
-        '  <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);display:flex;pointer-events:none">' + window.ikon('search', 15) + '</span>' +
-        '  <input id="page-search-input" class="form-control" style="min-height:36px;padding:0.25rem 0.75rem 0.25rem 2rem;font-size:0.8rem" placeholder="' + (options.searchPlaceholder || 'Cari nomor surat...') + '" value="' + window.esc(options.searchValue || '') + '" />' +
-        '</div>'
-      : '';
-
-    var badgeHtml = (showBadge && boot.radarCount)
-      ? '<span style="position:absolute;top:-4px;right:-4px;background:var(--error-container);color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 4px">' + boot.radarCount + '</span>'
-      : '';
-
-    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding:12px;background:var(--surface-high);border-radius:var(--radius-lg);border:1px solid var(--border-subtle)">' +
-      '  <div style="display:flex;align-items:center;gap:16px;flex:1">' +
-      '    <a href="#/dashboard" class="text-sm" style="color:var(--text);text-decoration:none;font-weight:500;padding:4px 8px;border-radius:var(--radius-md)">Beranda</a>' +
-      '    <a href="#/surat-keluar" class="text-sm" style="color:var(--text-muted);text-decoration:none;font-weight:500;padding:4px 8px;border-radius:var(--radius-md);transition:color 0.2s">Fitur</a>' +
-      '    <a href="#/arsip-radar" class="text-sm" style="color:var(--text-muted);text-decoration:none;font-weight:500;padding:4px 8px;border-radius:var(--radius-md);transition:color 0.2s">Radar Tanggal</a>' +
-      '    <a href="#/efaktur" class="text-sm" style="color:var(--text-muted);text-decoration:none;font-weight:500;padding:4px 8px;border-radius:var(--radius-md);transition:color 0.2s">Arsip</a>' +
-      '  </div>' +
-      (showSearch ? '  <div style="position:relative">' + searchHtml + '</div>' : '') +
-      '</div>';
-  };
 })();
