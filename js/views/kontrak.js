@@ -199,9 +199,12 @@
       document.querySelectorAll('.btn-edit-km').forEach(function (b) {
         b.onclick = function () {
           window.Q('getKontrakMasukById', { id: b.dataset.id }).then(function (r) {
-            window.Modal.open('Edit Kontrak Masuk',
+            window.Modal.open('Edit & Upload Berkas Kontrak Masuk',
               '<form id="km-ed-form">' +
-              '  <div class="form-group"><label class="form-label">ID Internal</label><input class="form-control font-mono" value="' + window.esc(r.idInternal) + '" readonly disabled /></div>' +
+              '  <div class="grid grid-2 gap-3">' +
+              '    <div class="form-group"><label class="form-label">ID Internal</label><input class="form-control font-mono" value="' + window.esc(r.idInternal) + '" readonly disabled /></div>' +
+              '    <div class="form-group"><label class="form-label">Nomor Eksternal</label><input id="km-ed-nomor" class="form-control font-mono" value="' + window.esc(r.nomorKontrak) + '" required /></div>' +
+              '  </div>' +
               '  <div class="grid grid-2 gap-3">' +
               '    <div class="form-group"><label class="form-label">Pihak Pemberi Kerja</label><input id="km-ed-pemberi" class="form-control" value="' + window.esc(r.pihakPemberiKerja) + '" required /></div>' +
               '    <div class="form-group"><label class="form-label">Nilai Kontrak (Rp)</label><input type="number" id="km-ed-nilai" class="form-control" value="' + window.esc(r.nilaiKontrak) + '" required /></div>' +
@@ -210,20 +213,24 @@
               '    <div class="form-group"><label class="form-label">Tanggal Mulai</label><input type="date" id="km-ed-mulai" class="form-control" value="' + window.esc(r.tanggalMulai) + '" required /></div>' +
               '    <div class="form-group"><label class="form-label">Tanggal Berakhir</label><input type="date" id="km-ed-akhir" class="form-control" value="' + window.esc(r.tanggalBerakhir) + '" required /></div>' +
               '  </div>' +
+              '  <div class="form-group"><label class="form-label">Upload Berkas Scan Kontrak (PDF/JPG/PNG, maks. 10MB)</label>' + window.renderDropzoneHtml('km-ed', 10, r.scanUrl) + '<input type="hidden" id="km-ed-scan" value="' + window.esc(r.scanUrl || '') + '" /></div>' +
               '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
               '</form>',
               function () {
+                window.bindDropzone('km-ed', 10, function (url) { document.getElementById('km-ed-scan').value = url; });
                 document.getElementById('km-ed-form').onsubmit = function (e) {
                   e.preventDefault();
                   window.T('updateKontrakMasuk', {
                     id: r.id,
+                    nomorKontrak: document.getElementById('km-ed-nomor').value.trim(),
                     pihakPemberiKerja: document.getElementById('km-ed-pemberi').value.trim(),
                     nilaiKontrak: Number(document.getElementById('km-ed-nilai').value || 0),
                     tanggalMulai: document.getElementById('km-ed-mulai').value,
-                    tanggalBerakhir: document.getElementById('km-ed-akhir').value
+                    tanggalBerakhir: document.getElementById('km-ed-akhir').value,
+                    scanUrl: document.getElementById('km-ed-scan').value
                   }, { sesudah: [['getKontrakMasukList', {}]] }).then(function () {
                     window.Modal.close();
-                    window.Toast.show('Kontrak masuk diperbarui.', 'success');
+                    window.Toast.show('Kontrak masuk & berkas diperbarui.', 'success');
                     window.Router.muatUlang();
                   }).catch(function (err) { window.Toast.show(err.message, 'error'); });
                 };

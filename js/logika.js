@@ -681,11 +681,22 @@ var CC = {
       var r = CC.env.db.get('Kontrak_Masuk', p.id);
       if (!r || r.deletedAt) throw err('NOT_FOUND', 'Kontrak masuk tidak ditemukan.');
       var patch = {};
-      ['pihakPemberiKerja', 'nilaiKontrak', 'tanggalMulai', 'tanggalBerakhir', 'scanUrl'].forEach(function (k) {
+      ['nomorKontrak', 'pihakPemberiKerja', 'nilaiKontrak', 'tanggalMulai', 'tanggalBerakhir', 'scanUrl'].forEach(function (k) {
         if (p[k] !== undefined) patch[k] = p[k];
       });
+      if (patch.nomorKontrak !== undefined) {
+        var nomor = String(patch.nomorKontrak || '').trim();
+        var tahun = String(patch.tanggalMulai || r.tanggalMulai || '').slice(0, 4);
+        if (!nomor) throw err('VALIDATION', 'Nomor kontrak eksternal wajib diisi.');
+        var dup = CC.env.db.all('Kontrak_Masuk').filter(function (x) {
+          return !x.deletedAt && x.id !== p.id && String(x.nomorKontrak).trim().toLowerCase() === nomor.toLowerCase() && String(x.tanggalMulai).slice(0, 4) === tahun;
+        })[0];
+        if (dup) throw err('KONTRAK_MASUK_DUPLICATE_NOMOR', 'Nomor kontrak "' + nomor + '" sudah terdaftar di tahun ' + tahun + ' (' + dup.idInternal + ').');
+        patch.nomorKontrak = nomor;
+      }
       patch.status = hitungStatusKontrak(patch.tanggalBerakhir || r.tanggalBerakhir);
       CC.env.db.update('Kontrak_Masuk', p.id, patch);
+      logAktivitas(ctx.user, 'UPDATE', 'KONTRAK_MASUK', p.id, 'Update kontrak masuk ' + r.idInternal);
       return CC.env.db.get('Kontrak_Masuk', p.id);
     }
   };
