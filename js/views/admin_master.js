@@ -16,59 +16,131 @@
     a.click();
   }
 
-  // 1. LAPORAN & EKSPOR (8 Jenis Laporan)
+  // 1. LAPORAN & EKSPOR (Stitch UI: 8 Kategori Tabs + Filter + Auto-Sum + Ekspor Excel/PDF)
+  var LAPORAN_KATEGORI = [
+    { id: 'getSuratMasukList', nama: 'Surat Masuk', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'], map: function (r) { return { no: r.nomorAgenda, tgl: r.tanggalTerima, perihal: r.perihal, pihak: r.asalSurat, status: r.status, nilai: 0 }; } },
+    { id: 'getSuratKeluarList', nama: 'Surat Keluar', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'], map: function (r) { return { no: r.nomorSurat || '(Draf)', tgl: r.tanggalSurat, perihal: r.perihal, pihak: r.kepada, status: r.status, nilai: 0 }; } },
+    { id: 'getKontrakKeluarList', nama: 'Kontrak Keluar', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorKontrak, tgl: r.tanggalMulai, perihal: r.kodeJenis + ' — ' + r.mitra, pihak: r.mitra, status: r.status, nilai: Number(r.nilaiKontrak || 0) }; } },
+    { id: 'getKontrakMasukList', nama: 'Kontrak Masuk', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.idInternal + ' / ' + r.nomorKontrak, tgl: r.tanggalMulai, perihal: r.pihakPemberiKerja, pihak: r.pihakPemberiKerja, status: r.status, nilai: Number(r.nilaiKontrak || 0) }; } },
+    { id: 'getEFakturList', nama: 'E-Faktur', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorEFaktur, tgl: r.tanggalEFaktur, perihal: r.catatan || 'Faktur Pajak DJP', pihak: r.tujuanCustomer, status: 'TERSIMPAN', nilai: Number(r.nilaiFaktur || 0) }; } },
+    { id: 'getBeritaAcaraList', nama: 'Berita Acara', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorBA, tgl: r.tanggalKegiatan, perihal: r.perihal, pihak: r.mitra, status: r.kodeJenis, nilai: 0 }; } },
+    { id: 'getArsipPentingList', nama: 'Arsip Penting', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorDokumen, tgl: r.tanggalTerbit, perihal: r.judulDokumen, pihak: r.jenisDokumen, status: r.klasifikasi, nilai: 0 }; } },
+    { id: 'getLogAktivitas', nama: 'Audit Trail', roles: ['SUPER_ADMIN'], map: function (r) { return { no: r.modul, tgl: String(r.timestamp || '').slice(0, 10), perihal: r.details, pihak: r.username, status: r.action, nilai: 0 }; } }
+  ];
+
   window.Router.daftar('laporan', {
     render: function (ctx) {
       var role = (window.Sesi.me && window.Sesi.me.role) || 'STAFF';
-      var jenis = [
-        { id: 'getSuratMasukList', nama: 'Laporan Surat Masuk', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
-        { id: 'getSuratKeluarList', nama: 'Laporan Surat Keluar', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
-        { id: 'getKontrakKeluarList', nama: 'Laporan Kontrak Keluar', roles: ['SUPER_ADMIN', 'ADMIN'] },
-        { id: 'getKontrakMasukList', nama: 'Laporan Kontrak Masuk', roles: ['SUPER_ADMIN', 'ADMIN'] },
-        { id: 'getEFakturList', nama: 'Laporan E-Faktur (DJP)', roles: ['SUPER_ADMIN', 'ADMIN'] },
-        { id: 'getBeritaAcaraList', nama: 'Laporan Berita Acara', roles: ['SUPER_ADMIN', 'ADMIN'] },
-        { id: 'getArsipPentingList', nama: 'Laporan Arsip Penting', roles: ['SUPER_ADMIN', 'ADMIN'] },
-        { id: 'getLogAktivitas', nama: 'Laporan Audit Trail', roles: ['SUPER_ADMIN'] }
-      ].filter(function (j) { return j.roles.indexOf(role) !== -1; });
+      var list = LAPORAN_KATEGORI.filter(function (j) { return j.roles.indexOf(role) !== -1; });
+      var activeId = window.HST.lapKat || list[0].id;
+      var activeSpec = list.filter(function (x) { return x.id === activeId; })[0] || list[0];
+      window.HST.lapKat = activeSpec.id;
 
-      var cards = jenis.map(function (j) {
-        return '<div class="glass-card p-5 flex flex-col justify-between gap-3">' +
-          '<div><h3 class="h3 mb-1">' + j.nama + '</h3><p class="text-xs text-muted">Siap ekspor format Excel/CSV &amp; Cetak PDF Kop Resmi</p></div>' +
-          '<div class="flex gap-2">' +
-          '  <button type="button" class="btn btn-primary btn-sm btn-exp-csv" data-act="' + j.id + '" data-nm="' + j.nama + '">' + window.ikon('download', 14) + ' Excel/CSV</button>' +
-          '  <button type="button" class="btn btn-secondary btn-sm btn-exp-pdf" data-act="' + j.id + '" data-nm="' + j.nama + '">Cetak PDF</button>' +
-          '</div></div>';
-      }).join('');
+      return window.Q(activeSpec.id, {}).then(function (rawRows) {
+        if (ctx.basi()) return;
+        var mapped = (rawRows || []).map(activeSpec.map);
+        var from = window.HST.lapFrom || '';
+        var to = window.HST.lapTo || '';
+        var stFilter = window.HST.lapStatus || 'Semua';
 
-      ctx.el.innerHTML =
-        '<div class="mb-4"><h1 class="h1">Laporan &amp; Ekspor Data</h1><p class="text-sm text-muted">8 jenis laporan operasional &amp; audit trail sesuai hak akses peran Anda</p></div>' +
-        '<div class="grid grid-2 gap-4 mb-6">' + cards + '</div>' +
-        '<div id="print-preview-area" class="glass-card p-5 hidden"></div>';
+        var filtered = mapped.filter(function (r) {
+          if (from && String(r.tgl) < from) return false;
+          if (to && String(r.tgl) > to) return false;
+          if (stFilter !== 'Semua' && String(r.status) !== stFilter) return false;
+          return true;
+        });
+
+        window.HST._lapFiltered = filtered;
+        window.HST._lapTitle = activeSpec.nama;
+
+        var totalNilai = filtered.reduce(function (s, r) { return s + (Number(r.nilai) || 0); }, 0);
+        var tabsHtml = list.map(function (j) {
+          var isAct = j.id === activeSpec.id;
+          return '<button type="button" class="chip-filter lap-tab' + (isAct ? ' active' : '') + '" data-id="' + j.id + '">' + window.esc(j.nama) + '</button>';
+        }).join('');
+
+        var statuses = ['Semua'];
+        mapped.forEach(function (r) { if (r.status && statuses.indexOf(r.status) === -1) statuses.push(r.status); });
+        var stOpts = statuses.map(function (s) {
+          return '<option value="' + window.esc(s) + '"' + (stFilter === s ? ' selected' : '') + '>' + (s === 'Semua' ? 'Semua Status' : window.esc(s)) + '</option>';
+        }).join('');
+
+        var trs = filtered.map(function (r) {
+          var sCls = /TERBIT|SELESAI|AKTIF|TERSIMPAN|PUBLIK/i.test(r.status) ? 'badge-emerald' : /DRAF|AKAN|DIDISPOSISI|INTERNAL/i.test(r.status) ? 'badge-amber' : 'badge-cyan';
+          return '<tr>' +
+            '<td class="font-mono table-code">' + window.esc(r.no) + '</td>' +
+            '<td class="nowrap">' + window.esc(r.tgl) + '</td>' +
+            '<td style="max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + window.esc(r.perihal) + '">' + window.esc(r.perihal) + '</td>' +
+            '<td><b>' + window.esc(r.pihak || '-') + '</b></td>' +
+            '<td class="nowrap"><span class="badge ' + sCls + '">' + window.esc(r.status) + '</span></td>' +
+            '<td class="font-mono nowrap" style="text-align:right">' + (r.nilai ? window.rupiah(r.nilai) : '-') + '</td>' +
+            '</tr>';
+        }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Tidak ada data sesuai filter.</td></tr>';
+
+        ctx.el.innerHTML =
+          '<div class="stitch-header">' +
+          '  <div>' +
+          '    <div class="stitch-breadcrumb" style="color:var(--primary)">' + window.ikon('chart', 14) + ' <span>PUSAT PELAPORAN &amp; AUDIT</span></div>' +
+          '    <h1 class="h1">Laporan &amp; Ekspor Data</h1>' +
+          '    <p class="text-sm text-muted">Ekspor laporan operasional &amp; audit trail ke format Excel (.xlsx/.csv) dan PDF resmi</p>' +
+          '  </div>' +
+          '  <span class="badge badge-emerald">Sinkronisasi Real-time Aktif</span>' +
+          '</div>' +
+
+          '<div class="glass-card p-6 mb-6" style="border-color:rgba(0,212,255,0.25)">' +
+          '  <div class="stitch-step-head">' +
+          '    <span class="stitch-step-icon stitch-step-cyan">' + window.ikon('chart', 18) + '</span>' +
+          '    <div style="flex:1"><h2 class="h3">Filter &amp; Konfigurasi Laporan</h2></div>' +
+          '    <span class="text-xs text-muted">Pilih jenis laporan &amp; periode</span>' +
+          '  </div>' +
+          '  <div class="form-group">' +
+          '    <label class="form-label">Jenis Laporan (' + list.length + ' Kategori)</label>' +
+          '    <div class="flex flex-wrap gap-2">' + tabsHtml + '</div>' +
+          '  </div>' +
+          '  <div class="grid grid-4 gap-3 items-end">' +
+          '    <div class="form-group" style="margin:0"><label class="form-label">Rentang Tanggal (Dari)</label><input type="date" id="lap-from" class="form-control" value="' + window.esc(from) + '" /></div>' +
+          '    <div class="form-group" style="margin:0"><label class="form-label">Rentang Tanggal (Sampai)</label><input type="date" id="lap-to" class="form-control" value="' + window.esc(to) + '" /></div>' +
+          '    <div class="form-group" style="margin:0"><label class="form-label">Filter Status</label><select id="lap-status" class="form-control">' + stOpts + '</select></div>' +
+          '    <div class="flex gap-2">' +
+          '      <button type="button" class="btn btn-primary btn-sm" style="flex:1;background:linear-gradient(90deg,var(--tertiary-container),var(--primary-container));color:#001f27" id="btn-lap-excel">' + window.ikon('download', 15) + ' Excel</button>' +
+          '      <button type="button" class="btn btn-secondary btn-sm" style="flex:1;border-color:var(--primary-container);color:var(--primary)" id="btn-lap-pdf">PDF Kop</button>' +
+          '    </div>' +
+          '  </div>' +
+          '</div>' +
+
+          '<div class="glass-card" style="overflow:hidden">' +
+          '  <div class="p-4 flex flex-wrap items-center justify-between gap-2" style="border-bottom:1px solid var(--border-subtle);background:rgba(21,28,41,0.7)">' +
+          '    <div class="flex items-center gap-2"><span style="color:var(--primary)">' + window.ikon('eye', 18) + '</span><h3 class="h3">Pratinjau Tabel Laporan: <span style="color:var(--primary)">' + window.esc(activeSpec.nama) + '</span></h3></div>' +
+          '    <span class="badge badge-slate">Menampilkan ' + filtered.length + ' baris data</span>' +
+          '  </div>' +
+          '  <div class="table-wrap" style="border:none;border-radius:0">' +
+          '    <table class="table">' +
+          '      <thead><tr><th>No. Dokumen</th><th>Tanggal</th><th>Perihal / Deskripsi</th><th>Pihak Terkait</th><th>Status</th><th style="text-align:right">Nilai Transaksi (Rp)</th></tr></thead>' +
+          '      <tbody>' + trs + '</tbody>' +
+          '      <tfoot><tr style="background:rgba(0,212,255,0.08);border-top:2px solid rgba(0,212,255,0.35)"><td colspan="5" style="text-align:right;font-weight:700">Auto-Sum Total Nilai</td><td class="font-mono" style="text-align:right;font-weight:700;color:var(--primary)">' + window.rupiah(totalNilai) + '</td></tr></tfoot>' +
+          '    </table>' +
+          '  </div>' +
+          '</div>';
+      });
     },
     afterRender: function () {
-      document.querySelectorAll('.btn-exp-csv').forEach(function (b) {
-        b.onclick = function () {
-          window.Q(b.dataset.act, {}).then(function (rows) {
-            downloadCsv(b.dataset.nm.replace(/\s+/g, '_') + '.csv', rows);
-            window.Toast.show('File CSV/Excel berhasil diunduh.', 'success');
-          });
-        };
+      document.querySelectorAll('.lap-tab').forEach(function (b) {
+        b.onclick = function () { window.HST.lapKat = b.dataset.id; window.HST.lapStatus = 'Semua'; window.Router.muatUlang(); };
       });
-      document.querySelectorAll('.btn-exp-pdf').forEach(function (b) {
-        b.onclick = function () {
-          window.Q(b.dataset.act, {}).then(function (rows) {
-            var area = document.getElementById('print-preview-area');
-            var keys = rows.length ? Object.keys(rows[0]).slice(0, 6) : [];
-            var tbl = rows.length
-              ? '<table class="table"><thead><tr>' + keys.map(function (k) { return '<th>' + window.esc(k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-                rows.map(function (r) { return '<tr>' + keys.map(function (k) { return '<td>' + window.esc(r[k]) + '</td>'; }).join('') + '</tr>'; }).join('') +
-                '</tbody></table>'
-              : '<p class="text-muted">Data kosong.</p>';
-            area.classList.remove('hidden');
-            area.innerHTML = '<div class="flex items-center justify-between mb-4"><div><h2 class="h2">' + window.esc(b.dataset.nm) + '</h2><div class="text-xs text-muted">Dicetak: ' + new Date().toLocaleString('id-ID') + '</div></div><button class="btn btn-primary btn-sm no-print" onclick="window.print()">Cetak / Simpan PDF</button></div><div class="table-wrap">' + tbl + '</div>';
-          });
-        };
-      });
+      var fEl = document.getElementById('lap-from'), tEl = document.getElementById('lap-to'), sEl = document.getElementById('lap-status');
+      if (fEl) fEl.onchange = function () { window.HST.lapFrom = fEl.value; window.Router.muatUlang(); };
+      if (tEl) tEl.onchange = function () { window.HST.lapTo = tEl.value; window.Router.muatUlang(); };
+      if (sEl) sEl.onchange = function () { window.HST.lapStatus = sEl.value; window.Router.muatUlang(); };
+
+      var btnEx = document.getElementById('btn-lap-excel');
+      if (btnEx) btnEx.onclick = function () {
+        var rows = window.HST._lapFiltered || [];
+        var title = window.HST._lapTitle || 'Laporan';
+        downloadCsv('Laporan_' + title.replace(/\s+/g, '_') + '.csv', rows);
+        window.Toast.show('Laporan Excel/CSV berhasil diunduh.', 'success');
+      };
+      var btnPdf = document.getElementById('btn-lap-pdf');
+      if (btnPdf) btnPdf.onclick = function () { window.print(); };
     }
   });
 
