@@ -231,24 +231,27 @@
           window.Q('getMasterPejabat', {}).then(function (list) {
             var p = list.filter(function (x) { return x.id === b.dataset.id; })[0];
             if (!p) return;
-            window.Modal.open('Edit Pejabat Penandatangan',
+            window.Modal.open('Edit & Upload Berkas Pejabat',
               '<form id="pej-ed-form">' +
               '  <div class="form-group"><label class="form-label">Nama Lengkap &amp; Gelar</label><input id="pe-nama" class="form-control" value="' + window.esc(p.namaPejabat) + '" required /></div>' +
               '  <div class="form-group"><label class="form-label">Jabatan</label><input id="pe-jab" class="form-control" value="' + window.esc(p.jabatan) + '" required /></div>' +
               '  <div class="form-group"><label class="form-label">NIP / Nomor Induk</label><input id="pe-nip" class="form-control font-mono" value="' + window.esc(p.nip || '') + '" /></div>' +
+              '  <div class="form-group"><label class="form-label">Upload Spesimen TTD / Berkas (PDF/JPG/PNG, maks. 5MB)</label>' + window.renderDropzoneHtml('pej-ed', 5, p.spesimenTtdUrl) + '<input type="hidden" id="pe-ttd" value="' + window.esc(p.spesimenTtdUrl || '') + '" /></div>' +
               '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
               '</form>',
               function () {
+                window.bindDropzone('pej-ed', 5, function (url) { document.getElementById('pe-ttd').value = url; });
                 document.getElementById('pej-ed-form').onsubmit = function (e) {
                   e.preventDefault();
                   window.T('updateMasterPejabat', {
                     id: p.id,
                     namaPejabat: document.getElementById('pe-nama').value.trim(),
                     jabatan: document.getElementById('pe-jab').value.trim(),
-                    nip: document.getElementById('pe-nip').value.trim()
+                    nip: document.getElementById('pe-nip').value.trim(),
+                    spesimenTtdUrl: document.getElementById('pe-ttd').value
                   }, { sesudah: [['getMasterPejabat', {}]] }).then(function () {
                     window.Modal.close();
-                    window.Toast.show('Data pejabat diperbarui.', 'success');
+                    window.Toast.show('Data pejabat & berkas diperbarui.', 'success');
                     window.Router.muatUlang();
                   }).catch(function (err) { window.Toast.show(err.message, 'error'); });
                 };

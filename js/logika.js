@@ -128,20 +128,20 @@ var CC = {
     CC.env.db.all('Kontrak_Keluar').filter(function (r) { return !r.deletedAt; }).forEach(function (r) {
       var sisa = hitungSisaHari(r.tanggalBerakhir);
       if (sisa <= 90) {
-        items.push({ id: r.id, sumber: 'KONTRAK_KELUAR', nomor: r.nomorKontrak, judul: r.mitra, tanggalBerakhir: r.tanggalBerakhir, sisaHari: sisa, klasifikasi: 'INTERNAL', lastNotifiedStage: r.lastNotifiedStage || '' });
+        items.push({ id: r.id, sumber: 'KONTRAK_KELUAR', nomor: r.nomorKontrak, judul: r.mitra, tanggalBerakhir: r.tanggalBerakhir, sisaHari: sisa, klasifikasi: 'INTERNAL', lastNotifiedStage: r.lastNotifiedStage || '', scanUrl: r.scanUrl || '' });
       }
     });
     CC.env.db.all('Kontrak_Masuk').filter(function (r) { return !r.deletedAt; }).forEach(function (r) {
       var sisa = hitungSisaHari(r.tanggalBerakhir);
       if (sisa <= 90) {
-        items.push({ id: r.id, sumber: 'KONTRAK_MASUK', nomor: r.idInternal + ' (' + r.nomorKontrak + ')', judul: r.pihakPemberiKerja, tanggalBerakhir: r.tanggalBerakhir, sisaHari: sisa, klasifikasi: 'INTERNAL', lastNotifiedStage: r.lastNotifiedStage || '' });
+        items.push({ id: r.id, sumber: 'KONTRAK_MASUK', nomor: r.idInternal + ' (' + r.nomorKontrak + ')', judul: r.pihakPemberiKerja, tanggalBerakhir: r.tanggalBerakhir, sisaHari: sisa, klasifikasi: 'INTERNAL', lastNotifiedStage: r.lastNotifiedStage || '', scanUrl: r.scanUrl || '' });
       }
     });
     CC.env.db.all('Arsip_Surat_Penting').filter(function (r) { return !r.deletedAt; }).forEach(function (r) {
       if (userRole !== 'SUPER_ADMIN' && r.klasifikasi === 'RAHASIA') return;
       var sisa = hitungSisaHari(r.tanggalBerakhir);
       if (sisa <= 90) {
-        items.push({ id: r.id, sumber: 'ARSIP', nomor: r.nomorDokumen, judul: r.judulDokumen, tanggalBerakhir: r.tanggalBerakhir, sisaHari: sisa, klasifikasi: r.klasifikasi, lastNotifiedStage: r.lastNotifiedStage || '' });
+        items.push({ id: r.id, sumber: 'ARSIP', nomor: r.nomorDokumen, judul: r.judulDokumen, tanggalBerakhir: r.tanggalBerakhir, sisaHari: sisa, klasifikasi: r.klasifikasi, lastNotifiedStage: r.lastNotifiedStage || '', scanUrl: r.scanUrl || '' });
       }
     });
     items.sort(function (a, b) { return a.sisaHari - b.sisaHari; });
