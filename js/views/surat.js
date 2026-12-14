@@ -241,9 +241,9 @@
             '<button type="button" class="btn-act btn-act-view btn-view-sk" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
             (canEdit ? '<button type="button" class="btn-act btn-edit-sk" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
             (r.status === 'DRAF' && canEdit ? '<button type="button" class="btn btn-success btn-sm btn-terbit-sk" data-id="' + window.esc(r.id) + '">Terbitkan</button>' : '') +
-            (r.status === 'DRAF' && canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-sk" title="Hapus Draf" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
             (r.status === 'TERBIT' ? '<button type="button" class="btn-act btn-act-view btn-qr-sk" title="Lihat QR" data-code="' + window.esc(r.verificationCode) + '" data-no="' + window.esc(r.nomorSurat) + '">' + window.ikon('qr', 16) + '</button>' : '') +
             (r.status === 'TERBIT' && canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-tarik-sk" data-id="' + window.esc(r.id) + '">Tarik</button>' : '') +
+            (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-sk" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
             '</div></td></tr>';
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada surat keluar.</td></tr>';
 
@@ -308,7 +308,7 @@
       });
       document.querySelectorAll('.btn-del-sk').forEach(function (b) {
         b.onclick = function () {
-          if (!confirm('Hapus draf surat ini?')) return;
+          if (!confirm('Hapus surat keluar ini? (Soft-delete)')) return;
           window.T('deleteSuratKeluarDraf', { id: b.dataset.id }, { sesudah: [['getSuratKeluarList', {}]] })
             .then(function () { window.Toast.show('Draf dihapus.', 'success'); window.Router.muatUlang(); })
             .catch(function (e) { window.Toast.show(e.message, 'error'); });

@@ -144,9 +144,9 @@
     }
   });
 
-  // 2. LOG AKTIVITAS
+  // 2. LOG AKTIVITAS (Super Admin Only)
   window.Router.daftar('log-aktivitas', {
-    roles: ['SUPER_ADMIN', 'ADMIN'],
+    roles: ['SUPER_ADMIN'],
     muat: function () { return [['getLogAktivitas', {}]]; },
     render: function (ctx) {
       return window.Q('getLogAktivitas', {}).then(function (rows) {
@@ -442,15 +442,16 @@
     }
   });
 
-  // 5. PENGATURAN SISTEM + DOC ENGINE + MIGRASI DATABASE + SCRIPT PROPERTIES
+  // 5. PENGATURAN SISTEM + DOC ENGINE + MIGRASI DATABASE + SCRIPT PROPERTIES (Super Admin Only)
   window.Router.daftar('pengaturan', {
-    roles: ['SUPER_ADMIN', 'ADMIN'],
+    roles: ['SUPER_ADMIN'],
     muat: function () { return [['de.templateList', {}]]; },
     render: function (ctx) {
       return window.Q('de.templateList', {}).catch(function () { return []; }).then(function (tpls) {
         if (ctx.basi()) return;
         var isSuper = window.Sesi.me && window.Sesi.me.role === 'SUPER_ADMIN';
         var rahasia = (window.Sesi.boot && window.Sesi.boot.rahasia) || {};
+        var peny = (window.Sesi.boot && window.Sesi.boot.penyimpanan) || {};
         var tplCards = tpls.map(function (t) {
           var fields = [];
           try { fields = JSON.parse(t.bidang || '[]'); } catch (e) { }
@@ -478,11 +479,30 @@
           '      <button type="submit" class="btn btn-secondary btn-sm">Perbarui Password</button>' +
           '    </form>' +
           (window.CONFIG && window.CONFIG.USE_MOCK
-            ? '<button type="button" class="btn btn-danger btn-sm" id="btn-reset-demo">Reset Data Demo Lokal</button>'
+            ? '<button type="button" class="btn btn-danger btn-sm mb-4" id="btn-reset-demo">Reset Data Demo Lokal</button>'
             : '') +
+          '<div class="p-4 glass-card" style="border-color:rgba(255,180,171,0.4)">' +
+          '  <h3 class="h3 mb-1" style="color:var(--error)">Reset Seluruh Data Aplikasi (Seperti Baru)</h3>' +
+          '  <p class="text-xs text-muted mb-3">Menghapus seluruh Surat Masuk, Surat Keluar, Kontrak, E-Faktur, Berita Acara, Arsip, CRM, Counter Nomor &amp; Log di database. Akun pengguna &amp; Master Perusahaan tetap dipertahankan.</p>' +
+          '  <button type="button" class="btn btn-danger btn-sm" id="btn-reset-all-data">' + window.ikon('trash', 15) + ' Hapus Semua Data &amp; Mulai Dari Nol</button>' +
+          '</div>' +
           '  </div>' +
           (isSuper
             ? '<div class="glass-card p-6">' +
+              '  <h2 class="h2 mb-3">Penyimpanan Email &amp; Google Drive</h2>' +
+              '  <p class="text-xs text-muted mb-3">Atur akun email notifikasi &amp; ID folder Google Drive tempat menyimpan seluruh berkas upload dan ekspor.</p>' +
+              '  <form id="drv-form">' +
+              '    <div class="form-group"><label class="form-label">Email Penyimpanan / Notifikasi</label><input type="email" id="drv-email" class="form-control" value="' + window.esc(peny.email || '') + '" placeholder="admin@perusahaan.id" /></div>' +
+              '    <div class="form-group"><label class="form-label">ID Folder Root Google Drive</label><input id="drv-root" class="form-control font-mono" value="' + window.esc(peny.rootFolderId || '') + '" placeholder="ID Folder Drive Utama" /></div>' +
+              '    <div class="grid grid-2 gap-2">' +
+              '      <div class="form-group"><label class="form-label">ID Folder Uploads</label><input id="drv-up" class="form-control font-mono" value="' + window.esc(peny.uploadsFolderId || '') + '" /></div>' +
+              '      <div class="form-group"><label class="form-label">ID Folder Exports</label><input id="drv-ex" class="form-control font-mono" value="' + window.esc(peny.exportsFolderId || '') + '" /></div>' +
+              '    </div>' +
+              (peny.spreadsheetId ? '<div class="text-xs text-muted mb-3">Database Sheets ID: <code class="font-mono">' + window.esc(peny.spreadsheetId) + '</code></div>' : '') +
+              '    <button type="submit" class="btn btn-primary btn-sm">Simpan Pengaturan Penyimpanan</button>' +
+              '  </form>' +
+              '</div>' +
+              '<div class="glass-card p-6">' +
               '  <h2 class="h2 mb-3">Rahasia Script Properties (Tersamar)</h2>' +
               '  <p class="text-xs text-muted mb-3">Token &amp; API Key hanya disimpan di Script Properties GAS dan disamarkan saat tampil di UI.</p>' +
               '  <form id="sec-form">' +
@@ -531,6 +551,34 @@
         window.Data.hapusSemua();
         window.Toast.show('Data demo direset.', 'success');
         window.Router.muatUlang();
+      };
+
+      var rstAll = document.getElementById('btn-reset-all-data');
+      if (rstAll) rstAll.onclick = function () {
+        var konf = prompt('PERINGATAN: Seluruh data surat, kontrak, E-Faktur, BA, arsip, CRM, dan counter akan dihapus permanen.\n\nKetik RESET untuk melanjutkan:');
+        if (!konf || konf.trim().toUpperCase() !== 'RESET') {
+          if (konf !== null) window.Toast.show('Konfirmasi salah. Reset dibatalkan.', 'error');
+          return;
+        }
+        window.T('resetSemuaData', { konfirmasi: 'RESET' }, { sesudah: [['auth.boot', {}], ['dash.data', {}]] }).then(function () {
+          window.Data.hapusSemua();
+          window.Toast.show('Seluruh data berhasil dihapus. Aplikasi kembali seperti baru!', 'success');
+          window.Router.go('dashboard');
+        }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+      };
+
+      var df = document.getElementById('drv-form');
+      if (df) df.onsubmit = function (e) {
+        e.preventDefault();
+        window.T('simpanPenyimpanan', {
+          email: document.getElementById('drv-email').value.trim(),
+          rootFolderId: document.getElementById('drv-root').value.trim(),
+          uploadsFolderId: document.getElementById('drv-up').value.trim(),
+          exportsFolderId: document.getElementById('drv-ex').value.trim()
+        }, { sesudah: [['auth.boot', {}]] }).then(function (res) {
+          if (window.Sesi.boot) window.Sesi.boot.penyimpanan = res;
+          window.Toast.show('Pengaturan Email & Google Drive disimpan.', 'success');
+        }).catch(function (err) { window.Toast.show(err.message, 'error'); });
       };
 
       var sf = document.getElementById('sec-form');

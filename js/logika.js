@@ -228,12 +228,19 @@ var CC = {
       var pejabat = CC.env.db.all('Master_Pejabat').filter(function (r) { return !r.deletedAt; });
       var jenisSurat = CC.env.db.all('Master_Jenis_Surat').filter(function (r) { return String(r.isActive) !== 'false'; });
       var radar = kumpulkanRadar(u.role);
-      var rahasiaMasked = {};
+      var rahasiaMasked = {}, penyimpanan = {};
       if (u.role === 'SUPER_ADMIN') {
         (CC.env.rahasiakeys || []).forEach(function (k) {
           var v = CC.env.prop(k);
           rahasiaMasked[k] = { ada: !!v, masked: CC.env.samarkan(v) };
         });
+        penyimpanan = {
+          email: CC.env.prop('STORAGE_EMAIL', perusahaan.email || ''),
+          rootFolderId: CC.env.prop('ROOT_FOLDER_ID', ''),
+          uploadsFolderId: CC.env.prop('UPLOADS_FOLDER', ''),
+          exportsFolderId: CC.env.prop('EXPORTS_FOLDER', ''),
+          spreadsheetId: CC.env.prop('SPREADSHEET_ID', '')
+        };
       }
       return {
         me: u,
@@ -241,7 +248,8 @@ var CC = {
         pejabat: pejabat,
         jenisSurat: jenisSurat,
         radarCount: radar.filter(function (x) { return x.sisaHari <= 30; }).length,
-        rahasia: rahasiaMasked
+        rahasia: rahasiaMasked,
+        penyimpanan: penyimpanan
       };
     }
   };
@@ -499,9 +507,8 @@ var CC = {
     fn: function (ctx, p) {
       var r = CC.env.db.get('Surat_Keluar', p.id);
       if (!r || r.deletedAt) throw err('NOT_FOUND', 'Surat keluar tidak ditemukan.');
-      if (r.status !== 'DRAF') throw err('VALIDATION', 'Surat TERBIT tidak boleh dihapus, gunakan Tarik (Void).');
       CC.env.db.update('Surat_Keluar', p.id, { deletedAt: CC.env.today() });
-      logAktivitas(ctx.user, 'DELETE_DRAF', 'SURAT_KELUAR', p.id, 'Hapus draf SK');
+      logAktivitas(ctx.user, 'SOFT_DELETE', 'SURAT_KELUAR', p.id, 'Hapus surat keluar ' + (r.nomorSurat || '(Draf)'));
       return { success: true };
     }
   };
@@ -1171,13 +1178,9 @@ var CC = {
   };
 
   CC.A['getLogAktivitas'] = {
-    roles: ['SUPER_ADMIN', 'ADMIN'],
-    fn: function (ctx) {
-      var logs = CC.env.db.all('Log_Aktivitas');
-      if (ctx.user.role !== 'SUPER_ADMIN') {
-        logs = logs.filter(function (l) { return l.username === ctx.user.username; });
-      }
-      return logs.slice(-200).reverse();
+    roles: ['SUPER_ADMIN'],
+    fn: function () {
+      return CC.env.db.all('Log_Aktivitas').slice(-200).reverse();
     }
   };
 
@@ -1246,6 +1249,51 @@ var CC = {
       CC.env.flushProp();
       logAktivitas(ctx.user, 'UPDATE_SECRETS', 'PENGATURAN', 'SCRIPT_PROPERTIES', 'Perbarui kunci rahasia (disamarkan)');
       return out;
+    }
+  };
+
+  CC.A['simpanPenyimpanan'] = {
+    roles: ['SUPER_ADMIN'], tulis: true,
+    fn: function (ctx, p) {
+      var map = {
+        email: 'STORAGE_EMAIL',
+        rootFolderId: 'ROOT_FOLDER_ID',
+        uploadsFolderId: 'UPLOADS_FOLDER',
+        exportsFolderId: 'EXPORTS_FOLDER'
+      };
+      Object.keys(map).forEach(function (k) {
+        if (p[k] !== undefined) CC.env.setProp(map[k], String(p[k]).trim());
+      });
+      CC.env.flushProp();
+      logAktivitas(ctx.user, 'UPDATE_STORAGE', 'PENGATURAN', 'DRIVE_EMAIL', 'Perbarui email & folder Google Drive penyimpanan');
+      return {
+        email: CC.env.prop('STORAGE_EMAIL', ''),
+        rootFolderId: CC.env.prop('ROOT_FOLDER_ID', ''),
+        uploadsFolderId: CC.env.prop('UPLOADS_FOLDER', ''),
+        exportsFolderId: CC.env.prop('EXPORTS_FOLDER', ''),
+        spreadsheetId: CC.env.prop('SPREADSHEET_ID', '')
+      };
+    }
+  };
+
+  CC.A['resetSemuaData'] = {
+    roles: ['SUPER_ADMIN'], tulis: true,
+    fn: function (ctx, p) {
+      if (String(p.konfirmasi || '').toUpperCase() !== 'RESET') {
+        throw err('VALIDATION', 'Ketik RESET untuk mengonfirmasi penghapusan seluruh data operasional.');
+      }
+      var targets = [
+        'Surat_Masuk', 'Surat_Keluar', 'Kontrak_Keluar', 'Kontrak_Masuk',
+        'EFaktur', 'Berita_Acara', 'Arsip_Surat_Penting', 'Kontak_CRM',
+        'Interaksi_Kontak', 'QR_Verification', 'Log_Aktivitas',
+        'Email_Queue', 'Notification_History', 'Counter_Nomor',
+        'DE_Dokumen', 'DE_Persetujuan', 'DE_Antrean', 'DE_Nomor'
+      ];
+      if (CC.env.resetSheets) {
+        CC.env.resetSheets(targets);
+      }
+      logAktivitas(ctx.user, 'RESET_ALL', 'SISTEM', 'ALL', 'Reset seluruh data operasional seperti aplikasi baru');
+      return { success: true, clearedSheets: targets.length };
     }
   };
 

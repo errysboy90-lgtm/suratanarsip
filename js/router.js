@@ -316,10 +316,10 @@
       { id: 'arsip-radar', label: 'Arsip & Radar Tenggat', icon: 'radar', roles: ['SUPER_ADMIN', 'ADMIN'] },
       { id: 'crm-kontak', label: 'CRM Kontak', icon: 'contacts', roles: ['SUPER_ADMIN', 'ADMIN'] },
       { id: 'laporan', label: 'Laporan & Ekspor', icon: 'chart', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
-      { id: 'log-aktivitas', label: 'Log Aktivitas', icon: 'history', roles: ['SUPER_ADMIN', 'ADMIN'] },
+      { id: 'log-aktivitas', label: 'Log Aktivitas', icon: 'history', roles: ['SUPER_ADMIN'] },
       { id: 'master-data', label: 'Perusahaan & Pejabat', icon: 'building', roles: ['SUPER_ADMIN'] },
       { id: 'pengguna', label: 'Manajemen Pengguna', icon: 'shield', roles: ['SUPER_ADMIN'] },
-      { id: 'pengaturan', label: 'Pengaturan', icon: 'settings', roles: ['SUPER_ADMIN', 'ADMIN'] }
+      { id: 'pengaturan', label: 'Pengaturan', icon: 'settings', roles: ['SUPER_ADMIN'] }
     ],
 
     ensure: function (activeId) {

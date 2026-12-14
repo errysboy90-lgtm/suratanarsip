@@ -123,7 +123,7 @@
           '</div>' +
 
           '<div class="grid grid-12 gap-4">' +
-          '  <div class="glass-card p-5 col-span-7"><div class="flex items-center justify-between mb-3"><h3 class="h3">Penjadwalan &amp; Aktivitas Terbaru</h3><a href="#/log-aktivitas" class="text-xs" style="color:var(--primary)">Lihat Semua</a></div>' + logRows + '</div>' +
+          '  <div class="glass-card p-5 col-span-7"><div class="flex items-center justify-between mb-3"><h3 class="h3">Penjadwalan &amp; Aktivitas Terbaru</h3>' + (me.role === 'SUPER_ADMIN' ? '<a href="#/log-aktivitas" class="text-xs" style="color:var(--primary)">Lihat Semua</a>' : '') + '</div>' + logRows + '</div>' +
           (!isStaff
             ? '<div class="glass-card error-glow p-5 col-span-5"><div class="flex items-center justify-between mb-3"><h3 class="h3">Radar Tenggat (H-7 Darurat)</h3><span class="badge badge-red">' + (k.radarUrgent || 0) + ' Mendesak</span></div>' + radarRows + '</div>'
             : '<div class="glass-card p-5 col-span-5"><h3 class="h3 mb-2">Akses Staff</h3><p class="text-sm text-muted">Anda dapat mencatat Surat Masuk baru beserta upload scan dan memantau daftar dokumen secara read-only.</p></div>') +
