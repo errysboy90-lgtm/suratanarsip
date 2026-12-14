@@ -12,10 +12,14 @@
         var isSuper = window.Sesi.me && window.Sesi.me.role === 'SUPER_ADMIN';
 
         var radarCards = radar.map(function (r) {
+          var isExpired = r.sisaHari < 0;
           var cls = r.sisaHari <= 7 ? 'badge-red' : r.sisaHari <= 30 ? 'badge-amber' : 'badge-cyan';
-          return '<div class="glass-card p-4 flex items-center justify-between gap-3">' +
-            '<div><div class="flex items-center gap-2 mb-1"><span class="badge ' + cls + '">H-' + r.sisaHari + '</span><span class="text-xs text-muted">' + window.esc(r.sumber.replace('_', ' ')) + '</span></div>' +
-            '<div class="h3">' + window.esc(r.judul) + '</div><div class="text-xs text-muted font-mono">' + window.esc(r.nomor) + ' &bull; Berakhir: ' + window.esc(r.tanggalBerakhir) + '</div></div>' +
+          var badgeLabel = isExpired ? ('EXPIRED (' + Math.abs(r.sisaHari) + ' hr lalu)') : ('H-' + r.sisaHari);
+          var cardStyle = isExpired ? 'background:rgba(147,0,10,0.28);border-color:rgba(239,68,68,0.85)' : '';
+          var titleStyle = isExpired ? 'color:#ff8a80' : '';
+          return '<div class="glass-card p-4 flex items-center justify-between gap-3" style="' + cardStyle + '">' +
+            '<div><div class="flex items-center gap-2 mb-1"><span class="badge ' + cls + '">' + badgeLabel + '</span><span class="text-xs text-muted">' + window.esc(r.sumber.replace('_', ' ')) + '</span></div>' +
+            '<div class="h3" style="' + titleStyle + '">' + window.esc(r.judul) + '</div><div class="text-xs font-mono" style="color:' + (isExpired ? 'var(--error)' : 'var(--text-muted)') + '">' + window.esc(r.nomor) + ' &bull; Berakhir: ' + window.esc(r.tanggalBerakhir) + '</div></div>' +
             '<div class="text-xs text-muted">Notif: <b>' + window.esc(r.lastNotifiedStage || 'Belum') + '</b></div>' +
             '</div>';
         }).join('') || '<div class="glass-card p-5 text-sm text-muted">Semua kontrak dan arsip aman (tidak ada tenggat <= 90 hari).</div>';
