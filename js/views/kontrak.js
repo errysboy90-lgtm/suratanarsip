@@ -166,6 +166,7 @@
             '<td class="font-mono table-code">' + window.esc(r.idInternal) + '</td>' +
             '<td class="font-mono nowrap">' + window.esc(r.nomorKontrak) + '</td>' +
             '<td><b>' + window.esc(r.pihakPemberiKerja) + '</b></td>' +
+            '<td style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + window.esc(r.perihal || '') + '">' + window.esc(r.perihal || '-') + '</td>' +
             '<td class="font-mono nowrap">' + window.rupiah(r.nilaiKontrak) + '</td>' +
             '<td class="nowrap">' + window.esc(r.tanggalMulai) + ' s/d ' + window.esc(r.tanggalBerakhir) + '</td>' +
             '<td class="nowrap">' + badgeStatus(r.status) + '</td>' +
@@ -174,14 +175,14 @@
             (canEdit ? '<button type="button" class="btn-act btn-edit-km" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
             (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-km" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
             '</div></td></tr>';
-        }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada kontrak masuk.</td></tr>';
+        }).join('') || '<tr><td colspan="8" class="text-center text-muted p-6">Belum ada kontrak masuk.</td></tr>';
 
         ctx.el.innerHTML =
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Kontrak Masuk</h1><p class="text-sm text-muted">ID internal otomatis KM-YYYY-NNNN &amp; validasi unik nomor kontrak per tahun</p></div>' +
           (canEdit ? '<a href="#/kontrak-masuk-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Catat Kontrak Masuk</a>' : '') +
           '</div>' +
-          '<div class="table-wrap"><table class="table"><thead><tr><th>ID Internal</th><th>Nomor Eksternal</th><th>Pemberi Kerja</th><th>Nilai</th><th>Masa Berlaku</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
+          '<div class="table-wrap"><table class="table"><thead><tr><th>ID Internal</th><th>Nomor Eksternal</th><th>Pemberi Kerja</th><th>Perihal</th><th>Nilai</th><th>Masa Berlaku</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
       });
     },
     afterRender: function () {
@@ -190,7 +191,7 @@
           window.Q('getKontrakMasukById', { id: b.dataset.id }).then(function (r) {
             window.bukaModalDetail('Detail Kontrak Masuk', [
               ['ID Internal', r.idInternal], ['Nomor Eksternal', r.nomorKontrak],
-              ['Pemberi Kerja', r.pihakPemberiKerja], ['Nilai Kontrak', window.rupiah(r.nilaiKontrak)],
+              ['Pemberi Kerja', r.pihakPemberiKerja], ['Perihal', r.perihal], ['Nilai Kontrak', window.rupiah(r.nilaiKontrak)],
               ['Tanggal Mulai', r.tanggalMulai], ['Tanggal Berakhir', r.tanggalBerakhir], ['Status', r.status]
             ], r.scanUrl);
           });
@@ -209,6 +210,7 @@
               '    <div class="form-group"><label class="form-label">Pihak Pemberi Kerja</label><input id="km-ed-pemberi" class="form-control" value="' + window.esc(r.pihakPemberiKerja) + '" required /></div>' +
               '    <div class="form-group"><label class="form-label">Nilai Kontrak (Rp)</label><input type="number" id="km-ed-nilai" class="form-control" value="' + window.esc(r.nilaiKontrak) + '" required /></div>' +
               '  </div>' +
+              '  <div class="form-group"><label class="form-label">Perihal</label><input id="km-ed-perihal" class="form-control" value="' + window.esc(r.perihal || '') + '" /></div>' +
               '  <div class="grid grid-2 gap-3">' +
               '    <div class="form-group"><label class="form-label">Tanggal Mulai</label><input type="date" id="km-ed-mulai" class="form-control" value="' + window.esc(r.tanggalMulai) + '" required /></div>' +
               '    <div class="form-group"><label class="form-label">Tanggal Berakhir</label><input type="date" id="km-ed-akhir" class="form-control" value="' + window.esc(r.tanggalBerakhir) + '" required /></div>' +
@@ -224,6 +226,7 @@
                     id: r.id,
                     nomorKontrak: document.getElementById('km-ed-nomor').value.trim(),
                     pihakPemberiKerja: document.getElementById('km-ed-pemberi').value.trim(),
+                    perihal: document.getElementById('km-ed-perihal').value.trim(),
                     nilaiKontrak: Number(document.getElementById('km-ed-nilai').value || 0),
                     tanggalMulai: document.getElementById('km-ed-mulai').value,
                     tanggalBerakhir: document.getElementById('km-ed-akhir').value,
@@ -261,6 +264,7 @@
         '      <div class="form-group"><label class="form-label">Nomor Kontrak (Dari Pemberi Kerja — Unik/Tahun)</label><input id="km-nomor" class="form-control font-mono" required placeholder="045/SPK-MSA/XII/2026" /></div>' +
         '      <div class="form-group"><label class="form-label">Pihak Pemberi Kerja</label><input id="km-pemberi" class="form-control" required /></div>' +
         '    </div>' +
+        '    <div class="form-group"><label class="form-label">Perihal</label><input id="km-perihal" class="form-control" required placeholder="Contoh: Pengadaan Barang / Jasa..." /></div>' +
         '    <div class="grid grid-3 gap-3">' +
         '      <div class="form-group"><label class="form-label">Nilai Kontrak (Rp)</label><input type="number" id="km-nilai" class="form-control" required min="0" /></div>' +
         '      <div class="form-group"><label class="form-label">Tanggal Mulai</label><input type="date" id="km-mulai" class="form-control" required value="' + new Date().toISOString().slice(0, 10) + '" /></div>' +
@@ -278,6 +282,7 @@
         window.T('addKontrakMasuk', {
           nomorKontrak: document.getElementById('km-nomor').value.trim(),
           pihakPemberiKerja: document.getElementById('km-pemberi').value.trim(),
+          perihal: document.getElementById('km-perihal').value.trim(),
           nilaiKontrak: Number(document.getElementById('km-nilai').value),
           tanggalMulai: document.getElementById('km-mulai').value,
           tanggalBerakhir: document.getElementById('km-akhir').value,

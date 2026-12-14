@@ -667,6 +667,7 @@ var CC = {
         idInternal: idInternal,
         nomorKontrak: nomor,
         pihakPemberiKerja: p.pihakPemberiKerja || '',
+        perihal: p.perihal || '',
         nilaiKontrak: Number(p.nilaiKontrak || 0),
         tanggalMulai: tglMulai,
         tanggalBerakhir: p.tanggalBerakhir || '',
@@ -688,7 +689,7 @@ var CC = {
       var r = CC.env.db.get('Kontrak_Masuk', p.id);
       if (!r || r.deletedAt) throw err('NOT_FOUND', 'Kontrak masuk tidak ditemukan.');
       var patch = {};
-      ['nomorKontrak', 'pihakPemberiKerja', 'nilaiKontrak', 'tanggalMulai', 'tanggalBerakhir', 'scanUrl'].forEach(function (k) {
+      ['nomorKontrak', 'pihakPemberiKerja', 'perihal', 'nilaiKontrak', 'tanggalMulai', 'tanggalBerakhir', 'scanUrl'].forEach(function (k) {
         if (p[k] !== undefined) patch[k] = p[k];
       });
       if (patch.nomorKontrak !== undefined) {
