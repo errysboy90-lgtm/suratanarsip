@@ -88,7 +88,7 @@
             '</div>';
         }).join('') || '<p class="text-sm text-muted">Belum ada aktivitas terjadwal terbaru.</p>';
 
-        var radarRows = (d.radarWidget || []).slice(0, 4).map(function (r) {
+        var radarRows = (d.radarWidget || []).slice(0, 7).map(function (r) {
           var isExpired = r.sisaHari < 0;
           var isUrgent = r.sisaHari <= 7;
           var badge = isUrgent ? 'badge-red' : 'badge-purple';

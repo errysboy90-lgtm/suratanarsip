@@ -134,7 +134,7 @@ var CC = {
     CC.env.db.all('Kontrak_Masuk').filter(function (r) { return !r.deletedAt; }).forEach(function (r) {
       var sisa = hitungSisaHari(r.tanggalBerakhir);
       if (sisa <= 90) {
-        items.push({ id: r.id, sumber: 'KONTRAK_MASUK', nomor: r.idInternal + ' (' + r.nomorKontrak + ')', judul: r.pihakPemberiKerja, tanggalBerakhir: r.tanggalBerakhir, sisaHari: sisa, klasifikasi: 'INTERNAL', lastNotifiedStage: r.lastNotifiedStage || '', scanUrl: r.scanUrl || '' });
+        items.push({ id: r.id, sumber: 'KONTRAK_MASUK', nomor: r.idInternal + ' (' + r.nomorKontrak + ')', judul: r.perihal || r.pihakPemberiKerja, tanggalBerakhir: r.tanggalBerakhir, sisaHari: sisa, klasifikasi: 'INTERNAL', lastNotifiedStage: r.lastNotifiedStage || '', scanUrl: r.scanUrl || '' });
       }
     });
     CC.env.db.all('Arsip_Surat_Penting').filter(function (r) { return !r.deletedAt; }).forEach(function (r) {
@@ -355,7 +355,7 @@ var CC = {
           beritaAcara: ba.length,
           radarUrgent: radar.filter(function (r) { return r.sisaHari <= 30; }).length
         },
-        radarWidget: radar.slice(0, 5),
+        radarWidget: radar.slice(0, 7),
         recentLogs: logs
       };
     }
