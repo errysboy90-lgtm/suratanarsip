@@ -76,9 +76,9 @@
         var perusahaan = (boot.perusahaan && (boot.perusahaan.kodePerusahaan || boot.perusahaan.namaPerusahaan)) || 'PT ABC';
         var isStaff = me.role === 'STAFF';
 
-        var logRows = (d.recentLogs || []).slice(0, 4).map(function (l) {
+        var logRows = (d.recentLogs || []).slice(0, 7).map(function (l) {
           var init = String(l.username || 'SY').slice(0, 2).toUpperCase();
-          var tgl = String(l.timestamp || '').replace('T', ' ').slice(0, 16);
+          var tgl = window.formatWib ? window.formatWib(l.timestamp) : String(l.timestamp || '').replace('T', ' ').slice(0, 16);
           return '<div class="flex items-center justify-between gap-3 p-3" style="border-bottom:1px solid rgba(148,163,184,0.12)">' +
             '<div class="flex items-center gap-3" style="min-width:0">' +
             '  <div class="flex items-center justify-center font-mono text-xs" style="width:38px;height:38px;border-radius:999px;background:rgba(0,212,255,0.16);border:1px solid rgba(0,212,255,0.35);color:var(--primary);flex-shrink:0"><b>' + window.esc(init) + '</b></div>' +

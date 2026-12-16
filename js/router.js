@@ -77,6 +77,14 @@
     return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
   };
 
+  window.formatWib = function (ts) {
+    if (!ts) return '-';
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return String(ts).replace('T', ' ').slice(0, 16);
+    var wib = new Date(d.getTime() + 7 * 3600000);
+    return wib.toISOString().replace('T', ' ').slice(0, 16) + ' WIB';
+  };
+
   // ==========================================================================
   // MANAJER SESI & IDLE MONITOR (15 Menit + Warning 60s)
   // ==========================================================================

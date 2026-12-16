@@ -152,7 +152,7 @@
       return window.Q('getLogAktivitas', {}).then(function (rows) {
         if (ctx.basi()) return;
         var trs = rows.map(function (l) {
-          return '<tr><td class="text-xs font-mono">' + window.esc(String(l.timestamp).replace('T', ' ').slice(0, 19)) + '</td><td><b>' + window.esc(l.username) + '</b></td><td><span class="badge badge-cyan">' + window.esc(l.action) + '</span></td><td>' + window.esc(l.modul) + '</td><td class="text-xs">' + window.esc(l.details) + '</td></tr>';
+          return '<tr><td class="text-xs font-mono nowrap">' + window.esc(window.formatWib ? window.formatWib(l.timestamp) : String(l.timestamp).replace('T', ' ').slice(0, 19)) + '</td><td><b>' + window.esc(l.username) + '</b></td><td><span class="badge badge-cyan">' + window.esc(l.action) + '</span></td><td>' + window.esc(l.modul) + '</td><td class="text-xs">' + window.esc(l.details) + '</td></tr>';
         }).join('') || '<tr><td colspan="5" class="text-center text-muted p-6">Belum ada log aktivitas.</td></tr>';
 
         ctx.el.innerHTML =

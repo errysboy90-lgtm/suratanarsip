@@ -343,7 +343,7 @@ var CC = {
       var ef = CC.env.db.all('EFaktur').filter(function (r) { return !r.deletedAt; });
       var ba = CC.env.db.all('Berita_Acara').filter(function (r) { return !r.deletedAt; });
       var radar = kumpulkanRadar(ctx.user.role);
-      var logs = ctx.user.role === 'STAFF' ? [] : CC.env.db.all('Log_Aktivitas').slice(-6).reverse();
+      var logs = ctx.user.role === 'STAFF' ? [] : CC.env.db.all('Log_Aktivitas').slice(-7).reverse();
       return {
         kpi: {
           suratMasuk: sm.length,
