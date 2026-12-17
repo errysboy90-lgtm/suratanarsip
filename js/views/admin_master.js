@@ -368,7 +368,7 @@
         '  <h1 class="h2 mb-4">Form Tambah Pengguna</h1>' +
         '  <form id="usr-add-form">' +
         '    <div class="grid grid-2 gap-3">' +
-        '      <div class="form-group"><label class="form-label">Username</label><input id="ua-user" class="form-control" required /></div>' +
+        '      <div class="form-group"><label class="form-label">Username</label><input id="ua-user" class="form-control" placeholder="Masukkan username login" required /></div>' +
         '      <div class="form-group"><label class="form-label">Peran (RBAC)</label><select id="ua-role" class="form-control"><option value="STAFF">STAFF</option><option value="ADMIN">ADMIN</option><option value="SUPER_ADMIN">SUPER_ADMIN</option></select></div>' +
         '    </div>' +
         '    <div class="form-group"><label class="form-label">Nama Lengkap</label><input id="ua-nama" class="form-control" required /></div>' +
@@ -408,11 +408,12 @@
           '<div class="glass-card p-6" style="max-width:600px">' +
           '  <h1 class="h2 mb-4">Edit Pengguna &amp; RBAC: ' + window.esc(u.username) + '</h1>' +
           '  <form id="usr-edit-form">' +
-          '    <div class="form-group"><label class="form-label">Nama Lengkap</label><input id="ue-nama" class="form-control" value="' + window.esc(u.nama) + '" required /></div>' +
           '    <div class="grid grid-2 gap-3">' +
-          '      <div class="form-group"><label class="form-label">Email</label><input type="email" id="ue-email" class="form-control" value="' + window.esc(u.email) + '" /></div>' +
+          '      <div class="form-group"><label class="form-label">Username</label><input id="ue-user" class="form-control" value="' + window.esc(u.username) + '" required /></div>' +
           '      <div class="form-group"><label class="form-label">Peran (RBAC)</label><select id="ue-role" class="form-control"><option value="STAFF"' + (u.role === 'STAFF' ? ' selected' : '') + '>STAFF</option><option value="ADMIN"' + (u.role === 'ADMIN' ? ' selected' : '') + '>ADMIN</option><option value="SUPER_ADMIN"' + (u.role === 'SUPER_ADMIN' ? ' selected' : '') + '>SUPER_ADMIN</option></select></div>' +
           '    </div>' +
+          '    <div class="form-group"><label class="form-label">Nama Lengkap</label><input id="ue-nama" class="form-control" value="' + window.esc(u.nama) + '" required /></div>' +
+          '    <div class="form-group"><label class="form-label">Email</label><input type="email" id="ue-email" class="form-control" value="' + window.esc(u.email) + '" /></div>' +
           '    <div class="form-group"><label class="form-label">Reset Password Baru (Kosongkan jika tidak diubah)</label><input type="password" id="ue-pass" class="form-control" minlength="6" /></div>' +
           '    <div class="flex gap-2"><button type="submit" class="btn btn-primary">Simpan Perubahan RBAC</button><button type="button" class="btn btn-secondary" id="btn-unlock-usr">Buka Kunci Brute-Force</button></div>' +
           '  </form>' +
@@ -427,6 +428,7 @@
         e.preventDefault();
         var payload = {
           id: id,
+          username: document.getElementById('ue-user').value.trim(),
           nama: document.getElementById('ue-nama').value.trim(),
           email: document.getElementById('ue-email').value.trim(),
           role: document.getElementById('ue-role').value
@@ -484,14 +486,34 @@
           (window.CONFIG && window.CONFIG.USE_MOCK
             ? '<button type="button" class="btn btn-danger btn-sm mb-4" id="btn-reset-demo">Reset Data Demo Lokal</button>'
             : '') +
-          '<div class="p-4 glass-card" style="border-color:rgba(255,180,171,0.4)">' +
-          '  <h3 class="h3 mb-1" style="color:var(--error)">Reset Seluruh Data Aplikasi (Seperti Baru)</h3>' +
-          '  <p class="text-xs text-muted mb-3">Menghapus seluruh Surat Masuk, Surat Keluar, Kontrak, E-Faktur, Berita Acara, Arsip, CRM, Counter Nomor &amp; Log di database. Akun pengguna &amp; Master Perusahaan tetap dipertahankan.</p>' +
-          '  <button type="button" class="btn btn-danger btn-sm" id="btn-reset-all-data">' + window.ikon('trash', 15) + ' Hapus Semua Data &amp; Mulai Dari Nol</button>' +
-          '</div>' +
           '  </div>' +
           (isSuper
-            ? '<div class="glass-card p-6">' +
+            ? '<div class="glass-card p-6" style="border-color:rgba(255,180,171,0.35)">' +
+              '  <h2 class="h2 mb-2" style="color:var(--error)">Hapus Data per Modul</h2>' +
+              '  <p class="text-xs text-muted mb-3">Khusus Superadmin. Pilih modul sesuai menu sidebar untuk menghapus seluruh datanya secara permanen.</p>' +
+              '  <div class="form-group"><label class="form-label">Pilih Data Modul (Sidebar)</label>' +
+              '    <select id="hapus-modul-select" class="form-control">' +
+              '      <option value="">-- Pilih Modul --</option>' +
+              '      <option value="surat-masuk">Surat Masuk</option>' +
+              '      <option value="surat-keluar">Surat Keluar</option>' +
+              '      <option value="kontrak-keluar">Kontrak Keluar</option>' +
+              '      <option value="kontrak-masuk">Kontrak Masuk</option>' +
+              '      <option value="efaktur">E-Faktur</option>' +
+              '      <option value="berita-acara">Berita Acara</option>' +
+              '      <option value="arsip-radar">Arsip &amp; Radar Tenggat</option>' +
+              '      <option value="crm-kontak">CRM Kontak</option>' +
+              '      <option value="log-aktivitas">Log Aktivitas</option>' +
+              '      <option value="master-data">Perusahaan &amp; Pejabat</option>' +
+              '    </select>' +
+              '  </div>' +
+              '  <button type="button" class="btn btn-danger btn-sm" id="btn-hapus-modul">' + window.ikon('trash', 15) + ' Hapus Data Modul Terpilih</button>' +
+              '</div>' +
+              '<div class="glass-card p-6" style="border-color:rgba(255,180,171,0.5)">' +
+              '  <h2 class="h2 mb-2" style="color:var(--error)">Reset Aplikasi</h2>' +
+              '  <p class="text-xs text-muted mb-3">Khusus Superadmin. Menghapus seluruh data aplikasi (Surat, Kontrak, E-Faktur, Berita Acara, Arsip, CRM, Log, Counter, Perusahaan &amp; Pejabat), <b>kecuali bagian Pengaturan dan User Manajemen Pengguna</b>.</p>' +
+              '  <button type="button" class="btn btn-danger btn-sm" id="btn-reset-all-data">' + window.ikon('trash', 15) + ' Reset Aplikasi Sekarang</button>' +
+              '</div>' +
+              '<div class="glass-card p-6">' +
               '  <h2 class="h2 mb-3">Penyimpanan Email &amp; Google Drive</h2>' +
               '  <p class="text-xs text-muted mb-3">Atur akun email notifikasi &amp; ID folder Google Drive tempat menyimpan seluruh berkas upload dan ekspor.</p>' +
               '  <form id="drv-form">' +
@@ -556,16 +578,29 @@
         window.Router.muatUlang();
       };
 
+      var btnHapusModul = document.getElementById('btn-hapus-modul');
+      if (btnHapusModul) btnHapusModul.onclick = function () {
+        var sel = document.getElementById('hapus-modul-select');
+        var modul = sel ? sel.value : '';
+        var label = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : modul;
+        if (!modul) { window.Toast.show('Pilih modul data terlebih dahulu.', 'error'); return; }
+        if (!confirm('PERINGATAN: Seluruh data pada modul "' + label + '" akan dihapus permanen. Lanjutkan?')) return;
+        window.T('hapusDataModul', { modul: modul }, { sesudah: [['auth.boot', {}], ['dash.data', {}]] }).then(function () {
+          window.Data.hapusSemua();
+          window.Toast.show('Data modul ' + label + ' berhasil dihapus.', 'success');
+        }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+      };
+
       var rstAll = document.getElementById('btn-reset-all-data');
       if (rstAll) rstAll.onclick = function () {
-        var konf = prompt('PERINGATAN: Seluruh data surat, kontrak, E-Faktur, BA, arsip, CRM, dan counter akan dihapus permanen.\n\nKetik RESET untuk melanjutkan:');
+        var konf = prompt('PERINGATAN: Seluruh data aplikasi akan dihapus permanen (KECUALI Pengaturan dan User Manajemen Pengguna).\n\nKetik RESET untuk melanjutkan:');
         if (!konf || konf.trim().toUpperCase() !== 'RESET') {
           if (konf !== null) window.Toast.show('Konfirmasi salah. Reset dibatalkan.', 'error');
           return;
         }
         window.T('resetSemuaData', { konfirmasi: 'RESET' }, { sesudah: [['auth.boot', {}], ['dash.data', {}]] }).then(function () {
           window.Data.hapusSemua();
-          window.Toast.show('Seluruh data berhasil dihapus. Aplikasi kembali seperti baru!', 'success');
+          window.Toast.show('Aplikasi berhasil direset (Pengaturan & Manajemen Pengguna tetap dipertahankan).', 'success');
           window.Router.go('dashboard');
         }).catch(function (err) { window.Toast.show(err.message, 'error'); });
       };

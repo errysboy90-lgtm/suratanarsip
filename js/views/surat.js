@@ -153,17 +153,12 @@
 
   // 2. FORM TAMBAH / EDIT SURAT MASUK
   window.Router.daftar('surat-masuk-form', {
-    muat: function () { return [['getKontakList', {}]]; },
     render: function (ctx) {
       var editId = ctx.q && ctx.q.id;
-      var tasks = [window.Q('getKontakList', {}).catch(function () { return []; })];
-      if (editId) tasks.push(window.Q('getSuratMasukById', { id: editId }));
-      return Promise.all(tasks).then(function (res) {
+      var req = editId ? window.Q('getSuratMasukById', { id: editId }) : Promise.resolve({});
+      return req.then(function (d) {
         if (ctx.basi()) return;
-        var kontak = res[0] || [], d = res[1] || {};
-        var opts = '<option value="">-- Input Manual / Pilih Kontak --</option>' + kontak.map(function (k) {
-          return '<option value="' + window.esc(k.id) + '" data-nama="' + window.esc(k.namaKontak) + '"' + (d.kontakId === k.id ? ' selected' : '') + '>' + window.esc(k.namaKontak) + '</option>';
-        }).join('');
+        d = d || {};
 
         ctx.el.innerHTML =
           '<div class="mb-4"><a href="#/surat-masuk" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
@@ -172,9 +167,8 @@
           '  <form id="sm-form">' +
           '    <div class="grid grid-2 gap-3">' +
           '      <div class="form-group"><label class="form-label">Tanggal Terima</label><input type="date" id="sm-tgl" class="form-control" value="' + window.esc(d.tanggalTerima || new Date().toISOString().slice(0, 10)) + '" required /></div>' +
-          '      <div class="form-group"><label class="form-label">Pilih Mitra (CRM)</label><select id="sm-kontak" class="form-control">' + opts + '</select></div>' +
+          '      <div class="form-group"><label class="form-label">Mitra / Asal Surat / Instansi</label><input id="sm-asal" class="form-control" required value="' + window.esc(d.asalSurat || '') + '" placeholder="Ketik manual nama mitra / instansi pengirim" /></div>' +
           '    </div>' +
-          '    <div class="form-group"><label class="form-label">Asal Surat / Instansi</label><input id="sm-asal" class="form-control" required value="' + window.esc(d.asalSurat || '') + '" placeholder="Nama instansi atau pengirim" /></div>' +
           '    <div class="form-group"><label class="form-label">Perihal (maks. 500 karakter)</label><textarea id="sm-perihal" class="form-control" maxlength="500" required>' + window.esc(d.perihal || '') + '</textarea></div>' +
           '    <div class="grid grid-2 gap-3">' +
           '      <div class="form-group"><label class="form-label">Disposisi Kepada</label><select id="sm-disp" class="form-control"><option' + (d.disposisi === 'Direktur Utama' ? ' selected' : '') + '>Direktur Utama</option><option' + (d.disposisi === 'Manajer Pengadaan' ? ' selected' : '') + '>Manajer Pengadaan</option><option' + (d.disposisi === 'Bagian Keuangan' ? ' selected' : '') + '>Bagian Keuangan</option></select></div>' +
@@ -188,11 +182,6 @@
     },
     afterRender: function (ctx) {
       var editId = ctx.q && ctx.q.id;
-      var selK = document.getElementById('sm-kontak');
-      if (selK) selK.onchange = function () {
-        var opt = selK.options[selK.selectedIndex];
-        if (opt && opt.dataset.nama) document.getElementById('sm-asal').value = opt.dataset.nama;
-      };
       window.bindDropzone('sm', 5, function (url) { document.getElementById('sm-scan').value = url; });
       document.getElementById('sm-form').onsubmit = function (e) {
         e.preventDefault();
@@ -201,7 +190,7 @@
         var payload = {
           id: editId,
           tanggalTerima: document.getElementById('sm-tgl').value,
-          kontakId: document.getElementById('sm-kontak').value,
+          kontakId: '',
           asalSurat: document.getElementById('sm-asal').value.trim(),
           perihal: document.getElementById('sm-perihal').value.trim(),
           disposisi: document.getElementById('sm-disp').value,
@@ -341,18 +330,16 @@
 
   // 4. FORM BUAT & TERBITKAN SURAT KELUAR (Terintegrasi Doc Engine)
   window.Router.daftar('surat-keluar-form', {
-    muat: function () { return [['getJenisSuratList', {}], ['getMasterPejabat', {}], ['getKontakList', {}]]; },
+    muat: function () { return [['getJenisSuratList', {}], ['getMasterPejabat', {}]]; },
     render: function (ctx) {
       return Promise.all([
         window.Q('getJenisSuratList', {}),
-        window.Q('getMasterPejabat', {}),
-        window.Q('getKontakList', {}).catch(function () { return []; })
+        window.Q('getMasterPejabat', {})
       ]).then(function (res) {
         if (ctx.basi()) return;
-        var jenis = res[0] || [], pejabat = res[1] || [], kontak = res[2] || [];
+        var jenis = res[0] || [], pejabat = res[1] || [];
         var jOpts = jenis.map(function (j) { return '<option value="' + window.esc(j.kodeJenis) + '">' + window.esc(j.kodeJenis) + ' — ' + window.esc(j.namaJenis) + '</option>'; }).join('');
         var pOpts = pejabat.map(function (p) { return '<option value="' + window.esc(p.id) + '">' + window.esc(p.namaPejabat) + ' (' + window.esc(p.jabatan) + ')</option>'; }).join('');
-        var kOpts = '<option value="">-- Input Manual / Pilih Mitra --</option>' + kontak.map(function (k) { return '<option value="' + window.esc(k.id) + '" data-nama="' + window.esc(k.namaKontak) + '">' + window.esc(k.namaKontak) + '</option>'; }).join('');
 
         ctx.el.innerHTML =
           '<div class="mb-4"><a href="#/surat-keluar" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
@@ -363,10 +350,7 @@
           '      <div class="form-group"><label class="form-label">Jenis Surat (19 Kode)</label><select id="sk-jenis" class="form-control">' + jOpts + '</select></div>' +
           '      <div class="form-group"><label class="form-label">Pejabat Penandatangan</label><select id="sk-pejabat" class="form-control">' + pOpts + '</select></div>' +
           '    </div>' +
-          '    <div class="grid grid-2 gap-3">' +
-          '      <div class="form-group"><label class="form-label">Pilih Mitra (CRM)</label><select id="sk-kontak" class="form-control">' + kOpts + '</select></div>' +
-          '      <div class="form-group"><label class="form-label">Kepada / Tujuan</label><input id="sk-kepada" class="form-control" required placeholder="Nama perusahaan / instansi tujuan" /></div>' +
-          '    </div>' +
+          '    <div class="form-group"><label class="form-label">Mitra / Kepada / Tujuan</label><input id="sk-kepada" class="form-control" required placeholder="Ketik manual nama mitra / perusahaan / instansi tujuan" /></div>' +
           '    <div class="form-group"><label class="form-label">Perihal Surat</label><textarea id="sk-perihal" class="form-control" required placeholder="Ringkasan perihal surat..."></textarea></div>' +
           '    <div class="flex flex-wrap gap-3">' +
           '      <button type="submit" class="btn btn-secondary" data-mode="DRAF" id="btn-sk-draf">Simpan sebagai Draf</button>' +
@@ -380,17 +364,12 @@
       var mode = 'DRAF';
       document.getElementById('btn-sk-draf').onclick = function () { mode = 'DRAF'; };
       document.getElementById('btn-sk-terbit').onclick = function () { mode = 'TERBIT'; };
-      var selK = document.getElementById('sk-kontak');
-      if (selK) selK.onchange = function () {
-        var opt = selK.options[selK.selectedIndex];
-        if (opt && opt.dataset.nama) document.getElementById('sk-kepada').value = opt.dataset.nama;
-      };
       document.getElementById('sk-form').onsubmit = function (e) {
         e.preventDefault();
         var payload = {
           kodeJenis: document.getElementById('sk-jenis').value,
           pejabatTtdId: document.getElementById('sk-pejabat').value,
-          kontakId: document.getElementById('sk-kontak').value,
+          kontakId: '',
           kepada: document.getElementById('sk-kepada').value.trim(),
           perihal: document.getElementById('sk-perihal').value.trim()
         };

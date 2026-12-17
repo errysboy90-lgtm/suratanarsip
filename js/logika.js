@@ -1153,6 +1153,15 @@ var CC = {
       var u = CC.env.db.get('Pengguna', p.id);
       if (!u || u.deletedAt) throw err('NOT_FOUND', 'Pengguna tidak ditemukan.');
       var patch = {};
+      if (p.username !== undefined) {
+        var newUname = String(p.username || '').trim();
+        if (!newUname) throw err('VALIDATION', 'Username wajib diisi.');
+        if (newUname !== u.username) {
+          var dupU = CC.env.db.all('Pengguna').some(function (x) { return !x.deletedAt && x.id !== p.id && x.username === newUname; });
+          if (dupU) throw err('DUPLICATE', 'Username sudah digunakan.');
+          patch.username = newUname;
+        }
+      }
       if (p.role) patch.role = p.role;
       if (p.nama) patch.nama = p.nama;
       if (p.email !== undefined) patch.email = p.email;
@@ -1277,23 +1286,51 @@ var CC = {
     }
   };
 
+  CC.A['hapusDataModul'] = {
+    roles: ['SUPER_ADMIN'], tulis: true,
+    fn: function (ctx, p) {
+      var modulMap = {
+        'surat-masuk': ['Surat_Masuk'],
+        'surat-keluar': ['Surat_Keluar', 'QR_Verification'],
+        'kontrak-keluar': ['Kontrak_Keluar'],
+        'kontrak-masuk': ['Kontrak_Masuk'],
+        'efaktur': ['EFaktur'],
+        'berita-acara': ['Berita_Acara'],
+        'arsip-radar': ['Arsip_Surat_Penting'],
+        'crm-kontak': ['Kontak_CRM', 'Interaksi_Kontak'],
+        'log-aktivitas': ['Log_Aktivitas'],
+        'master-data': ['Master_Perusahaan', 'Master_Pejabat']
+      };
+      var targets = modulMap[p.modul];
+      if (!targets) throw err('VALIDATION', 'Pilih modul data yang valid untuk dihapus.');
+      if (CC.env.resetSheets) {
+        CC.env.resetSheets(targets);
+      }
+      if (p.modul !== 'log-aktivitas') {
+        logAktivitas(ctx.user, 'DELETE_MODUL', String(p.modul).toUpperCase(), 'ALL', 'Hapus seluruh data modul ' + p.modul);
+      }
+      return { success: true, modul: p.modul, clearedSheets: targets };
+    }
+  };
+
   CC.A['resetSemuaData'] = {
     roles: ['SUPER_ADMIN'], tulis: true,
     fn: function (ctx, p) {
       if (String(p.konfirmasi || '').toUpperCase() !== 'RESET') {
-        throw err('VALIDATION', 'Ketik RESET untuk mengonfirmasi penghapusan seluruh data operasional.');
+        throw err('VALIDATION', 'Ketik RESET untuk mengonfirmasi reset aplikasi.');
       }
       var targets = [
         'Surat_Masuk', 'Surat_Keluar', 'Kontrak_Keluar', 'Kontrak_Masuk',
         'EFaktur', 'Berita_Acara', 'Arsip_Surat_Penting', 'Kontak_CRM',
         'Interaksi_Kontak', 'QR_Verification', 'Log_Aktivitas',
         'Email_Queue', 'Notification_History', 'Counter_Nomor',
+        'Master_Perusahaan', 'Master_Pejabat',
         'DE_Dokumen', 'DE_Persetujuan', 'DE_Antrean', 'DE_Nomor'
       ];
       if (CC.env.resetSheets) {
         CC.env.resetSheets(targets);
       }
-      logAktivitas(ctx.user, 'RESET_ALL', 'SISTEM', 'ALL', 'Reset seluruh data operasional seperti aplikasi baru');
+      logAktivitas(ctx.user, 'RESET_ALL', 'SISTEM', 'ALL', 'Reset aplikasi (kecuali Pengaturan & Manajemen Pengguna)');
       return { success: true, clearedSheets: targets.length };
     }
   };
