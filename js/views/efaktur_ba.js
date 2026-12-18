@@ -341,15 +341,18 @@
               '  <div class="form-group"><label class="form-label">Nomor BA</label><input class="form-control font-mono" value="' + window.esc(r.nomorBA) + '" readonly disabled /></div>' +
               '  <div class="form-group"><label class="form-label">Mitra / Pihak Terkait</label><input id="ba-ed-mitra" class="form-control" value="' + window.esc(r.mitra) + '" required /></div>' +
               '  <div class="form-group"><label class="form-label">Perihal Kegiatan</label><textarea id="ba-ed-perihal" class="form-control" required>' + window.esc(r.perihal) + '</textarea></div>' +
+              '  <div class="form-group"><label class="form-label">Upload Berkas Scan BA (PDF/JPG/PNG, Maks. 10MB)</label>' + window.renderDropzoneHtml('baed', 10, r.scanUrl) + '<input type="hidden" id="ba-ed-scan" value="' + window.esc(r.scanUrl || '') + '" /></div>' +
               '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
               '</form>',
               function () {
+                window.bindDropzone('baed', 10, function (url) { document.getElementById('ba-ed-scan').value = url; });
                 document.getElementById('ba-ed-form').onsubmit = function (e) {
                   e.preventDefault();
                   window.T('updateBeritaAcara', {
                     id: r.id,
                     mitra: document.getElementById('ba-ed-mitra').value.trim(),
-                    perihal: document.getElementById('ba-ed-perihal').value.trim()
+                    perihal: document.getElementById('ba-ed-perihal').value.trim(),
+                    scanUrl: document.getElementById('ba-ed-scan').value
                   }, { sesudah: [['getBeritaAcaraList', {}]] }).then(function () {
                     window.Modal.close();
                     window.Toast.show('Berita Acara diperbarui.', 'success');

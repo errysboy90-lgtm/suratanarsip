@@ -84,9 +84,11 @@
               '    <div class="form-group"><label class="form-label">Email</label><input type="email" id="ce-email" class="form-control" value="' + window.esc(k.email || '') + '" /></div>' +
               '  </div>' +
               '  <div class="form-group"><label class="form-label">Alamat</label><textarea id="ce-alamat" class="form-control">' + window.esc(k.alamat || '') + '</textarea></div>' +
+              '  <div class="form-group"><label class="form-label">Upload Berkas Mitra (NPWP/NIB/PDF/JPG, Maks. 10MB)</label>' + window.renderDropzoneHtml('crmed', 10, k.scanUrl) + '<input type="hidden" id="ce-scan" value="' + window.esc(k.scanUrl || '') + '" /></div>' +
               '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
               '</form>',
               function () {
+                window.bindDropzone('crmed', 10, function (url) { document.getElementById('ce-scan').value = url; });
                 document.getElementById('crm-ed-form').onsubmit = function (e) {
                   e.preventDefault();
                   window.T('updateKontak', {
@@ -96,7 +98,8 @@
                     pic: document.getElementById('ce-pic').value.trim(),
                     telepon: document.getElementById('ce-tel').value.trim(),
                     email: document.getElementById('ce-email').value.trim(),
-                    alamat: document.getElementById('ce-alamat').value.trim()
+                    alamat: document.getElementById('ce-alamat').value.trim(),
+                    scanUrl: document.getElementById('ce-scan').value
                   }, { sesudah: [['getKontakList', {}]] }).then(function () {
                     window.Modal.close();
                     window.Toast.show('Kontak CRM diperbarui.', 'success');

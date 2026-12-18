@@ -83,9 +83,11 @@
               '    <div class="form-group"><label class="form-label">Tanggal Berakhir</label><input type="date" id="ar-ed-akhir" class="form-control" value="' + window.esc(r.tanggalBerakhir) + '" required /></div>' +
               '    <div class="form-group"><label class="form-label">Klasifikasi</label><select id="ar-ed-klas" class="form-control"><option value="PUBLIK"' + (r.klasifikasi === 'PUBLIK' ? ' selected' : '') + '>PUBLIK</option><option value="INTERNAL"' + (r.klasifikasi === 'INTERNAL' ? ' selected' : '') + '>INTERNAL</option>' + (isSuper ? '<option value="RAHASIA"' + (r.klasifikasi === 'RAHASIA' ? ' selected' : '') + '>RAHASIA</option>' : '') + '</select></div>' +
               '  </div>' +
+              '  <div class="form-group"><label class="form-label">Upload Berkas Scan Arsip (PDF/JPG/PNG, Maks. 10MB)</label>' + window.renderDropzoneHtml('ared', 10, r.scanUrl) + '<input type="hidden" id="ar-ed-scan" value="' + window.esc(r.scanUrl || '') + '" /></div>' +
               '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
               '</form>',
               function () {
+                window.bindDropzone('ared', 10, function (url) { document.getElementById('ar-ed-scan').value = url; });
                 document.getElementById('ar-ed-form').onsubmit = function (e) {
                   e.preventDefault();
                   window.T('updateArsipPenting', {
@@ -94,7 +96,8 @@
                     jenisDokumen: document.getElementById('ar-ed-jenis').value.trim(),
                     nomorDokumen: document.getElementById('ar-ed-nomor').value.trim(),
                     tanggalBerakhir: document.getElementById('ar-ed-akhir').value,
-                    klasifikasi: document.getElementById('ar-ed-klas').value
+                    klasifikasi: document.getElementById('ar-ed-klas').value,
+                    scanUrl: document.getElementById('ar-ed-scan').value
                   }, { sesudah: [['getArsipPentingList', {}], ['getRadarTenggat', {}]] }).then(function () {
                     window.Modal.close();
                     window.Toast.show('Arsip penting diperbarui.', 'success');

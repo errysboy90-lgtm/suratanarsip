@@ -1027,7 +1027,7 @@ var CC = {
       var k = CC.env.db.get('Kontak_CRM', p.id);
       if (!k || k.deletedAt) throw err('NOT_FOUND', 'Kontak tidak ditemukan.');
       var patch = {};
-      ['namaKontak', 'kategori', 'telepon', 'email', 'pic', 'alamat'].forEach(function (f) {
+      ['namaKontak', 'kategori', 'telepon', 'email', 'pic', 'alamat', 'scanUrl'].forEach(function (f) {
         if (p[f] !== undefined) patch[f] = p[f];
       });
       CC.env.db.update('Kontak_CRM', p.id, patch);
