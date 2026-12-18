@@ -101,6 +101,7 @@
             window.Q('getEFakturById', { id: b.dataset.id }).then(function (r) {
               window.bukaModalDetail('Detail E-Faktur', [
                 ['Nomor E-Faktur', r.nomorEFaktur], ['Vendor / Mitra', r.tujuanCustomer],
+                ['NPWP Lawan Transaksi', r.npwpLawanTransaksi || '-'],
                 ['Tanggal Faktur', r.tanggalEFaktur], ['Status Coretax', efStatusOf(r)],
                 ['DPP (Rp)', window.rupiah(r.dpp || 0)], ['DPP Lainnya (Rp)', window.rupiah(r.dppLainnya || 0)],
                 ['PPN 12% (Rp)', window.rupiah(efPpnOf(r))], ['Nilai Kontrak (Rp)', window.rupiah(r.nilaiFaktur)],
@@ -119,7 +120,10 @@
                 '    <div class="form-group"><label class="form-label">Nomor E-Faktur Coretax / DJP</label><input id="ef-ed-nomor" class="form-control font-mono" value="' + window.esc(r.nomorEFaktur) + '" required /></div>' +
                 '    <div class="form-group"><label class="form-label">Status Coretax</label><select id="ef-ed-status" class="form-control"><option value="Normal"' + (st === 'Normal' ? ' selected' : '') + '>Aktif / Normal</option><option value="Pengganti"' + (st === 'Pengganti' ? ' selected' : '') + '>Pengganti</option><option value="Draf"' + (st === 'Draf' ? ' selected' : '') + '>Draf</option><option value="Batal"' + (st === 'Batal' ? ' selected' : '') + '>Batal</option></select></div>' +
                 '  </div>' +
-                '  <div class="form-group"><label class="form-label">Vendor / Mitra</label><input id="ef-ed-cust" class="form-control" value="' + window.esc(r.tujuanCustomer) + '" required /></div>' +
+                '  <div class="grid grid-2 gap-3">' +
+                '    <div class="form-group"><label class="form-label">Vendor / Mitra</label><input id="ef-ed-cust" class="form-control" value="' + window.esc(r.tujuanCustomer) + '" required /></div>' +
+                '    <div class="form-group"><label class="form-label">NPWP Lawan Transaksi</label><input id="ef-ed-npwp" class="form-control font-mono" value="' + window.esc(r.npwpLawanTransaksi || '') + '" placeholder="00.000.000.0-000.000" /></div>' +
+                '  </div>' +
                 '  <div class="grid grid-2 gap-3">' +
                 '    <div class="form-group"><label class="form-label">Tanggal Faktur</label><input type="date" id="ef-ed-tgl" class="form-control" value="' + window.esc(r.tanggalEFaktur) + '" required /></div>' +
                 '    <div class="form-group"><label class="form-label">Nilai Kontrak (Rp)</label><input type="number" id="ef-ed-nilai" class="form-control" value="' + window.esc(r.nilaiFaktur) + '" /></div>' +
@@ -140,6 +144,7 @@
                       nomorEFaktur: document.getElementById('ef-ed-nomor').value.trim(),
                       statusCoretax: document.getElementById('ef-ed-status').value,
                       tujuanCustomer: document.getElementById('ef-ed-cust').value.trim(),
+                      npwpLawanTransaksi: document.getElementById('ef-ed-npwp').value.trim(),
                       tanggalEFaktur: document.getElementById('ef-ed-tgl').value,
                       nilaiFaktur: Number(document.getElementById('ef-ed-nilai').value || 0),
                       dpp: Number(document.getElementById('ef-ed-dpp').value || 0),
@@ -221,19 +226,20 @@
         '<div class="glass-card p-6" style="max-width:740px">' +
         '  <h1 class="h2 mb-4">Catat / Upload E-Faktur Baru</h1>' +
         '  <form id="ef-form">' +
-        '    <div class="grid grid-2 gap-3">' +
+        '    <div class="grid grid-3 gap-3">' +
         '      <div class="form-group"><label class="form-label">Nomor E-Faktur Coretax / DJP</label><input id="ef-nomor" class="form-control font-mono" required placeholder="010.004-26.12345678" /></div>' +
         '      <div class="form-group"><label class="form-label">Vendor / Mitra / Customer</label><input id="ef-cust" class="form-control" required placeholder="Nama perusahaan / mitra" /></div>' +
+        '      <div class="form-group"><label class="form-label">NPWP Lawan Transaksi</label><input id="ef-npwp" class="form-control font-mono" placeholder="00.000.000.0-000.000" /></div>' +
         '    </div>' +
         '    <div class="grid grid-3 gap-3">' +
         '      <div class="form-group"><label class="form-label">Tanggal Faktur</label><input type="date" id="ef-tgl" class="form-control" required value="' + new Date().toISOString().slice(0, 10) + '" /></div>' +
-        '      <div class="form-group"><label class="form-label">Nilai Kontrak / Faktur (Rp)</label><input type="number" id="ef-nilai" class="form-control" min="0" value="0" /></div>' +
+        '      <div class="form-group"><label class="form-label">Nilai Kontrak (Rp)</label><input type="number" id="ef-nilai" class="form-control" min="0" value="0" /></div>' +
         '      <div class="form-group"><label class="form-label">Status Coretax</label><select id="ef-status" class="form-control"><option value="Normal">Aktif / Normal</option><option value="Pengganti">Pengganti</option><option value="Draf">Draf</option><option value="Batal">Batal</option></select></div>' +
         '    </div>' +
         '    <div class="grid grid-3 gap-3">' +
         '      <div class="form-group"><label class="form-label">DPP (Rp)</label><input type="number" id="ef-dpp" class="form-control" min="0" placeholder="0" /></div>' +
-        '      <div class="form-group"><label class="form-label">DPP Lainnya (Rp)</label><input type="number" id="ef-dpplain" class="form-control" min="0" placeholder="0" /></div>' +
-        '      <div class="form-group"><label class="form-label">PPN 12% (Rp)</label><input type="number" id="ef-ppn" class="form-control" min="0" placeholder="Otomatis / manual" /></div>' +
+        '      <div class="form-group"><label class="form-label">DPP Lainnya (11/12 &times; DPP)</label><input type="number" id="ef-dpplain" class="form-control" min="0" placeholder="Otomatis 11/12 x DPP" /></div>' +
+        '      <div class="form-group"><label class="form-label">PPN 12% (12% &times; DPP Lainnya)</label><input type="number" id="ef-ppn" class="form-control" min="0" placeholder="Otomatis 12% x DPP Lainnya" /></div>' +
         '    </div>' +
         '    <div class="form-group"><label class="form-label">Catatan</label><input id="ef-cat" class="form-control" placeholder="Opsional..." /></div>' +
         '    <div class="form-group"><label class="form-label">Upload PDF E-Faktur (Maks. 10MB)</label>' + window.renderDropzoneHtml('ef', 10) + '<input type="hidden" id="ef-scan" /></div>' +
@@ -245,18 +251,17 @@
       var dppEl = document.getElementById('ef-dpp');
       var dppLainEl = document.getElementById('ef-dpplain');
       var ppnEl = document.getElementById('ef-ppn');
-      function autoPpn() {
-        var base = Number(dppLainEl.value || dppEl.value || 0);
-        if (base > 0) ppnEl.value = Math.round(base * 0.12);
+      function hitungPpn() {
+        var dl = Number(dppLainEl.value || 0);
+        ppnEl.value = dl > 0 ? Math.round(dl * 0.12) : 0;
       }
       if (dppEl) dppEl.oninput = function () {
         var v = Number(dppEl.value || 0);
-        if (v > 0 && !dppLainEl.dataset.manual) dppLainEl.value = Math.round((v * 11) / 12);
-        autoPpn();
+        dppLainEl.value = v > 0 ? Math.round((v * 11) / 12) : 0;
+        hitungPpn();
       };
       if (dppLainEl) dppLainEl.oninput = function () {
-        dppLainEl.dataset.manual = dppLainEl.value ? '1' : '';
-        autoPpn();
+        hitungPpn();
       };
       window.bindDropzone('ef', 10, function (url) { document.getElementById('ef-scan').value = url; });
       document.getElementById('ef-form').onsubmit = function (e) {
@@ -264,6 +269,7 @@
         window.T('addEFaktur', {
           nomorEFaktur: document.getElementById('ef-nomor').value.trim(),
           tujuanCustomer: document.getElementById('ef-cust').value.trim(),
+          npwpLawanTransaksi: document.getElementById('ef-npwp').value.trim(),
           tanggalEFaktur: document.getElementById('ef-tgl').value,
           nilaiFaktur: Number(document.getElementById('ef-nilai').value || 0),
           statusCoretax: document.getElementById('ef-status').value,

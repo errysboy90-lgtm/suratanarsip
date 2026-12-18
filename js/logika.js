@@ -747,12 +747,13 @@ var CC = {
       var dup = CC.env.db.all('EFaktur').filter(function (r) { return !r.deletedAt && normalisasiEFaktur(r.nomorEFaktur) === norm; })[0];
       if (dup) throw err('DUPLICATE_EFAKTUR', 'Nomor E-Faktur "' + norm + '" sudah terdaftar.');
       var dppVal = Number(p.dpp || 0);
-      var dppLainVal = Number(p.dppLainnya || 0);
-      var ppnVal = p.ppn !== undefined ? Number(p.ppn) : Math.round((dppLainVal || dppVal || Number(p.nilaiFaktur || 0)) * 0.12);
+      var dppLainVal = p.dppLainnya !== undefined ? Number(p.dppLainnya || 0) : Math.round((dppVal * 11) / 12);
+      var ppnVal = p.ppn !== undefined ? Number(p.ppn) : Math.round(dppLainVal * 0.12);
       var row = {
         id: CC.env.uuid(),
         nomorEFaktur: norm,
         tujuanCustomer: p.tujuanCustomer || '',
+        npwpLawanTransaksi: p.npwpLawanTransaksi || '',
         tanggalEFaktur: p.tanggalEFaktur || CC.env.today(),
         nilaiFaktur: Number(p.nilaiFaktur || 0),
         dpp: dppVal,
@@ -786,7 +787,7 @@ var CC = {
         if (dup) throw err('DUPLICATE_EFAKTUR', 'Nomor E-Faktur "' + norm + '" sudah digunakan oleh faktur lain.');
         patch.nomorEFaktur = norm;
       }
-      ['tujuanCustomer', 'tanggalEFaktur', 'nilaiFaktur', 'dpp', 'dppLainnya', 'ppn', 'statusCoretax', 'catatan'].forEach(function (k) {
+      ['tujuanCustomer', 'npwpLawanTransaksi', 'tanggalEFaktur', 'nilaiFaktur', 'dpp', 'dppLainnya', 'ppn', 'statusCoretax', 'catatan'].forEach(function (k) {
         if (p[k] !== undefined) patch[k] = p[k];
       });
       CC.env.db.update('EFaktur', p.id, patch);
