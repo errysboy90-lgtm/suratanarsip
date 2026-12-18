@@ -53,6 +53,11 @@
     dz.ondrop = function (e) { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); };
   };
 
+  function fmtTglId(s) {
+    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (m[3] + '-' + m[2] + '-' + m[1]) : (s || '-');
+  }
+
   var IKON_PRINT = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>';
 
   function cetakSuratKeluarTunggal(r) {
@@ -75,7 +80,7 @@
         '<div class="kop"><div class="kop-left">' + logoHtml + '<div><h1>' + escH(namaPer) + '</h1>' + (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') + (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') + '</div></div>' +
         (qrHtml ? '<div style="text-align:center">' + qrHtml + '<div style="font-size:8px;font-family:monospace">' + escH(r.verificationCode) + '</div></div>' : '') + '</div>' +
         '<div class="meta"><div><b>Nomor</b> : ' + escH(r.nomorSurat || '(Draf)') + '</div>' +
-        '<div><b>Tanggal</b> : ' + escH(r.tanggalSurat || '-') + '</div>' +
+        '<div><b>Tanggal</b> : ' + escH(fmtTglId(r.tanggalSurat)) + '</div>' +
         '<div><b>Kepada Yth</b> : ' + escH(r.kepada || '-') + '</div>' +
         '<div><b>Perihal</b> : ' + escH(r.perihal || '-') + '</div></div>' +
         '<div class="ttd"><div class="ttd-in">Hormat kami,<br><b>' + escH(namaPer) + '</b><br><br><br><br><b><u>' + escH(pej.namaPejabat || '____________________') + '</u></b>' +
@@ -147,7 +152,7 @@
           '<div><b>Perihal:</b> ' + escH(r.perihal || '-') + '</div>' +
           '</td>' +
           '<td style="width:45%">' +
-          '<div><b>Tanggal:</b> ' + escH(r.tanggalSurat || '-') + '</div>' +
+          '<div><b>Tanggal:</b> ' + escH(fmtTglId(r.tanggalSurat)) + '</div>' +
           (det.kendaraan ? '<div><b>No. Kendaraan:</b> ' + escH(det.kendaraan) + '</div>' : '') +
           (det.driver ? '<div><b>Driver / Ekspedisi:</b> ' + escH(det.driver) + '</div>' : '') +
           '</td></tr></table>' +
@@ -250,7 +255,7 @@
           var stClass = r.status === 'SELESAI' ? 'badge-emerald' : r.status === 'DIDISPOSISI' ? 'badge-cyan' : 'badge-amber';
           return '<tr>' +
             '<td class="font-mono table-code">' + window.esc(r.nomorAgenda) + '</td>' +
-            '<td class="nowrap">' + window.esc(r.tanggalTerima) + '</td>' +
+            '<td class="nowrap">' + window.esc(fmtTglId(r.tanggalTerima)) + '</td>' +
             '<td><b>' + window.esc(r.asalSurat) + '</b></td>' +
             '<td style="max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + window.esc(r.perihal) + '">' + window.esc(r.perihal) + '</td>' +
             '<td class="nowrap">' + window.esc(r.disposisi) + '</td>' +
@@ -282,7 +287,7 @@
         b.onclick = function () {
           window.Q('getSuratMasukById', { id: b.dataset.id }).then(function (r) {
             window.bukaModalDetail('Detail Surat Masuk', [
-              ['No. Agenda', r.nomorAgenda], ['Tanggal Terima', r.tanggalTerima],
+              ['No. Agenda', r.nomorAgenda], ['Tanggal Terima', fmtTglId(r.tanggalTerima)],
               ['Asal Surat', r.asalSurat], ['Perihal', r.perihal],
               ['Disposisi', r.disposisi], ['Status', r.status], ['Dicatat Oleh', r.createdBy]
             ], r.scanUrl);
@@ -373,7 +378,7 @@
             '<td class="text-center">' + chk + '</td>' +
             '<td class="font-mono table-code">' + (r.nomorSurat ? window.esc(r.nomorSurat) : '<span class="text-muted">(Draf)</span>') + '</td>' +
             '<td class="nowrap"><span class="badge badge-cyan">' + window.esc(r.kodeJenis) + '</span></td>' +
-            '<td class="nowrap">' + window.esc(r.tanggalSurat) + '</td>' +
+            '<td class="nowrap">' + window.esc(fmtTglId(r.tanggalSurat)) + '</td>' +
             '<td><b>' + window.esc(r.kepada) + '</b></td>' +
             '<td style="max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + window.esc(r.perihal) + '">' + window.esc(r.perihal) + '</td>' +
             '<td class="nowrap"><span class="badge ' + stClass + '">' + window.esc(r.status) + '</span></td>' +
@@ -421,7 +426,7 @@
           window.Q('getSuratKeluarById', { id: b.dataset.id }).then(function (r) {
             window.bukaModalDetail('Detail Surat Keluar', [
               ['Nomor Surat', r.nomorSurat || '(Draf)'], ['Jenis', r.kodeJenis],
-              ['Tanggal', r.tanggalSurat], ['Kepada', r.kepada],
+              ['Tanggal', fmtTglId(r.tanggalSurat)], ['Kepada', r.kepada],
               ['Perihal', r.perihal], ['Status', r.status], ['Kode QR', r.verificationCode]
             ], r.scanUrl);
           });
