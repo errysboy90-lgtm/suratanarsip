@@ -2,6 +2,31 @@
 // MODUL STITCH: E-Faktur (Immutable Nomor) & Berita Acara (Retroaktif 5 Thn)
 // ============================================================================
 (function () {
+  function efStatusOf(r) {
+    if (r.statusCoretax) return r.statusCoretax;
+    return /^(011|041)/.test(String(r.nomorEFaktur || '')) ? 'Pengganti' : 'Normal';
+  }
+  function efPpnOf(r) {
+    if (r.ppn !== undefined && r.ppn !== '' && r.ppn !== null) return Number(r.ppn || 0);
+    var base = Number(r.dppLainnya || r.dpp || 0);
+    if (base > 0) return Math.round(base * 0.12);
+    return Math.round((Number(r.nilaiFaktur || 0) / 1.11) * 0.11);
+  }
+  function efNum(n) { return Number(n || 0).toLocaleString('id-ID'); }
+  function efTgl(s) {
+    if (!s) return '-';
+    var p = String(s).slice(0, 10).split('-');
+    if (p.length !== 3) return s;
+    var bln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    return Number(p[2]) + ' ' + (bln[Number(p[1]) - 1] || p[1]) + ' ' + p[0];
+  }
+  function efBadge(st) {
+    if (st === 'Pengganti') return '<span class="badge badge-amber">Pengganti</span>';
+    if (st === 'Batal') return '<span class="badge badge-red">Batal</span>';
+    if (st === 'Draf') return '<span class="badge badge-slate">Draf</span>';
+    return '<span class="badge badge-cyan">Aktif / Normal</span>';
+  }
+
   // 1. E-FAKTUR LIST
   window.Router.daftar('efaktur', {
     muat: function () { return [['getEFakturList', {}]]; },
@@ -9,82 +34,182 @@
       return window.Q('getEFakturList', {}).then(function (rows) {
         if (ctx.basi()) return;
         var canEdit = window.Sesi.me && window.Sesi.me.role !== 'STAFF';
-        var trs = rows.map(function (r) {
-          return '<tr>' +
-            '<td class="font-mono table-code">' + window.esc(r.nomorEFaktur) + '</td>' +
-            '<td><b>' + window.esc(r.tujuanCustomer) + '</b></td>' +
-            '<td class="nowrap">' + window.esc(r.tanggalEFaktur) + '</td>' +
-            '<td class="font-mono nowrap">' + window.rupiah(r.nilaiFaktur) + '</td>' +
-            '<td>' + window.esc(r.catatan || '-') + '</td>' +
-            '<td class="nowrap"><div class="flex items-center gap-1">' +
-            '<button type="button" class="btn-act btn-act-view btn-view-ef" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
-            (canEdit ? '<button type="button" class="btn-act btn-edit-ef" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
-            (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-ef" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
-            '</div></td></tr>';
-        }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Belum ada arsip E-Faktur.</td></tr>';
+        var total = rows.length;
+        var normalCount = rows.filter(function (r) { return efStatusOf(r) === 'Normal'; }).length;
+        var penggantiCount = rows.filter(function (r) { return efStatusOf(r) === 'Pengganti'; }).length;
+        var pctNormal = total ? ((normalCount / total) * 100).toFixed(1) : '0.0';
+
+        function renderRows(list) {
+          return list.map(function (r) {
+            var st = efStatusOf(r);
+            return '<tr>' +
+              '<td class="font-mono table-code">' + window.esc(r.nomorEFaktur) + '</td>' +
+              '<td><b>' + window.esc(r.tujuanCustomer) + '</b></td>' +
+              '<td class="font-mono nowrap">' + efNum(r.nilaiFaktur) + '</td>' +
+              '<td class="font-mono nowrap">' + efNum(efPpnOf(r)) + '</td>' +
+              '<td class="nowrap">' + window.esc(efTgl(r.tanggalEFaktur)) + '</td>' +
+              '<td class="nowrap">' + efBadge(st) + '</td>' +
+              '<td class="nowrap"><div class="flex items-center gap-1">' +
+              '<button type="button" class="btn-act btn-act-view btn-view-ef" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
+              (canEdit ? '<button type="button" class="btn-act btn-edit-ef" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
+              (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-ef" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
+              '</div></td></tr>';
+          }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada arsip E-Faktur.</td></tr>';
+        }
 
         ctx.el.innerHTML =
-          '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
-          '  <div><h1 class="h1">Arsip E-Faktur (Coretax / DJP)</h1><p class="text-sm text-muted">Arsip faktur pajak keluaran/masukan terbitan Coretax DJP</p></div>' +
-          (canEdit ? '<a href="#/efaktur-form" class="btn btn-primary">' + window.ikon('upload', 16) + ' Upload E-Faktur</a>' : '') +
+          '<div class="flex flex-wrap items-center justify-between gap-3 mb-5">' +
+          '  <div><h1 class="h1">E-Faktur</h1><p class="text-sm text-muted">Pencatatan dan pengelolaan faktur pajak dengan dukungan revisi nomor Coretax DJP</p></div>' +
+          '  <div class="flex flex-wrap gap-2">' +
+          '    <button type="button" class="btn btn-secondary" id="btn-ef-export">' + window.ikon('download', 16) + ' Export Excel/PDF</button>' +
+          (canEdit ? '    <a href="#/efaktur-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' + Catat E-Faktur</a>' : '') +
+          '  </div>' +
           '</div>' +
-          '<div class="table-wrap"><table class="table"><thead><tr><th>Nomor E-Faktur</th><th>Tujuan / Customer</th><th>Tanggal</th><th>Nilai Faktur</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
+          '<div class="grid grid-3 gap-4 mb-5">' +
+          '  <div class="glass-card p-5">' +
+          '    <div class="flex items-center justify-between mb-3"><span class="text-xs text-muted" style="letter-spacing:.06em;font-weight:600">TOTAL E-FAKTUR</span><span class="badge badge-cyan">' + window.ikon('file', 14) + '</span></div>' +
+          '    <div class="flex items-baseline gap-3"><span style="font-size:1.75rem;font-weight:700">' + total + '</span><span class="badge badge-cyan">Bulan Ini</span></div>' +
+          '  </div>' +
+          '  <div class="glass-card p-5">' +
+          '    <div class="flex items-center justify-between mb-3"><span class="text-xs text-muted" style="letter-spacing:.06em;font-weight:600">STATUS NORMAL (CORETAX)</span><span class="badge badge-cyan">' + window.ikon('check', 14) + '</span></div>' +
+          '    <div class="flex items-baseline gap-3"><span style="font-size:1.75rem;font-weight:700">' + normalCount + '</span><span class="badge badge-cyan">' + pctNormal + '% Tervalidasi</span></div>' +
+          '  </div>' +
+          '  <div class="glass-card p-5">' +
+          '    <div class="flex items-center justify-between mb-3"><span class="text-xs text-muted" style="letter-spacing:.06em;font-weight:600">FAKTUR PENGGANTI / REVISI</span><span class="badge badge-amber">' + window.ikon('edit', 14) + '</span></div>' +
+          '    <div class="flex items-baseline gap-3"><span style="font-size:1.75rem;font-weight:700">' + penggantiCount + '</span><span class="badge badge-amber">Revisi Coretax</span></div>' +
+          '  </div>' +
+          '</div>' +
+          '<div class="glass-card p-3 mb-4 flex flex-wrap items-center justify-between gap-3">' +
+          '  <div style="flex:1;min-width:220px"><input id="ef-search" class="form-control" placeholder="Cari nomor faktur, vendor, atau status..." /></div>' +
+          '  <div class="flex flex-wrap gap-2" id="ef-filters">' +
+          '    <button type="button" class="btn btn-sm btn-primary ef-flt-btn" data-st="ALL">Semua</button>' +
+          '    <button type="button" class="btn btn-sm btn-secondary ef-flt-btn" data-st="Normal">Normal</button>' +
+          '    <button type="button" class="btn btn-sm btn-secondary ef-flt-btn" data-st="Pengganti">Pengganti</button>' +
+          '    <button type="button" class="btn btn-sm btn-secondary ef-flt-btn" data-st="Draf">Draf</button>' +
+          '  </div>' +
+          '</div>' +
+          '<div class="table-wrap"><table class="table"><thead><tr><th>NOMOR FAKTUR</th><th>VENDOR / MITRA</th><th>NILAI KONTRAK (RP.)</th><th>PPN 12% (RP.)</th><th>TANGGAL FAKTUR</th><th>STATUS CORETAX</th><th>AKSI</th></tr></thead><tbody id="ef-tbody">' + renderRows(rows) + '</tbody></table></div>';
+
+        window._efRowsCache = rows;
+        window._efRenderRows = renderRows;
       });
     },
     afterRender: function () {
-      document.querySelectorAll('.btn-view-ef').forEach(function (b) {
-        b.onclick = function () {
-          window.Q('getEFakturById', { id: b.dataset.id }).then(function (r) {
-            window.bukaModalDetail('Detail E-Faktur', [
-              ['Nomor E-Faktur', r.nomorEFaktur], ['Tujuan / Customer', r.tujuanCustomer],
-              ['Tanggal E-Faktur', r.tanggalEFaktur], ['Nilai Faktur', window.rupiah(r.nilaiFaktur)],
-              ['Catatan', r.catatan]
-            ], r.scanUrl);
+      function bindRowActions() {
+        document.querySelectorAll('.btn-view-ef').forEach(function (b) {
+          b.onclick = function () {
+            window.Q('getEFakturById', { id: b.dataset.id }).then(function (r) {
+              window.bukaModalDetail('Detail E-Faktur', [
+                ['Nomor E-Faktur', r.nomorEFaktur], ['Vendor / Mitra', r.tujuanCustomer],
+                ['Tanggal Faktur', r.tanggalEFaktur], ['Status Coretax', efStatusOf(r)],
+                ['DPP (Rp)', window.rupiah(r.dpp || 0)], ['DPP Lainnya (Rp)', window.rupiah(r.dppLainnya || 0)],
+                ['PPN 12% (Rp)', window.rupiah(efPpnOf(r))], ['Nilai Kontrak (Rp)', window.rupiah(r.nilaiFaktur)],
+                ['Catatan', r.catatan]
+              ], r.scanUrl);
+            });
+          };
+        });
+        document.querySelectorAll('.btn-edit-ef').forEach(function (b) {
+          b.onclick = function () {
+            window.Q('getEFakturById', { id: b.dataset.id }).then(function (r) {
+              var st = efStatusOf(r);
+              window.Modal.open('Edit E-Faktur',
+                '<form id="ef-edit-form">' +
+                '  <div class="grid grid-2 gap-3">' +
+                '    <div class="form-group"><label class="form-label">Nomor E-Faktur Coretax / DJP</label><input id="ef-ed-nomor" class="form-control font-mono" value="' + window.esc(r.nomorEFaktur) + '" required /></div>' +
+                '    <div class="form-group"><label class="form-label">Status Coretax</label><select id="ef-ed-status" class="form-control"><option value="Normal"' + (st === 'Normal' ? ' selected' : '') + '>Aktif / Normal</option><option value="Pengganti"' + (st === 'Pengganti' ? ' selected' : '') + '>Pengganti</option><option value="Draf"' + (st === 'Draf' ? ' selected' : '') + '>Draf</option><option value="Batal"' + (st === 'Batal' ? ' selected' : '') + '>Batal</option></select></div>' +
+                '  </div>' +
+                '  <div class="form-group"><label class="form-label">Vendor / Mitra</label><input id="ef-ed-cust" class="form-control" value="' + window.esc(r.tujuanCustomer) + '" required /></div>' +
+                '  <div class="grid grid-2 gap-3">' +
+                '    <div class="form-group"><label class="form-label">Tanggal Faktur</label><input type="date" id="ef-ed-tgl" class="form-control" value="' + window.esc(r.tanggalEFaktur) + '" required /></div>' +
+                '    <div class="form-group"><label class="form-label">Nilai Kontrak (Rp)</label><input type="number" id="ef-ed-nilai" class="form-control" value="' + window.esc(r.nilaiFaktur) + '" /></div>' +
+                '  </div>' +
+                '  <div class="grid grid-3 gap-3">' +
+                '    <div class="form-group"><label class="form-label">DPP (Rp)</label><input type="number" id="ef-ed-dpp" class="form-control" value="' + window.esc(r.dpp || 0) + '" /></div>' +
+                '    <div class="form-group"><label class="form-label">DPP Lainnya (Rp)</label><input type="number" id="ef-ed-dpplain" class="form-control" value="' + window.esc(r.dppLainnya || 0) + '" /></div>' +
+                '    <div class="form-group"><label class="form-label">PPN 12% (Rp)</label><input type="number" id="ef-ed-ppn" class="form-control" value="' + window.esc(efPpnOf(r)) + '" /></div>' +
+                '  </div>' +
+                '  <div class="form-group"><label class="form-label">Catatan</label><input id="ef-ed-cat" class="form-control" value="' + window.esc(r.catatan || '') + '" /></div>' +
+                '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
+                '</form>',
+                function () {
+                  document.getElementById('ef-edit-form').onsubmit = function (e) {
+                    e.preventDefault();
+                    window.T('updateEFaktur', {
+                      id: r.id,
+                      nomorEFaktur: document.getElementById('ef-ed-nomor').value.trim(),
+                      statusCoretax: document.getElementById('ef-ed-status').value,
+                      tujuanCustomer: document.getElementById('ef-ed-cust').value.trim(),
+                      tanggalEFaktur: document.getElementById('ef-ed-tgl').value,
+                      nilaiFaktur: Number(document.getElementById('ef-ed-nilai').value || 0),
+                      dpp: Number(document.getElementById('ef-ed-dpp').value || 0),
+                      dppLainnya: Number(document.getElementById('ef-ed-dpplain').value || 0),
+                      ppn: Number(document.getElementById('ef-ed-ppn').value || 0),
+                      catatan: document.getElementById('ef-ed-cat').value.trim()
+                    }, { sesudah: [['getEFakturList', {}]] }).then(function () {
+                      window.Modal.close();
+                      window.Toast.show('E-Faktur berhasil diperbarui.', 'success');
+                      window.Router.muatUlang();
+                    }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+                  };
+                }
+              );
+            });
+          };
+        });
+        document.querySelectorAll('.btn-del-ef').forEach(function (b) {
+          b.onclick = function () {
+            if (!confirm('Arsipkan (soft-delete) E-Faktur ini?')) return;
+            window.T('deleteEFaktur', { id: b.dataset.id }, { sesudah: [['getEFakturList', {}]] })
+              .then(function () { window.Toast.show('E-Faktur dihapus (soft-delete).', 'success'); window.Router.muatUlang(); });
+          };
+        });
+      }
+
+      bindRowActions();
+      var activeSt = 'ALL';
+      function applyFilter() {
+        var q = (document.getElementById('ef-search') ? document.getElementById('ef-search').value : '').toLowerCase().trim();
+        var filtered = (window._efRowsCache || []).filter(function (r) {
+          var st = efStatusOf(r);
+          if (activeSt !== 'ALL' && st !== activeSt) return false;
+          if (!q) return true;
+          return String(r.nomorEFaktur || '').toLowerCase().indexOf(q) !== -1 ||
+            String(r.tujuanCustomer || '').toLowerCase().indexOf(q) !== -1 ||
+            st.toLowerCase().indexOf(q) !== -1;
+        });
+        var tb = document.getElementById('ef-tbody');
+        if (tb && window._efRenderRows) {
+          tb.innerHTML = window._efRenderRows(filtered);
+          bindRowActions();
+        }
+      }
+      var sInp = document.getElementById('ef-search');
+      if (sInp) sInp.oninput = applyFilter;
+      document.querySelectorAll('.ef-flt-btn').forEach(function (btn) {
+        btn.onclick = function () {
+          activeSt = btn.dataset.st || 'ALL';
+          document.querySelectorAll('.ef-flt-btn').forEach(function (b) {
+            b.className = 'btn btn-sm ' + (b === btn ? 'btn-primary' : 'btn-secondary') + ' ef-flt-btn';
           });
+          applyFilter();
         };
       });
-      document.querySelectorAll('.btn-edit-ef').forEach(function (b) {
-        b.onclick = function () {
-          window.Q('getEFakturById', { id: b.dataset.id }).then(function (r) {
-            window.Modal.open('Edit E-Faktur',
-              '<form id="ef-edit-form">' +
-              '  <div class="form-group"><label class="form-label">Nomor E-Faktur Coretax / DJP</label><input id="ef-ed-nomor" class="form-control font-mono" value="' + window.esc(r.nomorEFaktur) + '" required /></div>' +
-              '  <div class="form-group"><label class="form-label">Tujuan / Customer</label><input id="ef-ed-cust" class="form-control" value="' + window.esc(r.tujuanCustomer) + '" required /></div>' +
-              '  <div class="grid grid-2 gap-3">' +
-              '    <div class="form-group"><label class="form-label">Tanggal E-Faktur</label><input type="date" id="ef-ed-tgl" class="form-control" value="' + window.esc(r.tanggalEFaktur) + '" required /></div>' +
-              '    <div class="form-group"><label class="form-label">Nilai Faktur (Rp)</label><input type="number" id="ef-ed-nilai" class="form-control" value="' + window.esc(r.nilaiFaktur) + '" /></div>' +
-              '  </div>' +
-              '  <div class="form-group"><label class="form-label">Catatan</label><input id="ef-ed-cat" class="form-control" value="' + window.esc(r.catatan || '') + '" /></div>' +
-              '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
-              '</form>',
-              function () {
-                document.getElementById('ef-edit-form').onsubmit = function (e) {
-                  e.preventDefault();
-                  window.T('updateEFaktur', {
-                    id: r.id,
-                    nomorEFaktur: document.getElementById('ef-ed-nomor').value.trim(),
-                    tujuanCustomer: document.getElementById('ef-ed-cust').value.trim(),
-                    tanggalEFaktur: document.getElementById('ef-ed-tgl').value,
-                    nilaiFaktur: Number(document.getElementById('ef-ed-nilai').value || 0),
-                    catatan: document.getElementById('ef-ed-cat').value.trim()
-                  }, { sesudah: [['getEFakturList', {}]] }).then(function () {
-                    window.Modal.close();
-                    window.Toast.show('E-Faktur berhasil diperbarui.', 'success');
-                    window.Router.muatUlang();
-                  }).catch(function (err) { window.Toast.show(err.message, 'error'); });
-                };
-              }
-            );
-          });
-        };
-      });
-      document.querySelectorAll('.btn-del-ef').forEach(function (b) {
-        b.onclick = function () {
-          if (!confirm('Arsipkan (soft-delete) E-Faktur ini?')) return;
-          window.T('deleteEFaktur', { id: b.dataset.id }, { sesudah: [['getEFakturList', {}]] })
-            .then(function () { window.Toast.show('E-Faktur dihapus (soft-delete).', 'success'); window.Router.muatUlang(); });
-        };
-      });
+      var btnExp = document.getElementById('btn-ef-export');
+      if (btnExp) btnExp.onclick = function () {
+        var rows = window._efRowsCache || [];
+        var csv = ['Nomor Faktur,Vendor / Mitra,Nilai Kontrak,DPP,DPP Lainnya,PPN 12%,Tanggal Faktur,Status Coretax,Catatan'].concat(
+          rows.map(function (r) {
+            return [r.nomorEFaktur, r.tujuanCustomer, r.nilaiFaktur || 0, r.dpp || 0, r.dppLainnya || 0, efPpnOf(r), r.tanggalEFaktur, efStatusOf(r), r.catatan || '']
+              .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(',');
+          })
+        ).join('\n');
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'e-faktur-' + new Date().toISOString().slice(0, 10) + '.csv';
+        a.click();
+      };
     }
   });
 
@@ -92,18 +217,23 @@
   window.Router.daftar('efaktur-form', {
     render: function (ctx) {
       ctx.el.innerHTML =
-        window.renderTopNavbar('efaktur-form') +
         '<div class="mb-4"><a href="#/efaktur" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
-        '<div class="glass-card p-6" style="max-width:700px">' +
-        '  <h1 class="h2 mb-4">Upload E-Faktur Baru</h1>' +
+        '<div class="glass-card p-6" style="max-width:740px">' +
+        '  <h1 class="h2 mb-4">Catat / Upload E-Faktur Baru</h1>' +
         '  <form id="ef-form">' +
         '    <div class="grid grid-2 gap-3">' +
-        '      <div class="form-group"><label class="form-label">Nomor E-Faktur Coretax / DJP</label><input id="ef-nomor" class="form-control font-mono" required placeholder="04002500001234567" /></div>' +
-        '      <div class="form-group"><label class="form-label">Tujuan / Customer</label><input id="ef-cust" class="form-control" required /></div>' +
+        '      <div class="form-group"><label class="form-label">Nomor E-Faktur Coretax / DJP</label><input id="ef-nomor" class="form-control font-mono" required placeholder="010.004-26.12345678" /></div>' +
+        '      <div class="form-group"><label class="form-label">Vendor / Mitra / Customer</label><input id="ef-cust" class="form-control" required placeholder="Nama perusahaan / mitra" /></div>' +
         '    </div>' +
-        '    <div class="grid grid-2 gap-3">' +
-        '      <div class="form-group"><label class="form-label">Tanggal E-Faktur</label><input type="date" id="ef-tgl" class="form-control" required value="' + new Date().toISOString().slice(0, 10) + '" /></div>' +
-        '      <div class="form-group"><label class="form-label">Nilai Faktur (Rp)</label><input type="number" id="ef-nilai" class="form-control" min="0" /></div>' +
+        '    <div class="grid grid-3 gap-3">' +
+        '      <div class="form-group"><label class="form-label">Tanggal Faktur</label><input type="date" id="ef-tgl" class="form-control" required value="' + new Date().toISOString().slice(0, 10) + '" /></div>' +
+        '      <div class="form-group"><label class="form-label">Nilai Kontrak / Faktur (Rp)</label><input type="number" id="ef-nilai" class="form-control" min="0" value="0" /></div>' +
+        '      <div class="form-group"><label class="form-label">Status Coretax</label><select id="ef-status" class="form-control"><option value="Normal">Aktif / Normal</option><option value="Pengganti">Pengganti</option><option value="Draf">Draf</option><option value="Batal">Batal</option></select></div>' +
+        '    </div>' +
+        '    <div class="grid grid-3 gap-3">' +
+        '      <div class="form-group"><label class="form-label">DPP (Rp)</label><input type="number" id="ef-dpp" class="form-control" min="0" placeholder="0" /></div>' +
+        '      <div class="form-group"><label class="form-label">DPP Lainnya (Rp)</label><input type="number" id="ef-dpplain" class="form-control" min="0" placeholder="0" /></div>' +
+        '      <div class="form-group"><label class="form-label">PPN 12% (Rp)</label><input type="number" id="ef-ppn" class="form-control" min="0" placeholder="Otomatis / manual" /></div>' +
         '    </div>' +
         '    <div class="form-group"><label class="form-label">Catatan</label><input id="ef-cat" class="form-control" placeholder="Opsional..." /></div>' +
         '    <div class="form-group"><label class="form-label">Upload PDF E-Faktur (Maks. 10MB)</label>' + window.renderDropzoneHtml('ef', 10) + '<input type="hidden" id="ef-scan" /></div>' +
@@ -112,6 +242,22 @@
         '</div>';
     },
     afterRender: function () {
+      var dppEl = document.getElementById('ef-dpp');
+      var dppLainEl = document.getElementById('ef-dpplain');
+      var ppnEl = document.getElementById('ef-ppn');
+      function autoPpn() {
+        var base = Number(dppLainEl.value || dppEl.value || 0);
+        if (base > 0) ppnEl.value = Math.round(base * 0.12);
+      }
+      if (dppEl) dppEl.oninput = function () {
+        var v = Number(dppEl.value || 0);
+        if (v > 0 && !dppLainEl.dataset.manual) dppLainEl.value = Math.round((v * 11) / 12);
+        autoPpn();
+      };
+      if (dppLainEl) dppLainEl.oninput = function () {
+        dppLainEl.dataset.manual = dppLainEl.value ? '1' : '';
+        autoPpn();
+      };
       window.bindDropzone('ef', 10, function (url) { document.getElementById('ef-scan').value = url; });
       document.getElementById('ef-form').onsubmit = function (e) {
         e.preventDefault();
@@ -120,6 +266,10 @@
           tujuanCustomer: document.getElementById('ef-cust').value.trim(),
           tanggalEFaktur: document.getElementById('ef-tgl').value,
           nilaiFaktur: Number(document.getElementById('ef-nilai').value || 0),
+          statusCoretax: document.getElementById('ef-status').value,
+          dpp: Number(document.getElementById('ef-dpp').value || 0),
+          dppLainnya: Number(document.getElementById('ef-dpplain').value || 0),
+          ppn: Number(document.getElementById('ef-ppn').value || 0),
           catatan: document.getElementById('ef-cat').value.trim(),
           scanUrl: document.getElementById('ef-scan').value
         }, { sesudah: [['getEFakturList', {}], ['dash.data', {}]] }).then(function () {
