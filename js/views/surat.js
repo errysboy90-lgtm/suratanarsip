@@ -65,12 +65,14 @@
       var pej = (pejabatList || []).filter(function (p) { return p.id === r.pejabatTtdId; })[0] || {};
       var verUrl = location.origin + location.pathname + '#/verifikasi?code=' + (r.verificationCode || '');
       var qrHtml = r.verificationCode ? window.qrSvg(verUrl, 80) : '';
+      var logoHtml = per.logoUrl ? '<img src="' + escH(per.logoUrl) + '" style="max-height:58px;max-width:70px;object-fit:contain" alt="Logo" />' : '';
       var html = '<!doctype html><html><head><meta charset="utf-8"><title>Cetak Surat ' + escH(r.nomorSurat || '') + '</title>' +
         '<style>@page{size:A4 portrait;margin:15mm;}body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#000;background:#fff;margin:0;}' +
         '.kop{display:flex;justify-content:space-between;align-items:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:16px;}' +
+        '.kop-left{display:flex;align-items:center;gap:12px;}' +
         '.kop h1{margin:0 0 2px 0;font-size:16px;text-transform:uppercase;}.kop p{margin:1px 0;font-size:10px;}' +
         '.meta{margin-bottom:18px;line-height:1.6;}.ttd{margin-top:48px;text-align:right;}.ttd-in{display:inline-block;text-align:center;min-width:200px;}</style></head><body>' +
-        '<div class="kop"><div><h1>' + escH(namaPer) + '</h1>' + (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') + (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') + '</div>' +
+        '<div class="kop"><div class="kop-left">' + logoHtml + '<div><h1>' + escH(namaPer) + '</h1>' + (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') + (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') + '</div></div>' +
         (qrHtml ? '<div style="text-align:center">' + qrHtml + '<div style="font-size:8px;font-family:monospace">' + escH(r.verificationCode) + '</div></div>' : '') + '</div>' +
         '<div class="meta"><div><b>Nomor</b> : ' + escH(r.nomorSurat || '(Draf)') + '</div>' +
         '<div><b>Tanggal</b> : ' + escH(r.tanggalSurat || '-') + '</div>' +
@@ -427,7 +429,100 @@
       });
       document.querySelectorAll('.btn-edit-sk').forEach(function (b) {
         b.onclick = function () {
-          window.Q('getSuratKeluarById', { id: b.dataset.id }).then(function (r) {
+          Promise.all([
+            window.Q('getSuratKeluarById', { id: b.dataset.id }),
+            window.Q('getMasterPejabat', {}).catch(function () { return []; })
+          ]).then(function (res) {
+            var r = res[0], pejabat = res[1] || [];
+            if (r.kodeJenis === 'SJ') {
+              var det = parseSjDetail(r);
+              var sjTtdOpts = '<option value="">-- Kosongkan (Garis Tanda Tangan) --</option>' + pejabat.map(function (p) {
+                var sel = det.penandatangan === p.namaPejabat ? ' selected' : '';
+                return '<option value="' + window.esc(p.namaPejabat) + '" data-jabatan="' + window.esc(p.jabatan || '') + '"' + sel + '>' + window.esc(p.namaPejabat) + ' — ' + window.esc(p.jabatan) + '</option>';
+              }).join('');
+              window.Modal.open('Edit Surat Jalan (SJ)',
+                '<form id="sk-ed-form">' +
+                (r.nomorSurat ? '<div class="form-group"><label class="form-label">Nomor Surat Jalan (Terkunci)</label><input class="form-control font-mono" value="' + window.esc(r.nomorSurat) + '" readonly disabled /></div>' : '') +
+                '  <div class="grid grid-2 gap-3">' +
+                '    <div class="form-group"><label class="form-label">Kepada / Tujuan</label><input id="sk-ed-kepada" class="form-control" value="' + window.esc(r.kepada) + '" required /></div>' +
+                '    <div class="form-group"><label class="form-label">Penanda Tangan (Hormat kami)</label><select id="sj-ed-ttd" class="form-control">' + sjTtdOpts + '</select></div>' +
+                '  </div>' +
+                '  <div class="form-group"><label class="form-label">Perihal</label><textarea id="sk-ed-perihal" class="form-control" required>' + window.esc(r.perihal) + '</textarea></div>' +
+                '  <div class="grid grid-3 gap-3">' +
+                '    <div class="form-group"><label class="form-label">Alamat Tujuan</label><input id="sj-ed-alamat" class="form-control" value="' + window.esc(det.alamat || '') + '" /></div>' +
+                '    <div class="form-group"><label class="form-label">No. Kendaraan</label><input id="sj-ed-kendaraan" class="form-control font-mono" value="' + window.esc(det.kendaraan || '') + '" /></div>' +
+                '    <div class="form-group"><label class="form-label">Driver / Ekspedisi</label><input id="sj-ed-driver" class="form-control" value="' + window.esc(det.driver || '') + '" /></div>' +
+                '  </div>' +
+                '  <div class="grid grid-3 gap-3">' +
+                '    <div class="form-group"><label class="form-label">Nama Penerima</label><input id="sj-ed-penerima" class="form-control" value="' + window.esc(det.penerimaNama || '') + '" /></div>' +
+                '    <div class="form-group"><label class="form-label">Nama Mengetahui</label><input id="sj-ed-meng-nama" class="form-control" value="' + window.esc(det.mengetahuiNama || '') + '" /></div>' +
+                '    <div class="form-group"><label class="form-label">Jabatan Mengetahui</label><input id="sj-ed-meng-jab" class="form-control" value="' + window.esc(det.mengetahuiJabatan || '') + '" /></div>' +
+                '  </div>' +
+                '  <div class="mb-2 flex items-center justify-between">' +
+                '    <label class="form-label" style="margin:0">Daftar Material / Barang</label>' +
+                '    <button type="button" class="btn btn-secondary btn-sm" id="btn-sj-ed-add-mat">+ Tambah Baris Material</button>' +
+                '  </div>' +
+                '  <div class="table-wrap mb-3"><table class="table"><thead><tr><th>Nama Material</th><th style="width:130px;min-width:115px">Qty</th><th style="width:100px">Satuan</th><th>Keterangan</th><th style="width:46px"></th></tr></thead><tbody id="sj-ed-mat-body"></tbody></table></div>' +
+                '  <div class="form-group"><label class="form-label">Upload Berkas Scan (PDF/JPG/PNG, maks. 10MB)</label>' + window.renderDropzoneHtml('sk-ed', 10, r.scanUrl) + '<input type="hidden" id="sk-ed-scan" value="' + window.esc(r.scanUrl || '') + '" /></div>' +
+                '  <button type="submit" class="btn btn-primary">Simpan Perubahan Surat Jalan</button>' +
+                '</form>',
+                function () {
+                  var edMatBody = document.getElementById('sj-ed-mat-body');
+                  function addEdRow(m) {
+                    var tr = document.createElement('tr');
+                    tr.innerHTML =
+                      '<td><input class="form-control sj-ed-m-nama" value="' + window.esc((m && m.nama) || '') + '" placeholder="Nama material" /></td>' +
+                      '<td><input type="number" class="form-control sj-ed-m-qty" style="min-width:95px" value="' + window.esc((m && m.qty) || 1) + '" min="0" /></td>' +
+                      '<td><input class="form-control sj-ed-m-sat" value="' + window.esc((m && m.satuan) || 'Pcs') + '" placeholder="Pcs/Unit" /></td>' +
+                      '<td><input class="form-control sj-ed-m-ket" value="' + window.esc((m && m.ket) || '') + '" placeholder="Ket." /></td>' +
+                      '<td><button type="button" class="btn btn-danger btn-sm sj-ed-m-del">&times;</button></td>';
+                    tr.querySelector('.sj-ed-m-del').onclick = function () { if (edMatBody.children.length > 1) tr.remove(); };
+                    edMatBody.appendChild(tr);
+                  }
+                  var initItems = (det.items && det.items.length) ? det.items : [{}];
+                  initItems.forEach(addEdRow);
+                  document.getElementById('btn-sj-ed-add-mat').onclick = function () { addEdRow({}); };
+                  window.bindDropzone('sk-ed', 10, function (url) { document.getElementById('sk-ed-scan').value = url; });
+                  document.getElementById('sk-ed-form').onsubmit = function (e) {
+                    e.preventDefault();
+                    var ttdSel = document.getElementById('sj-ed-ttd');
+                    var ttdNama = ttdSel ? ttdSel.value : '';
+                    var ttdJab = (ttdSel && ttdSel.options[ttdSel.selectedIndex]) ? (ttdSel.options[ttdSel.selectedIndex].dataset.jabatan || '') : '';
+                    var mats = Array.prototype.slice.call(edMatBody.querySelectorAll('tr')).map(function (tr) {
+                      return {
+                        nama: tr.querySelector('.sj-ed-m-nama').value.trim(),
+                        qty: tr.querySelector('.sj-ed-m-qty').value,
+                        satuan: tr.querySelector('.sj-ed-m-sat').value.trim(),
+                        ket: tr.querySelector('.sj-ed-m-ket').value.trim()
+                      };
+                    }).filter(function (m) { return m.nama; });
+                    var newDet = JSON.stringify({
+                      alamat: document.getElementById('sj-ed-alamat').value.trim(),
+                      kendaraan: document.getElementById('sj-ed-kendaraan').value.trim(),
+                      driver: document.getElementById('sj-ed-driver').value.trim(),
+                      penandatangan: ttdNama,
+                      penandatanganJabatan: ttdJab,
+                      penerimaNama: document.getElementById('sj-ed-penerima').value.trim(),
+                      mengetahuiNama: document.getElementById('sj-ed-meng-nama').value.trim(),
+                      mengetahuiJabatan: document.getElementById('sj-ed-meng-jab').value.trim(),
+                      items: mats
+                    });
+                    window.T('updateSuratKeluarDraf', {
+                      id: r.id,
+                      kepada: document.getElementById('sk-ed-kepada').value.trim(),
+                      perihal: document.getElementById('sk-ed-perihal').value.trim(),
+                      detailSj: newDet,
+                      scanUrl: document.getElementById('sk-ed-scan').value
+                    }, { sesudah: [['getSuratKeluarList', {}]] }).then(function () {
+                      window.Modal.close();
+                      window.Toast.show('Surat Jalan berhasil diperbarui.', 'success');
+                      window.Router.muatUlang();
+                    }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+                  };
+                }
+              );
+              return;
+            }
             window.Modal.open(r.status === 'DRAF' ? 'Edit Draf Surat Keluar' : 'Edit & Upload Berkas Surat Keluar',
               '<form id="sk-ed-form">' +
               (r.nomorSurat ? '<div class="form-group"><label class="form-label">Nomor Surat (Terkunci)</label><input class="form-control font-mono" value="' + window.esc(r.nomorSurat) + '" readonly disabled /></div>' : '') +

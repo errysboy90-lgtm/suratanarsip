@@ -146,6 +146,7 @@
         var namaPer = per.namaPerusahaan || 'PERUSAHAAN';
         var alamatPer = per.alamat || '';
         var kontakPer = [per.telepon ? 'Telp: ' + per.telepon : '', per.email ? 'Email: ' + per.email : ''].filter(Boolean).join(' | ');
+        var logoHtml = per.logoUrl ? '<img src="' + escH(per.logoUrl) + '" style="max-height:52px;max-width:66px;object-fit:contain;margin-right:10px" alt="Logo" />' : '';
         var from = window.HST.lapFrom || '-';
         var to = window.HST.lapTo || '-';
         var stF = window.HST.lapStatus || 'Semua';
@@ -180,10 +181,10 @@
           '.c{text-align:center;}.r{text-align:right;}.nowrap{white-space:nowrap;}.mono{font-family:"Courier New",monospace;font-size:9px;}' +
           'tfoot td{font-weight:bold;}' +
           '</style></head><body>' +
-          '<div class="kop"><h1>' + escH(namaPer) + '</h1>' +
+          '<div class="kop" style="display:flex;align-items:center;justify-content:center;gap:12px">' + logoHtml + '<div><h1>' + escH(namaPer) + '</h1>' +
           (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') +
           (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') +
-          '</div>' +
+          '</div></div>' +
           '<div class="judul"><h2>LAPORAN ' + escH(title) + '</h2>' +
           '<div class="meta">Periode: ' + escH(from) + ' s/d ' + escH(to) + ' &bull; Status: ' + escH(stF) + ' &bull; Jumlah Data: ' + rows.length + '</div>' +
           '</div>' +
@@ -258,6 +259,19 @@
           '      <div class="form-group"><label class="form-label">Nama Perusahaan</label><input id="mp-nama" class="form-control" value="' + window.esc(pr.namaPerusahaan || '') + '" required /></div>' +
           '      <div class="form-group"><label class="form-label">Email Resmi</label><input id="mp-email" class="form-control" value="' + window.esc(pr.email || '') + '" /></div>' +
           '      <div class="form-group"><label class="form-label">Alamat Lengkap</label><textarea id="mp-alamat" class="form-control">' + window.esc(pr.alamat || '') + '</textarea></div>' +
+          '      <div class="form-group">' +
+          '        <label class="form-label">Logo Perusahaan (untuk Kop Cetak Semua Berkas)</label>' +
+          '        <div class="flex items-center gap-3 mb-2">' +
+          '          <div id="mp-logo-prev" class="glass-card p-2 flex items-center justify-center" style="width:72px;height:72px;background:#fff;border-radius:8px;overflow:hidden">' +
+          (pr.logoUrl ? '<img src="' + window.esc(pr.logoUrl) + '" style="max-width:100%;max-height:100%;object-fit:contain" />' : '<span class="text-xs" style="color:#666">No Logo</span>') +
+          '          </div>' +
+          '          <div style="flex:1">' +
+          '            <input type="file" id="mp-logo-file" accept="image/*" class="form-control mb-2" />' +
+          '            <button type="button" class="btn btn-secondary btn-sm" id="btn-mp-clear-logo">Hapus Logo</button>' +
+          '          </div>' +
+          '        </div>' +
+          '        <input type="hidden" id="mp-logo" value="' + window.esc(pr.logoUrl || '') + '" />' +
+          '      </div>' +
           '      <button type="submit" class="btn btn-primary">Simpan Data Perusahaan</button>' +
           '    </form>' +
           '  </div>' +
@@ -269,16 +283,50 @@
       });
     },
     afterRender: function () {
+      var logoFileEl = document.getElementById('mp-logo-file');
+      var logoValEl = document.getElementById('mp-logo');
+      var logoPrevEl = document.getElementById('mp-logo-prev');
+      var clearLogoBtn = document.getElementById('btn-mp-clear-logo');
+      if (clearLogoBtn) clearLogoBtn.onclick = function () {
+        logoValEl.value = '';
+        logoPrevEl.innerHTML = '<span class="text-xs" style="color:#666">No Logo</span>';
+        if (logoFileEl) logoFileEl.value = '';
+      };
+      if (logoFileEl) logoFileEl.onchange = function () {
+        var f = logoFileEl.files && logoFileEl.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          var img = new Image();
+          img.onload = function () {
+            var maxSide = 200;
+            var ratio = Math.min(maxSide / img.width, maxSide / img.height, 1);
+            var w = Math.max(1, Math.round(img.width * ratio));
+            var h = Math.max(1, Math.round(img.height * ratio));
+            var cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            cv.getContext('2d').drawImage(img, 0, 0, w, h);
+            var dataUrl = cv.toDataURL('image/png');
+            logoValEl.value = dataUrl;
+            logoPrevEl.innerHTML = '<img src="' + dataUrl + '" style="max-width:100%;max-height:100%;object-fit:contain" />';
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(f);
+      };
       document.getElementById('mp-form').onsubmit = function (e) {
         e.preventDefault();
-        window.T('saveMasterPerusahaan', {
+        var payloadMp = {
           kodePerusahaan: document.getElementById('mp-kode').value.trim(),
           namaPerusahaan: document.getElementById('mp-nama').value.trim(),
           telepon: document.getElementById('mp-tel').value.trim(),
           email: document.getElementById('mp-email').value.trim(),
-          alamat: document.getElementById('mp-alamat').value.trim()
-        }, { sesudah: [['getMasterPerusahaan', {}], ['auth.boot', {}]] }).then(function () {
-          window.Toast.show('Master perusahaan diperbarui.', 'success');
+          alamat: document.getElementById('mp-alamat').value.trim(),
+          logoUrl: document.getElementById('mp-logo').value
+        };
+        window.T('saveMasterPerusahaan', payloadMp, { sesudah: [['getMasterPerusahaan', {}], ['auth.boot', {}]] }).then(function (saved) {
+          if (window.Sesi.boot) window.Sesi.boot.perusahaan = saved || payloadMp;
+          window.Toast.show('Master perusahaan & logo diperbarui.', 'success');
         }).catch(function (err) { window.Toast.show(err.message, 'error'); });
       };
       document.querySelectorAll('.btn-view-pej').forEach(function (b) {
