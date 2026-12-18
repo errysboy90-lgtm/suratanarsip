@@ -24,8 +24,7 @@
     { id: 'getKontrakMasukList', nama: 'Kontrak Masuk', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.idInternal + ' / ' + r.nomorKontrak, tgl: r.tanggalMulai, perihal: r.pihakPemberiKerja, pihak: r.pihakPemberiKerja, status: r.status, nilai: Number(r.nilaiKontrak || 0) }; } },
     { id: 'getEFakturList', nama: 'E-Faktur', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorEFaktur, tgl: r.tanggalEFaktur, perihal: r.catatan || 'Faktur Pajak DJP', pihak: r.tujuanCustomer, status: 'TERSIMPAN', nilai: Number(r.nilaiFaktur || 0) }; } },
     { id: 'getBeritaAcaraList', nama: 'Berita Acara', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorBA, tgl: r.tanggalKegiatan, perihal: r.perihal, pihak: r.mitra, status: r.kodeJenis, nilai: 0 }; } },
-    { id: 'getArsipPentingList', nama: 'Arsip Penting', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorDokumen, tgl: r.tanggalTerbit, perihal: r.judulDokumen, pihak: r.jenisDokumen, status: r.klasifikasi, nilai: 0 }; } },
-    { id: 'getLogAktivitas', nama: 'Audit Trail', roles: ['SUPER_ADMIN'], map: function (r) { return { no: r.modul, tgl: String(r.timestamp || '').slice(0, 10), perihal: r.details, pihak: r.username, status: r.action, nilai: 0 }; } }
+    { id: 'getArsipPentingList', nama: 'Arsip Penting', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorDokumen, tgl: r.tanggalTerbit, perihal: r.judulDokumen, pihak: r.jenisDokumen, status: r.klasifikasi, nilai: 0 }; } }
   ];
 
   window.Router.daftar('laporan', {
@@ -140,7 +139,74 @@
         window.Toast.show('Laporan Excel/CSV berhasil diunduh.', 'success');
       };
       var btnPdf = document.getElementById('btn-lap-pdf');
-      if (btnPdf) btnPdf.onclick = function () { window.print(); };
+      if (btnPdf) btnPdf.onclick = function () {
+        var rows = window.HST._lapFiltered || [];
+        var title = window.HST._lapTitle || 'Laporan';
+        var per = (window.Sesi.boot && window.Sesi.boot.perusahaan) || {};
+        var namaPer = per.namaPerusahaan || 'PERUSAHAAN';
+        var alamatPer = per.alamat || '';
+        var kontakPer = [per.telepon ? 'Telp: ' + per.telepon : '', per.email ? 'Email: ' + per.email : ''].filter(Boolean).join(' | ');
+        var from = window.HST.lapFrom || '-';
+        var to = window.HST.lapTo || '-';
+        var stF = window.HST.lapStatus || 'Semua';
+        var totalNilai = rows.reduce(function (s, r) { return s + (Number(r.nilai) || 0); }, 0);
+        var escH = window.esc;
+        var tbodyHtml = rows.map(function (r, idx) {
+          return '<tr>' +
+            '<td class="c">' + (idx + 1) + '</td>' +
+            '<td class="mono">' + escH(r.no || '-') + '</td>' +
+            '<td class="c nowrap">' + escH(r.tgl || '-') + '</td>' +
+            '<td>' + escH(r.perihal || '-') + '</td>' +
+            '<td>' + escH(r.pihak || '-') + '</td>' +
+            '<td class="c">' + escH(r.status || '-') + '</td>' +
+            '<td class="r mono">' + (r.nilai ? escH(window.rupiah(r.nilai)) : '-') + '</td>' +
+            '</tr>';
+        }).join('') || '<tr><td colspan="7" class="c">Tidak ada data sesuai filter.</td></tr>';
+
+        var html = '<!doctype html><html><head><meta charset="utf-8"><title>Laporan ' + escH(title) + '</title>' +
+          '<style>' +
+          '@page{size:A4 portrait;margin:12mm 12mm 14mm 12mm;}' +
+          '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+          'body{font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#000;background:#fff;margin:0;padding:0;}' +
+          '.kop{text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:12px;}' +
+          '.kop h1{margin:0 0 3px 0;font-size:15px;letter-spacing:.5px;text-transform:uppercase;color:#000;}' +
+          '.kop p{margin:1px 0;font-size:9.5px;color:#000;}' +
+          '.judul{text-align:center;margin:10px 0 10px 0;}' +
+          '.judul h2{margin:0;font-size:12.5px;text-transform:uppercase;text-decoration:underline;color:#000;}' +
+          '.meta{font-size:9px;margin-top:4px;color:#000;}' +
+          'table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:6px;}' +
+          'th,td{border:1px solid #000;padding:4px 5px;vertical-align:top;word-wrap:break-word;overflow-wrap:break-word;color:#000;background:#fff;}' +
+          'th{font-weight:bold;text-align:center;font-size:9px;text-transform:uppercase;}' +
+          '.c{text-align:center;}.r{text-align:right;}.nowrap{white-space:nowrap;}.mono{font-family:"Courier New",monospace;font-size:9px;}' +
+          'tfoot td{font-weight:bold;}' +
+          '</style></head><body>' +
+          '<div class="kop"><h1>' + escH(namaPer) + '</h1>' +
+          (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') +
+          (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') +
+          '</div>' +
+          '<div class="judul"><h2>LAPORAN ' + escH(title) + '</h2>' +
+          '<div class="meta">Periode: ' + escH(from) + ' s/d ' + escH(to) + ' &bull; Status: ' + escH(stF) + ' &bull; Jumlah Data: ' + rows.length + '</div>' +
+          '</div>' +
+          '<table><thead><tr>' +
+          '<th style="width:5%">No</th>' +
+          '<th style="width:17%">No. Dokumen</th>' +
+          '<th style="width:11%">Tanggal</th>' +
+          '<th style="width:27%">Perihal / Deskripsi</th>' +
+          '<th style="width:17%">Pihak Terkait</th>' +
+          '<th style="width:10%">Status</th>' +
+          '<th style="width:13%">Nilai (Rp)</th>' +
+          '</tr></thead><tbody>' + tbodyHtml + '</tbody>' +
+          '<tfoot><tr><td colspan="6" class="r">Total Nilai Transaksi</td><td class="r mono">' + escH(window.rupiah(totalNilai)) + '</td></tr></tfoot>' +
+          '</table></body></html>';
+
+        var w = window.open('', '_blank', 'width=900,height=700');
+        if (!w) { window.Toast.show('Popup diblokir browser. Izinkan popup untuk mencetak PDF Kop.', 'error'); return; }
+        w.document.open();
+        w.document.write(html);
+        w.document.close();
+        w.focus();
+        setTimeout(function () { w.print(); }, 250);
+      };
     }
   });
 
