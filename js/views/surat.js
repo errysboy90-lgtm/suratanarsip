@@ -87,6 +87,7 @@
             '</tr>';
         }).join('') || '<tr><td colspan="5" class="c">' + escH(r.perihal || 'Pengiriman material sesuai surat jalan') + '</td></tr>';
 
+        var hormatNama = det.penandatangan || '';
         return '<div class="sj-page' + (idx < items.length - 1 ? ' page-break' : '') + '">' +
           '<div class="kop"><div><h1>' + escH(namaPer) + '</h1>' +
           (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') +
@@ -109,9 +110,9 @@
           '<th style="width:6%">No</th><th style="width:44%">Nama Material / Barang</th><th style="width:12%">Qty</th><th style="width:14%">Satuan</th><th style="width:24%">Keterangan</th>' +
           '</tr></thead><tbody>' + matRows + '</tbody></table>' +
           '<table class="ttd"><tr>' +
-          '<td>Penerima,<br><br><br><br>(__________________)</td>' +
-          '<td>Driver / Ekspedisi,<br><br><br><br>(' + escH(det.driver || '__________________') + ')</td>' +
-          '<td>Hormat Kami,<br>' + escH(pej.jabatan || 'Pengirim') + '<br><br><br><b>' + escH(pej.namaPejabat || '__________________') + '</b></td>' +
+          '<td>Penerima<br><br><br><br><br>____________________</td>' +
+          '<td>Mengetahui<br><br><br><br><br>____________________</td>' +
+          '<td>Hormat kami<br><b>' + escH(namaPer) + '</b><br><br><br><br>' + (hormatNama ? '<b><u>' + escH(hormatNama) + '</u></b>' : '____________________') + '</td>' +
           '</tr></table>' +
           '</div>';
       }).join('');
@@ -452,6 +453,9 @@
         var jenis = res[0] || [], pejabat = res[1] || [];
         var jOpts = jenis.map(function (j) { return '<option value="' + window.esc(j.kodeJenis) + '">' + window.esc(j.kodeJenis) + ' — ' + window.esc(j.namaJenis) + '</option>'; }).join('');
         var pOpts = pejabat.map(function (p) { return '<option value="' + window.esc(p.id) + '">' + window.esc(p.namaPejabat) + ' (' + window.esc(p.jabatan) + ')</option>'; }).join('');
+        var sjTtdOpts = '<option value="">-- Kosongkan (Garis Tanda Tangan) --</option>' + pejabat.map(function (p) {
+          return '<option value="' + window.esc(p.namaPejabat) + '">' + window.esc(p.namaPejabat) + ' — ' + window.esc(p.jabatan) + '</option>';
+        }).join('');
 
         ctx.el.innerHTML =
           '<div class="mb-4"><a href="#/surat-keluar" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
@@ -466,8 +470,11 @@
           '    <div class="form-group"><label class="form-label">Perihal Surat</label><textarea id="sk-perihal" class="form-control" required placeholder="Ringkasan perihal surat..."></textarea></div>' +
           '    <div id="sk-sj-box" class="glass-card p-4 mb-4" style="display:none;border-color:rgba(0,212,255,0.3)">' +
           '      <h3 class="h3 mb-3" style="color:var(--primary)">Detail Khusus Surat Jalan (SJ) &amp; Daftar Material</h3>' +
-          '      <div class="grid grid-3 gap-3 mb-3">' +
+          '      <div class="grid grid-2 gap-3 mb-3">' +
           '        <div class="form-group"><label class="form-label">Alamat Tujuan</label><input id="sj-alamat" class="form-control" placeholder="Alamat pengiriman..." /></div>' +
+          '        <div class="form-group"><label class="form-label">Penanda Tangan (Hormat kami)</label><select id="sj-ttd" class="form-control">' + sjTtdOpts + '</select></div>' +
+          '      </div>' +
+          '      <div class="grid grid-2 gap-3 mb-3">' +
           '        <div class="form-group"><label class="form-label">No. Kendaraan</label><input id="sj-kendaraan" class="form-control font-mono" placeholder="DA 1234 XX" /></div>' +
           '        <div class="form-group"><label class="form-label">Driver / Ekspedisi</label><input id="sj-driver" class="form-control" placeholder="Nama driver" /></div>' +
           '      </div>' +
@@ -561,6 +568,7 @@
               alamat: (cols[1] || document.getElementById('sj-alamat').value || '').trim(),
               kendaraan: (cols[2] || document.getElementById('sj-kendaraan').value || '').trim(),
               driver: (cols[3] || document.getElementById('sj-driver').value || '').trim(),
+              penandatangan: document.getElementById('sj-ttd') ? document.getElementById('sj-ttd').value : '',
               items: mats
             });
             chain = chain.then(function () {
@@ -584,6 +592,7 @@
           alamat: document.getElementById('sj-alamat').value.trim(),
           kendaraan: document.getElementById('sj-kendaraan').value.trim(),
           driver: document.getElementById('sj-driver').value.trim(),
+          penandatangan: document.getElementById('sj-ttd') ? document.getElementById('sj-ttd').value : '',
           items: mats
         }) : '';
 
