@@ -241,8 +241,8 @@
         '    </div>' +
         '    <div class="grid grid-3 gap-3">' +
         '      <div class="form-group"><label class="form-label">DPP (Rp.)</label><input type="number" id="ef-dpp" class="form-control" min="0" placeholder="0" /></div>' +
-        '      <div class="form-group"><label class="form-label">DPP Lainnya (Rp.)</label><input type="number" id="ef-dpplain" class="form-control" min="0" placeholder="0" /></div>' +
-        '      <div class="form-group"><label class="form-label">PPN 12% (Rp.)</label><input type="number" id="ef-ppn" class="form-control" min="0" placeholder="0" /></div>' +
+        '      <div class="form-group"><label class="form-label">DPP Lainnya (Rp.)</label><input type="number" id="ef-dpplain" class="form-control" min="0" placeholder="Otomatis 11/12 DPP" /></div>' +
+        '      <div class="form-group"><label class="form-label">PPN 12% (Rp.)</label><input type="number" id="ef-ppn" class="form-control" min="0" placeholder="Otomatis 12% x DPP Lainnya" /></div>' +
         '    </div>' +
         '    <div class="form-group"><label class="form-label">Catatan</label><input id="ef-cat" class="form-control" placeholder="Opsional..." /></div>' +
         '    <div class="form-group"><label class="form-label">Upload PDF E-Faktur (Maks. 10MB)</label>' + window.renderDropzoneHtml('ef', 10) + '<input type="hidden" id="ef-scan" /></div>' +
