@@ -478,6 +478,7 @@ var CC = {
         verificationCode: '',
         alasanPublik: '',
         scanUrl: '',
+        detailSj: p.detailSj || '',
         createdBy: ctx.user.username,
         deletedAt: ''
       };
@@ -492,9 +493,11 @@ var CC = {
     fn: function (ctx, p) {
       var r = CC.env.db.get('Surat_Keluar', p.id);
       if (!r || r.deletedAt) throw err('NOT_FOUND', 'Surat keluar tidak ditemukan.');
-      if (r.status !== 'DRAF') throw err('VALIDATION', 'Hanya surat berstatus DRAF yang dapat diubah.');
       var patch = {};
-      ['kodeJenis', 'kontakId', 'kepada', 'perihal', 'pejabatTtdId'].forEach(function (k) {
+      var allowed = r.status === 'DRAF'
+        ? ['kodeJenis', 'kontakId', 'kepada', 'perihal', 'pejabatTtdId', 'scanUrl', 'detailSj']
+        : ['kontakId', 'kepada', 'perihal', 'pejabatTtdId', 'scanUrl', 'detailSj'];
+      allowed.forEach(function (k) {
         if (p[k] !== undefined) patch[k] = p[k];
       });
       CC.env.db.update('Surat_Keluar', p.id, patch);

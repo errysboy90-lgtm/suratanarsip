@@ -53,6 +53,102 @@
     dz.ondrop = function (e) { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); };
   };
 
+  function parseSjDetail(r) {
+    try { return JSON.parse(r.detailSj || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  function cetakSuratJalanMassal(items) {
+    if (!items || !items.length) {
+      window.Toast.show('Tidak ada Surat Jalan (SJ) untuk dicetak.', 'error');
+      return;
+    }
+    window.Q('getMasterPejabat', {}).catch(function () { return []; }).then(function (pejabatList) {
+      var per = (window.Sesi.boot && window.Sesi.boot.perusahaan) || {};
+      var namaPer = per.namaPerusahaan || 'PERUSAHAAN';
+      var alamatPer = per.alamat || '';
+      var kontakPer = [per.telepon ? 'Telp: ' + per.telepon : '', per.email ? 'Email: ' + per.email : ''].filter(Boolean).join(' | ');
+      var escH = window.esc;
+      var pMap = {};
+      (pejabatList || []).forEach(function (p) { pMap[p.id] = p; });
+
+      var pagesHtml = items.map(function (r, idx) {
+        var det = parseSjDetail(r);
+        var mats = (det.items && det.items.length) ? det.items : [];
+        var pej = pMap[r.pejabatTtdId] || {};
+        var verUrl = location.origin + location.pathname + '#/verifikasi?code=' + (r.verificationCode || '');
+        var qrHtml = r.verificationCode ? window.qrSvg(verUrl, 74) : '';
+        var matRows = mats.map(function (m, i) {
+          return '<tr>' +
+            '<td class="c">' + (i + 1) + '</td>' +
+            '<td>' + escH(m.nama || '-') + '</td>' +
+            '<td class="c">' + escH(m.qty || '-') + '</td>' +
+            '<td class="c">' + escH(m.satuan || '-') + '</td>' +
+            '<td>' + escH(m.ket || '-') + '</td>' +
+            '</tr>';
+        }).join('') || '<tr><td colspan="5" class="c">' + escH(r.perihal || 'Pengiriman material sesuai surat jalan') + '</td></tr>';
+
+        return '<div class="sj-page' + (idx < items.length - 1 ? ' page-break' : '') + '">' +
+          '<div class="kop"><div><h1>' + escH(namaPer) + '</h1>' +
+          (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') +
+          (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') +
+          '</div>' + (qrHtml ? '<div class="qr">' + qrHtml + '<div class="qrc">' + escH(r.verificationCode) + '</div></div>' : '') +
+          '</div>' +
+          '<div class="judul"><h2>SURAT JALAN</h2><div class="nosj">Nomor: <b>' + escH(r.nomorSurat || '(DRAF)') + '</b></div></div>' +
+          '<table class="info"><tr>' +
+          '<td style="width:55%">' +
+          '<div><b>Kepada Yth:</b> ' + escH(r.kepada || '-') + '</div>' +
+          (det.alamat ? '<div><b>Alamat:</b> ' + escH(det.alamat) + '</div>' : '') +
+          '<div><b>Perihal:</b> ' + escH(r.perihal || '-') + '</div>' +
+          '</td>' +
+          '<td style="width:45%">' +
+          '<div><b>Tanggal:</b> ' + escH(r.tanggalSurat || '-') + '</div>' +
+          (det.kendaraan ? '<div><b>No. Kendaraan:</b> ' + escH(det.kendaraan) + '</div>' : '') +
+          (det.driver ? '<div><b>Driver / Ekspedisi:</b> ' + escH(det.driver) + '</div>' : '') +
+          '</td></tr></table>' +
+          '<table class="mat"><thead><tr>' +
+          '<th style="width:6%">No</th><th style="width:44%">Nama Material / Barang</th><th style="width:12%">Qty</th><th style="width:14%">Satuan</th><th style="width:24%">Keterangan</th>' +
+          '</tr></thead><tbody>' + matRows + '</tbody></table>' +
+          '<table class="ttd"><tr>' +
+          '<td>Penerima,<br><br><br><br>(__________________)</td>' +
+          '<td>Driver / Ekspedisi,<br><br><br><br>(' + escH(det.driver || '__________________') + ')</td>' +
+          '<td>Hormat Kami,<br>' + escH(pej.jabatan || 'Pengirim') + '<br><br><br><b>' + escH(pej.namaPejabat || '__________________') + '</b></td>' +
+          '</tr></table>' +
+          '</div>';
+      }).join('');
+
+      var html = '<!doctype html><html><head><meta charset="utf-8"><title>Cetak Surat Jalan (Mail Merge)</title>' +
+        '<style>' +
+        '@page{size:A4 portrait;margin:12mm;}' +
+        '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+        'body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#000;background:#fff;margin:0;padding:0;}' +
+        '.page-break{page-break-after:always;}' +
+        '.kop{display:flex;justify-content:space-between;align-items:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:10px;}' +
+        '.kop h1{margin:0 0 2px 0;font-size:16px;text-transform:uppercase;}' +
+        '.kop p{margin:1px 0;font-size:10px;}' +
+        '.qr{text-align:center;}.qrc{font-family:"Courier New",monospace;font-size:8px;margin-top:2px;}' +
+        '.judul{text-align:center;margin:8px 0 12px 0;}' +
+        '.judul h2{margin:0;font-size:14px;text-decoration:underline;letter-spacing:1px;}' +
+        '.nosj{font-size:11px;margin-top:3px;font-family:"Courier New",monospace;}' +
+        'table.info{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:10.5px;}' +
+        'table.info td{vertical-align:top;padding:3px 4px;}' +
+        'table.mat{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:18px;}' +
+        'table.mat th,table.mat td{border:1px solid #000;padding:5px 6px;word-wrap:break-word;}' +
+        'table.mat th{text-align:center;font-size:10px;text-transform:uppercase;}' +
+        '.c{text-align:center;}' +
+        'table.ttd{width:100%;border-collapse:collapse;margin-top:24px;text-align:center;font-size:10.5px;}' +
+        'table.ttd td{width:33.33%;vertical-align:top;}' +
+        '</style></head><body>' + pagesHtml + '</body></html>';
+
+      var w = window.open('', '_blank', 'width=900,height=700');
+      if (!w) { window.Toast.show('Popup diblokir browser. Izinkan popup untuk mencetak Surat Jalan.', 'error'); return; }
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      setTimeout(function () { w.print(); }, 250);
+    });
+  }
+
   function bukaModalTerbitSukses(r) {
     var url = location.origin + location.pathname + '#/verifikasi?code=' + (r.verificationCode || '');
     window.Modal.open('Surat Keluar Berhasil Diterbitkan',
@@ -66,10 +162,13 @@
       '  <div class="text-xs text-muted mb-3">Kode Verifikasi QR: <b class="font-mono" style="user-select:all">' + window.esc(r.verificationCode) + '</b></div>' +
       '  <div class="flex justify-center gap-2">' +
       '    <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-kode-terbit">Salin Kode QR</button>' +
+      (r.kodeJenis === 'SJ' ? '    <button type="button" class="btn btn-primary btn-sm" id="btn-print-sj-terbit">Cetak Surat Jalan</button>' : '') +
       '    <button type="button" class="btn btn-primary btn-sm" onclick="Modal.close()">Tutup</button>' +
       '  </div>' +
       '</div>',
       function () {
+        var pSj = document.getElementById('btn-print-sj-terbit');
+        if (pSj) pSj.onclick = function () { cetakSuratJalanMassal([r]); };
         document.getElementById('btn-copy-nomor-terbit').onclick = function () {
           navigator.clipboard.writeText(r.nomorSurat || '').then(function () {
             window.Toast.show('Nomor surat disalin: ' + r.nomorSurat, 'success');
@@ -219,7 +318,9 @@
         var canEdit = me.role === 'SUPER_ADMIN' || me.role === 'ADMIN';
         var trs = rows.map(function (r) {
           var stClass = r.status === 'TERBIT' ? 'badge-emerald' : r.status === 'DITARIK' ? 'badge-red' : 'badge-amber';
+          var chk = r.kodeJenis === 'SJ' ? '<input type="checkbox" class="sj-chk" value="' + window.esc(r.id) + '" />' : '';
           return '<tr>' +
+            '<td class="text-center">' + chk + '</td>' +
             '<td class="font-mono table-code">' + (r.nomorSurat ? window.esc(r.nomorSurat) : '<span class="text-muted">(Draf)</span>') + '</td>' +
             '<td class="nowrap"><span class="badge badge-cyan">' + window.esc(r.kodeJenis) + '</span></td>' +
             '<td class="nowrap">' + window.esc(r.tanggalSurat) + '</td>' +
@@ -234,17 +335,28 @@
             (r.status === 'TERBIT' && canEdit ? '<button type="button" class="btn btn-danger btn-sm btn-tarik-sk" data-id="' + window.esc(r.id) + '">Tarik</button>' : '') +
             (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-sk" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
             '</div></td></tr>';
-        }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada surat keluar.</td></tr>';
+        }).join('') || '<tr><td colspan="8" class="text-center text-muted p-6">Belum ada surat keluar.</td></tr>';
 
+        window._skRowsCache = rows;
         ctx.el.innerHTML =
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Daftar Surat Keluar</h1><p class="text-sm text-muted">19 jenis dokumen keluar dengan penomoran atomik global &amp; QR Code</p></div>' +
-          (canEdit ? '<a href="#/surat-keluar-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Buat / Terbitkan Surat</a>' : '') +
+          '  <div class="flex flex-wrap gap-2">' +
+          '    <button type="button" class="btn btn-secondary" id="btn-sk-print-sj">' + window.ikon('download', 16) + ' Cetak Massal SJ (Mail Merge)</button>' +
+          (canEdit ? '    <a href="#/surat-keluar-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Buat / Terbitkan Surat</a>' : '') +
+          '  </div>' +
           '</div>' +
-          '<div class="table-wrap"><table class="table"><thead><tr><th>Nomor Surat</th><th>Jenis</th><th>Tanggal</th><th>Kepada</th><th>Perihal</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
+          '<div class="table-wrap"><table class="table"><thead><tr><th style="width:36px">SJ</th><th>Nomor Surat</th><th>Jenis</th><th>Tanggal</th><th>Kepada</th><th>Perihal</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
       });
     },
     afterRender: function () {
+      var btnPrintSj = document.getElementById('btn-sk-print-sj');
+      if (btnPrintSj) btnPrintSj.onclick = function () {
+        var checkedIds = Array.prototype.slice.call(document.querySelectorAll('.sj-chk:checked')).map(function (c) { return c.value; });
+        var allSj = (window._skRowsCache || []).filter(function (r) { return r.kodeJenis === 'SJ'; });
+        var targets = checkedIds.length ? allSj.filter(function (r) { return checkedIds.indexOf(r.id) !== -1; }) : allSj;
+        cetakSuratJalanMassal(targets);
+      };
       document.querySelectorAll('.btn-view-sk').forEach(function (b) {
         b.onclick = function () {
           window.Q('getSuratKeluarById', { id: b.dataset.id }).then(function (r) {
@@ -352,6 +464,26 @@
           '    </div>' +
           '    <div class="form-group"><label class="form-label">Mitra / Kepada / Tujuan</label><input id="sk-kepada" class="form-control" required placeholder="Ketik manual nama mitra / perusahaan / instansi tujuan" /></div>' +
           '    <div class="form-group"><label class="form-label">Perihal Surat</label><textarea id="sk-perihal" class="form-control" required placeholder="Ringkasan perihal surat..."></textarea></div>' +
+          '    <div id="sk-sj-box" class="glass-card p-4 mb-4" style="display:none;border-color:rgba(0,212,255,0.3)">' +
+          '      <h3 class="h3 mb-3" style="color:var(--primary)">Detail Khusus Surat Jalan (SJ) &amp; Daftar Material</h3>' +
+          '      <div class="grid grid-3 gap-3 mb-3">' +
+          '        <div class="form-group"><label class="form-label">Alamat Tujuan</label><input id="sj-alamat" class="form-control" placeholder="Alamat pengiriman..." /></div>' +
+          '        <div class="form-group"><label class="form-label">No. Kendaraan</label><input id="sj-kendaraan" class="form-control font-mono" placeholder="DA 1234 XX" /></div>' +
+          '        <div class="form-group"><label class="form-label">Driver / Ekspedisi</label><input id="sj-driver" class="form-control" placeholder="Nama driver" /></div>' +
+          '      </div>' +
+          '      <div class="mb-2 flex items-center justify-between">' +
+          '        <label class="form-label" style="margin:0">Daftar Material / Barang</label>' +
+          '        <button type="button" class="btn btn-secondary btn-sm" id="btn-sj-add-mat">+ Tambah Baris Material</button>' +
+          '      </div>' +
+          '      <div class="table-wrap mb-4"><table class="table"><thead><tr><th>Nama Material</th><th style="width:90px">Qty</th><th style="width:100px">Satuan</th><th>Keterangan</th><th style="width:46px"></th></tr></thead><tbody id="sj-mat-body"></tbody></table></div>' +
+          '      <div class="p-3 glass-card" style="border-color:rgba(255,255,255,0.08)">' +
+          '        <label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" id="sj-bulk-chk" /> <b>Mode Mail Merge — Terbitkan &amp; Cetak Banyak Tujuan Sekaligus</b></label>' +
+          '        <div id="sj-bulk-area" class="mt-3" style="display:none">' +
+          '          <p class="text-xs text-muted mb-2">Masukkan 1 tujuan per baris (bisa copy-paste dari Excel, pisahkan kolom dengan <code>|</code> atau Tab): <code>Kepada | Alamat | No. Kendaraan | Driver</code></p>' +
+          '          <textarea id="sj-bulk-lines" class="form-control font-mono" rows="4" placeholder="PT PLN UP2K Kalsel | Jl. Panglima Batur | DA 1001 AA | Budi&#10;PT PLN UP2K Kalteng | Jl. Tjilik Riwut | KH 2002 BB | Andi"></textarea>' +
+          '        </div>' +
+          '      </div>' +
+          '    </div>' +
           '    <div class="flex flex-wrap gap-3">' +
           '      <button type="submit" class="btn btn-secondary" data-mode="DRAF" id="btn-sk-draf">Simpan sebagai Draf</button>' +
           '      <button type="submit" class="btn btn-primary" data-mode="TERBIT" id="btn-sk-terbit">' + window.ikon('check', 16) + ' Simpan &amp; Langsung Terbitkan</button>' +
@@ -364,14 +496,104 @@
       var mode = 'DRAF';
       document.getElementById('btn-sk-draf').onclick = function () { mode = 'DRAF'; };
       document.getElementById('btn-sk-terbit').onclick = function () { mode = 'TERBIT'; };
+
+      var jSel = document.getElementById('sk-jenis');
+      var sjBox = document.getElementById('sk-sj-box');
+      var matBody = document.getElementById('sj-mat-body');
+      var bulkChk = document.getElementById('sj-bulk-chk');
+      var bulkArea = document.getElementById('sj-bulk-area');
+      var kepadaEl = document.getElementById('sk-kepada');
+
+      function addMatRow(nama, qty, sat, ket) {
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td><input class="form-control sj-m-nama" value="' + window.esc(nama || '') + '" placeholder="Nama material" /></td>' +
+          '<td><input type="number" class="form-control sj-m-qty" value="' + window.esc(qty || 1) + '" min="0" /></td>' +
+          '<td><input class="form-control sj-m-sat" value="' + window.esc(sat || 'Pcs') + '" placeholder="Pcs/Unit" /></td>' +
+          '<td><input class="form-control sj-m-ket" value="' + window.esc(ket || '') + '" placeholder="Ket." /></td>' +
+          '<td><button type="button" class="btn btn-danger btn-sm sj-m-del">&times;</button></td>';
+        tr.querySelector('.sj-m-del').onclick = function () { if (matBody.children.length > 1) tr.remove(); };
+        matBody.appendChild(tr);
+      }
+      function toggleSj() {
+        var isSj = jSel && jSel.value === 'SJ';
+        if (sjBox) sjBox.style.display = isSj ? 'block' : 'none';
+        if (isSj && matBody && !matBody.children.length) addMatRow('', 1, 'Unit', '');
+        if (!isSj && bulkChk) { bulkChk.checked = false; if (bulkArea) bulkArea.style.display = 'none'; kepadaEl.required = true; }
+      }
+      if (jSel) { jSel.onchange = toggleSj; toggleSj(); }
+      var btnAddMat = document.getElementById('btn-sj-add-mat');
+      if (btnAddMat) btnAddMat.onclick = function () { addMatRow('', 1, 'Unit', ''); };
+      if (bulkChk) bulkChk.onchange = function () {
+        if (bulkArea) bulkArea.style.display = bulkChk.checked ? 'block' : 'none';
+        kepadaEl.required = !bulkChk.checked;
+      };
+
+      function collectMats() {
+        if (!matBody) return [];
+        return Array.prototype.slice.call(matBody.querySelectorAll('tr')).map(function (tr) {
+          return {
+            nama: tr.querySelector('.sj-m-nama').value.trim(),
+            qty: tr.querySelector('.sj-m-qty').value,
+            satuan: tr.querySelector('.sj-m-sat').value.trim(),
+            ket: tr.querySelector('.sj-m-ket').value.trim()
+          };
+        }).filter(function (m) { return m.nama; });
+      }
+
       document.getElementById('sk-form').onsubmit = function (e) {
         e.preventDefault();
+        var kode = document.getElementById('sk-jenis').value;
+        var pejabatId = document.getElementById('sk-pejabat').value;
+        var perihal = document.getElementById('sk-perihal').value.trim();
+        var mats = kode === 'SJ' ? collectMats() : [];
+
+        if (kode === 'SJ' && bulkChk && bulkChk.checked) {
+          var rawLines = (document.getElementById('sj-bulk-lines').value || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+          if (!rawLines.length) { window.Toast.show('Isi minimal 1 baris tujuan pada Mode Mail Merge.', 'error'); return; }
+          var createdList = [];
+          var chain = Promise.resolve();
+          rawLines.forEach(function (line) {
+            var cols = line.indexOf('|') !== -1 ? line.split('|') : line.split('\t');
+            var kpd = (cols[0] || '').trim();
+            if (!kpd) return;
+            var det = JSON.stringify({
+              alamat: (cols[1] || document.getElementById('sj-alamat').value || '').trim(),
+              kendaraan: (cols[2] || document.getElementById('sj-kendaraan').value || '').trim(),
+              driver: (cols[3] || document.getElementById('sj-driver').value || '').trim(),
+              items: mats
+            });
+            chain = chain.then(function () {
+              return window.T('addSuratKeluar', { kodeJenis: 'SJ', pejabatTtdId: pejabatId, kontakId: '', kepada: kpd, perihal: perihal, detailSj: det }).then(function (draf) {
+                if (mode === 'TERBIT') {
+                  return window.T('terbitkanSuratKeluar', { id: draf.id }).then(function (terbit) { createdList.push(terbit); });
+                }
+                createdList.push(draf);
+              });
+            });
+          });
+          chain.then(function () {
+            window.Toast.show(createdList.length + ' Surat Jalan berhasil diproses (Mail Merge)!', 'success');
+            window.Router.go('surat-keluar');
+            setTimeout(function () { cetakSuratJalanMassal(createdList); }, 200);
+          }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+          return;
+        }
+
+        var detailSj = kode === 'SJ' ? JSON.stringify({
+          alamat: document.getElementById('sj-alamat').value.trim(),
+          kendaraan: document.getElementById('sj-kendaraan').value.trim(),
+          driver: document.getElementById('sj-driver').value.trim(),
+          items: mats
+        }) : '';
+
         var payload = {
-          kodeJenis: document.getElementById('sk-jenis').value,
-          pejabatTtdId: document.getElementById('sk-pejabat').value,
+          kodeJenis: kode,
+          pejabatTtdId: pejabatId,
           kontakId: '',
           kepada: document.getElementById('sk-kepada').value.trim(),
-          perihal: document.getElementById('sk-perihal').value.trim()
+          perihal: perihal,
+          detailSj: detailSj
         };
         window.T('addSuratKeluar', payload, { sesudah: [['getSuratKeluarList', {}]] }).then(function (draf) {
           if (mode === 'TERBIT') {
