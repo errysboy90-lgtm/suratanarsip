@@ -299,14 +299,19 @@
         reader.onload = function (ev) {
           var img = new Image();
           img.onload = function () {
-            var maxSide = 200;
+            var maxSide = 140;
             var ratio = Math.min(maxSide / img.width, maxSide / img.height, 1);
             var w = Math.max(1, Math.round(img.width * ratio));
             var h = Math.max(1, Math.round(img.height * ratio));
             var cv = document.createElement('canvas');
             cv.width = w; cv.height = h;
-            cv.getContext('2d').drawImage(img, 0, 0, w, h);
+            var cx = cv.getContext('2d');
+            cx.fillStyle = '#ffffff';
+            cx.fillRect(0, 0, w, h);
+            cx.drawImage(img, 0, 0, w, h);
             var dataUrl = cv.toDataURL('image/png');
+            if (dataUrl.length > 24000) dataUrl = cv.toDataURL('image/jpeg', 0.85);
+            if (dataUrl.length > 35000) dataUrl = cv.toDataURL('image/jpeg', 0.65);
             logoValEl.value = dataUrl;
             logoPrevEl.innerHTML = '<img src="' + dataUrl + '" style="max-width:100%;max-height:100%;object-fit:contain" />';
           };
