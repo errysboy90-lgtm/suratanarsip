@@ -129,15 +129,28 @@
                 '    <div class="form-group"><label class="form-label">Nilai Kontrak (Rp)</label><input type="number" id="ef-ed-nilai" class="form-control" value="' + window.esc(r.nilaiFaktur) + '" /></div>' +
                 '  </div>' +
                 '  <div class="grid grid-3 gap-3">' +
-                '    <div class="form-group"><label class="form-label">DPP (Rp)</label><input type="number" id="ef-ed-dpp" class="form-control" value="' + window.esc(r.dpp || 0) + '" /></div>' +
-                '    <div class="form-group"><label class="form-label">DPP Lainnya (Rp)</label><input type="number" id="ef-ed-dpplain" class="form-control" value="' + window.esc(r.dppLainnya || 0) + '" /></div>' +
-                '    <div class="form-group"><label class="form-label">PPN 12% (Rp)</label><input type="number" id="ef-ed-ppn" class="form-control" value="' + window.esc(efPpnOf(r)) + '" /></div>' +
+                '    <div class="form-group"><label class="form-label">DPP (Rp.)</label><input type="number" id="ef-ed-dpp" class="form-control" min="0" value="' + (Number(r.dpp || 0) > 0 ? window.esc(r.dpp) : '') + '" placeholder="0" /></div>' +
+                '    <div class="form-group"><label class="form-label">DPP Lainnya (Rp.)</label><input type="number" id="ef-ed-dpplain" class="form-control" min="0" value="' + (Number(r.dppLainnya || 0) > 0 ? window.esc(r.dppLainnya) : '') + '" placeholder="Otomatis 11/12 DPP" /></div>' +
+                '    <div class="form-group"><label class="form-label">PPN 12% (Rp.)</label><input type="number" id="ef-ed-ppn" class="form-control" min="0" value="' + (efPpnOf(r) > 0 ? window.esc(efPpnOf(r)) : '') + '" placeholder="Otomatis 12% x DPP Lainnya" /></div>' +
                 '  </div>' +
                 '  <div class="form-group"><label class="form-label">Catatan</label><input id="ef-ed-cat" class="form-control" value="' + window.esc(r.catatan || '') + '" /></div>' +
                 '  <div class="form-group"><label class="form-label">Upload Berkas E-Faktur (PDF/JPG/PNG, Maks. 10MB)</label>' + window.renderDropzoneHtml('efed', 10, r.scanUrl) + '<input type="hidden" id="ef-ed-scan" value="' + window.esc(r.scanUrl || '') + '" /></div>' +
                 '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
                 '</form>',
                 function () {
+                  var edDpp = document.getElementById('ef-ed-dpp');
+                  var edDppLain = document.getElementById('ef-ed-dpplain');
+                  var edPpn = document.getElementById('ef-ed-ppn');
+                  function edHitungPpn() {
+                    var dl = Number(edDppLain.value || 0);
+                    edPpn.value = dl > 0 ? Math.round(dl * 0.12) : 0;
+                  }
+                  if (edDpp) edDpp.oninput = function () {
+                    var v = Number(edDpp.value || 0);
+                    edDppLain.value = v > 0 ? Math.round((v * 11) / 12) : 0;
+                    edHitungPpn();
+                  };
+                  if (edDppLain) edDppLain.oninput = function () { edHitungPpn(); };
                   window.bindDropzone('efed', 10, function (url) { document.getElementById('ef-ed-scan').value = url; });
                   document.getElementById('ef-edit-form').onsubmit = function (e) {
                     e.preventDefault();
