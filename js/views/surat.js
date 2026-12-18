@@ -448,7 +448,8 @@
               window.Modal.open('Edit Surat Jalan (SJ)',
                 '<form id="sk-ed-form">' +
                 (r.nomorSurat ? '<div class="form-group"><label class="form-label">Nomor Surat Jalan (Terkunci)</label><input class="form-control font-mono" value="' + window.esc(r.nomorSurat) + '" readonly disabled /></div>' : '') +
-                '  <div class="grid grid-2 gap-3">' +
+                '  <div class="grid grid-3 gap-3">' +
+                '    <div class="form-group"><label class="form-label">Tanggal Surat</label><input type="date" id="sk-ed-tgl" class="form-control" value="' + window.esc(String(r.tanggalSurat || '').slice(0, 10)) + '" required /></div>' +
                 '    <div class="form-group"><label class="form-label">Kepada / Tujuan</label><input id="sk-ed-kepada" class="form-control" value="' + window.esc(r.kepada) + '" required /></div>' +
                 '    <div class="form-group"><label class="form-label">Penanda Tangan (Hormat kami)</label><select id="sj-ed-ttd" class="form-control">' + sjTtdOpts + '</select></div>' +
                 '  </div>' +
@@ -514,6 +515,7 @@
                     });
                     window.T('updateSuratKeluarDraf', {
                       id: r.id,
+                      tanggalSurat: document.getElementById('sk-ed-tgl').value,
                       kepada: document.getElementById('sk-ed-kepada').value.trim(),
                       perihal: document.getElementById('sk-ed-perihal').value.trim(),
                       detailSj: newDet,
@@ -531,7 +533,10 @@
             window.Modal.open(r.status === 'DRAF' ? 'Edit Draf Surat Keluar' : 'Edit & Upload Berkas Surat Keluar',
               '<form id="sk-ed-form">' +
               (r.nomorSurat ? '<div class="form-group"><label class="form-label">Nomor Surat (Terkunci)</label><input class="form-control font-mono" value="' + window.esc(r.nomorSurat) + '" readonly disabled /></div>' : '') +
-              '  <div class="form-group"><label class="form-label">Kepada / Tujuan</label><input id="sk-ed-kepada" class="form-control" value="' + window.esc(r.kepada) + '" required /></div>' +
+              '  <div class="grid grid-2 gap-3">' +
+              '    <div class="form-group"><label class="form-label">Tanggal Surat</label><input type="date" id="sk-ed-tgl" class="form-control" value="' + window.esc(String(r.tanggalSurat || '').slice(0, 10)) + '" required /></div>' +
+              '    <div class="form-group"><label class="form-label">Kepada / Tujuan</label><input id="sk-ed-kepada" class="form-control" value="' + window.esc(r.kepada) + '" required /></div>' +
+              '  </div>' +
               '  <div class="form-group"><label class="form-label">Perihal</label><textarea id="sk-ed-perihal" class="form-control" required>' + window.esc(r.perihal) + '</textarea></div>' +
               '  <div class="form-group"><label class="form-label">Upload Berkas Scan (PDF/JPG/PNG, maks. 10MB)</label>' + window.renderDropzoneHtml('sk-ed', 10, r.scanUrl) + '<input type="hidden" id="sk-ed-scan" value="' + window.esc(r.scanUrl || '') + '" /></div>' +
               '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
@@ -542,6 +547,7 @@
                   e.preventDefault();
                   window.T('updateSuratKeluarDraf', {
                     id: r.id,
+                    tanggalSurat: document.getElementById('sk-ed-tgl').value,
                     kepada: document.getElementById('sk-ed-kepada').value.trim(),
                     perihal: document.getElementById('sk-ed-perihal').value.trim(),
                     scanUrl: document.getElementById('sk-ed-scan').value
@@ -618,8 +624,9 @@
           '<div class="glass-card p-6" style="max-width:760px">' +
           '  <h1 class="h2 mb-4">Buat &amp; Terbitkan Surat Keluar</h1>' +
           '  <form id="sk-form">' +
-          '    <div class="grid grid-2 gap-3">' +
+          '    <div class="grid grid-3 gap-3">' +
           '      <div class="form-group"><label class="form-label">Jenis Surat (19 Kode)</label><select id="sk-jenis" class="form-control">' + jOpts + '</select></div>' +
+          '      <div class="form-group"><label class="form-label">Tanggal Surat</label><input type="date" id="sk-tgl" class="form-control" value="' + new Date().toISOString().slice(0, 10) + '" required /></div>' +
           '      <div class="form-group"><label class="form-label">Pejabat Penandatangan</label><select id="sk-pejabat" class="form-control">' + pOpts + '</select></div>' +
           '    </div>' +
           '    <div class="form-group"><label class="form-label">Mitra / Kepada / Tujuan</label><input id="sk-kepada" class="form-control" required placeholder="Ketik manual nama mitra / perusahaan / instansi tujuan" /></div>' +
@@ -744,7 +751,7 @@
               items: mats
             });
             chain = chain.then(function () {
-              return window.T('addSuratKeluar', { kodeJenis: 'SJ', pejabatTtdId: pejabatId, kontakId: '', kepada: kpd, perihal: perihal, detailSj: det }).then(function (draf) {
+              return window.T('addSuratKeluar', { kodeJenis: 'SJ', tanggalSurat: document.getElementById('sk-tgl').value, pejabatTtdId: pejabatId, kontakId: '', kepada: kpd, perihal: perihal, detailSj: det }).then(function (draf) {
                 if (mode === 'TERBIT') {
                   return window.T('terbitkanSuratKeluar', { id: draf.id }).then(function (terbit) { createdList.push(terbit); });
                 }
@@ -774,6 +781,7 @@
 
         var payload = {
           kodeJenis: kode,
+          tanggalSurat: document.getElementById('sk-tgl').value,
           pejabatTtdId: pejabatId,
           kontakId: '',
           kepada: document.getElementById('sk-kepada').value.trim(),

@@ -495,8 +495,8 @@ var CC = {
       if (!r || r.deletedAt) throw err('NOT_FOUND', 'Surat keluar tidak ditemukan.');
       var patch = {};
       var allowed = r.status === 'DRAF'
-        ? ['kodeJenis', 'kontakId', 'kepada', 'perihal', 'pejabatTtdId', 'scanUrl', 'detailSj']
-        : ['kontakId', 'kepada', 'perihal', 'pejabatTtdId', 'scanUrl', 'detailSj'];
+        ? ['kodeJenis', 'tanggalSurat', 'kontakId', 'kepada', 'perihal', 'pejabatTtdId', 'scanUrl', 'detailSj']
+        : ['tanggalSurat', 'kontakId', 'kepada', 'perihal', 'pejabatTtdId', 'scanUrl', 'detailSj'];
       allowed.forEach(function (k) {
         if (p[k] !== undefined) patch[k] = p[k];
       });
@@ -522,7 +522,7 @@ var CC = {
       var r = CC.env.db.get('Surat_Keluar', p.id);
       if (!r || r.deletedAt) throw err('NOT_FOUND', 'Surat keluar tidak ditemukan.');
       if (r.status !== 'DRAF') throw err('VALIDATION', 'Surat sudah diterbitkan.');
-      var tglServer = CC.env.today(); // BR-NOM-04: tanggal server saat diterbitkan
+      var tglServer = r.tanggalSurat || CC.env.today(); // Gunakan tanggal surat yang diinput atau tanggal server
       var nomor = alokasiNomorGlobal(r.kodeJenis, tglServer);
       var verCode = CC.env.acak(10, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');
       CC.env.db.update('Surat_Keluar', p.id, {
