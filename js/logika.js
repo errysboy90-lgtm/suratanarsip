@@ -754,6 +754,7 @@ var CC = {
         nomorEFaktur: norm,
         tujuanCustomer: p.tujuanCustomer || '',
         npwpLawanTransaksi: p.npwpLawanTransaksi || '',
+        perihal: p.perihal || '',
         tanggalEFaktur: p.tanggalEFaktur || CC.env.today(),
         nilaiFaktur: Number(p.nilaiFaktur || 0),
         dpp: dppVal,
@@ -787,7 +788,7 @@ var CC = {
         if (dup) throw err('DUPLICATE_EFAKTUR', 'Nomor E-Faktur "' + norm + '" sudah digunakan oleh faktur lain.');
         patch.nomorEFaktur = norm;
       }
-      ['tujuanCustomer', 'npwpLawanTransaksi', 'tanggalEFaktur', 'nilaiFaktur', 'dpp', 'dppLainnya', 'ppn', 'statusCoretax', 'catatan', 'scanUrl'].forEach(function (k) {
+      ['tujuanCustomer', 'npwpLawanTransaksi', 'perihal', 'tanggalEFaktur', 'nilaiFaktur', 'dpp', 'dppLainnya', 'ppn', 'statusCoretax', 'catatan', 'scanUrl'].forEach(function (k) {
         if (p[k] !== undefined) patch[k] = p[k];
       });
       CC.env.db.update('EFaktur', p.id, patch);

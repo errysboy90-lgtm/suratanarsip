@@ -45,6 +45,7 @@
             return '<tr>' +
               '<td class="font-mono table-code">' + window.esc(r.nomorEFaktur) + '</td>' +
               '<td><b>' + window.esc(r.tujuanCustomer) + '</b></td>' +
+              '<td style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + window.esc(r.perihal || '-') + '</td>' +
               '<td class="font-mono nowrap">' + efNum(r.nilaiFaktur) + '</td>' +
               '<td class="font-mono nowrap">' + efNum(efPpnOf(r)) + '</td>' +
               '<td class="nowrap">' + window.esc(efTgl(r.tanggalEFaktur)) + '</td>' +
@@ -54,7 +55,7 @@
               (canEdit ? '<button type="button" class="btn-act btn-edit-ef" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
               (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-ef" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
               '</div></td></tr>';
-          }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada arsip E-Faktur.</td></tr>';
+          }).join('') || '<tr><td colspan="8" class="text-center text-muted p-6">Belum ada arsip E-Faktur.</td></tr>';
         }
 
         ctx.el.innerHTML =
@@ -88,7 +89,7 @@
           '    <button type="button" class="btn btn-sm btn-secondary ef-flt-btn" data-st="Draf">Draf</button>' +
           '  </div>' +
           '</div>' +
-          '<div class="table-wrap"><table class="table"><thead><tr><th>NOMOR FAKTUR</th><th>VENDOR / MITRA</th><th>NILAI KONTRAK (RP.)</th><th>PPN 12% (RP.)</th><th>TANGGAL FAKTUR</th><th>STATUS CORETAX</th><th>AKSI</th></tr></thead><tbody id="ef-tbody">' + renderRows(rows) + '</tbody></table></div>';
+          '<div class="table-wrap"><table class="table"><thead><tr><th>NOMOR FAKTUR</th><th>VENDOR / MITRA</th><th>PERIHAL</th><th>NILAI KONTRAK (RP.)</th><th>PPN 12% (RP.)</th><th>TANGGAL FAKTUR</th><th>STATUS CORETAX</th><th>AKSI</th></tr></thead><tbody id="ef-tbody">' + renderRows(rows) + '</tbody></table></div>';
 
         window._efRowsCache = rows;
         window._efRenderRows = renderRows;
@@ -101,7 +102,7 @@
             window.Q('getEFakturById', { id: b.dataset.id }).then(function (r) {
               window.bukaModalDetail('Detail E-Faktur', [
                 ['Nomor E-Faktur', r.nomorEFaktur], ['Vendor / Mitra', r.tujuanCustomer],
-                ['NPWP Lawan Transaksi', r.npwpLawanTransaksi || '-'],
+                ['NPWP Lawan Transaksi', r.npwpLawanTransaksi || '-'], ['Perihal', r.perihal || '-'],
                 ['Tanggal Faktur', r.tanggalEFaktur], ['Status Coretax', efStatusOf(r)],
                 ['DPP (Rp)', window.rupiah(r.dpp || 0)], ['DPP Lainnya (Rp)', window.rupiah(r.dppLainnya || 0)],
                 ['PPN 12% (Rp)', window.rupiah(efPpnOf(r))], ['Nilai Kontrak (Rp)', window.rupiah(r.nilaiFaktur)],
@@ -124,6 +125,7 @@
                 '    <div class="form-group"><label class="form-label">Vendor / Mitra</label><input id="ef-ed-cust" class="form-control" value="' + window.esc(r.tujuanCustomer) + '" required /></div>' +
                 '    <div class="form-group"><label class="form-label">NPWP Lawan Transaksi</label><input id="ef-ed-npwp" class="form-control font-mono" value="' + window.esc(r.npwpLawanTransaksi || '') + '" placeholder="00.000.000.0-000.000" /></div>' +
                 '  </div>' +
+                '  <div class="form-group"><label class="form-label">Perihal</label><input id="ef-ed-perihal" class="form-control" value="' + window.esc(r.perihal || '') + '" placeholder="Perihal / keterangan pekerjaan" /></div>' +
                 '  <div class="grid grid-2 gap-3">' +
                 '    <div class="form-group"><label class="form-label">Tanggal Faktur</label><input type="date" id="ef-ed-tgl" class="form-control" value="' + window.esc(r.tanggalEFaktur) + '" required /></div>' +
                 '    <div class="form-group"><label class="form-label">Nilai Kontrak (Rp)</label><input type="number" id="ef-ed-nilai" class="form-control" value="' + window.esc(r.nilaiFaktur) + '" /></div>' +
@@ -160,6 +162,7 @@
                       statusCoretax: document.getElementById('ef-ed-status').value,
                       tujuanCustomer: document.getElementById('ef-ed-cust').value.trim(),
                       npwpLawanTransaksi: document.getElementById('ef-ed-npwp').value.trim(),
+                      perihal: document.getElementById('ef-ed-perihal').value.trim(),
                       tanggalEFaktur: document.getElementById('ef-ed-tgl').value,
                       nilaiFaktur: Number(document.getElementById('ef-ed-nilai').value || 0),
                       dpp: Number(document.getElementById('ef-ed-dpp').value || 0),
@@ -197,6 +200,7 @@
           if (!q) return true;
           return String(r.nomorEFaktur || '').toLowerCase().indexOf(q) !== -1 ||
             String(r.tujuanCustomer || '').toLowerCase().indexOf(q) !== -1 ||
+            String(r.perihal || '').toLowerCase().indexOf(q) !== -1 ||
             st.toLowerCase().indexOf(q) !== -1;
         });
         var tb = document.getElementById('ef-tbody');
@@ -219,9 +223,9 @@
       var btnExp = document.getElementById('btn-ef-export');
       if (btnExp) btnExp.onclick = function () {
         var rows = window._efRowsCache || [];
-        var csv = ['Nomor Faktur,Vendor / Mitra,Nilai Kontrak,DPP,DPP Lainnya,PPN 12%,Tanggal Faktur,Status Coretax,Catatan'].concat(
+        var csv = ['Nomor Faktur,Vendor / Mitra,Perihal,Nilai Kontrak,DPP,DPP Lainnya,PPN 12%,Tanggal Faktur,Status Coretax,Catatan'].concat(
           rows.map(function (r) {
-            return [r.nomorEFaktur, r.tujuanCustomer, r.nilaiFaktur || 0, r.dpp || 0, r.dppLainnya || 0, efPpnOf(r), r.tanggalEFaktur, efStatusOf(r), r.catatan || '']
+            return [r.nomorEFaktur, r.tujuanCustomer, r.perihal || '', r.nilaiFaktur || 0, r.dpp || 0, r.dppLainnya || 0, efPpnOf(r), r.tanggalEFaktur, efStatusOf(r), r.catatan || '']
               .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(',');
           })
         ).join('\n');
@@ -247,6 +251,7 @@
         '      <div class="form-group"><label class="form-label">Vendor / Mitra / Customer</label><input id="ef-cust" class="form-control" required placeholder="Nama perusahaan / mitra" /></div>' +
         '      <div class="form-group"><label class="form-label">NPWP Lawan Transaksi</label><input id="ef-npwp" class="form-control font-mono" placeholder="00.000.000.0-000.000" /></div>' +
         '    </div>' +
+        '    <div class="form-group"><label class="form-label">Perihal</label><input id="ef-perihal" class="form-control" placeholder="Perihal / keterangan faktur atau pekerjaan" /></div>' +
         '    <div class="grid grid-3 gap-3">' +
         '      <div class="form-group"><label class="form-label">Tanggal Faktur</label><input type="date" id="ef-tgl" class="form-control" required value="' + new Date().toISOString().slice(0, 10) + '" /></div>' +
         '      <div class="form-group"><label class="form-label">Nilai Kontrak (Rp)</label><input type="number" id="ef-nilai" class="form-control" min="0" value="0" /></div>' +
@@ -286,6 +291,7 @@
           nomorEFaktur: document.getElementById('ef-nomor').value.trim(),
           tujuanCustomer: document.getElementById('ef-cust').value.trim(),
           npwpLawanTransaksi: document.getElementById('ef-npwp').value.trim(),
+          perihal: document.getElementById('ef-perihal').value.trim(),
           tanggalEFaktur: document.getElementById('ef-tgl').value,
           nilaiFaktur: Number(document.getElementById('ef-nilai').value || 0),
           statusCoretax: document.getElementById('ef-status').value,
