@@ -120,11 +120,22 @@
         }).join('') || '<tr><td colspan="5" class="c">' + escH(r.perihal || 'Pengiriman material sesuai surat jalan') + '</td></tr>';
 
         var hormatNama = det.penandatangan || '';
+        var pejByName = (pejabatList || []).filter(function (p) { return p.namaPejabat === hormatNama; })[0] || {};
+        var hormatJab = det.penandatanganJabatan || pejByName.jabatan || (hormatNama ? pej.jabatan : '') || '';
+        var logoHtml = per.logoUrl ? '<img src="' + escH(per.logoUrl) + '" class="kop-logo" alt="Logo" />' : '';
+        var penerimaHtml = det.penerimaNama ? '<b><u>' + escH(det.penerimaNama) + '</u></b>' : '____________________';
+        var mengetahuiHtml = det.mengetahuiNama
+          ? '<b><u>' + escH(det.mengetahuiNama) + '</u></b>' + (det.mengetahuiJabatan ? '<br><span>' + escH(det.mengetahuiJabatan) + '</span>' : '')
+          : '____________________';
+        var hormatHtml = hormatNama
+          ? '<b><u>' + escH(hormatNama) + '</u></b>' + (hormatJab ? '<br><span>' + escH(hormatJab) + '</span>' : '')
+          : '____________________';
+
         return '<div class="sj-page' + (idx < items.length - 1 ? ' page-break' : '') + '">' +
-          '<div class="kop"><div><h1>' + escH(namaPer) + '</h1>' +
+          '<div class="kop"><div class="kop-left">' + logoHtml + '<div><h1>' + escH(namaPer) + '</h1>' +
           (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') +
           (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') +
-          '</div>' + (qrHtml ? '<div class="qr">' + qrHtml + '<div class="qrc">' + escH(r.verificationCode) + '</div></div>' : '') +
+          '</div></div>' + (qrHtml ? '<div class="qr">' + qrHtml + '<div class="qrc">' + escH(r.verificationCode) + '</div></div>' : '') +
           '</div>' +
           '<div class="judul"><h2>SURAT JALAN</h2><div class="nosj">Nomor: <b>' + escH(r.nomorSurat || '(DRAF)') + '</b></div></div>' +
           '<table class="info"><tr>' +
@@ -142,9 +153,9 @@
           '<th style="width:6%">No</th><th style="width:44%">Nama Material / Barang</th><th style="width:12%">Qty</th><th style="width:14%">Satuan</th><th style="width:24%">Keterangan</th>' +
           '</tr></thead><tbody>' + matRows + '</tbody></table>' +
           '<table class="ttd"><tr>' +
-          '<td>Penerima<br><br><br><br><br>____________________</td>' +
-          '<td>Mengetahui<br><br><br><br><br>____________________</td>' +
-          '<td>Hormat kami<br><b>' + escH(namaPer) + '</b><br><br><br><br>' + (hormatNama ? '<b><u>' + escH(hormatNama) + '</u></b>' : '____________________') + '</td>' +
+          '<td>Penerima<br><br><br><br><br>' + penerimaHtml + '</td>' +
+          '<td>Mengetahui<br><br><br><br><br>' + mengetahuiHtml + '</td>' +
+          '<td>Hormat kami<br><b>' + escH(namaPer) + '</b><br><br><br><br>' + hormatHtml + '</td>' +
           '</tr></table>' +
           '</div>';
       }).join('');
@@ -156,6 +167,8 @@
         'body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#000;background:#fff;margin:0;padding:0;}' +
         '.page-break{page-break-after:always;}' +
         '.kop{display:flex;justify-content:space-between;align-items:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:10px;}' +
+        '.kop-left{display:flex;align-items:center;gap:12px;}' +
+        '.kop-logo{max-height:58px;max-width:70px;object-fit:contain;}' +
         '.kop h1{margin:0 0 2px 0;font-size:16px;text-transform:uppercase;}' +
         '.kop p{margin:1px 0;font-size:10px;}' +
         '.qr{text-align:center;}.qrc{font-family:"Courier New",monospace;font-size:8px;margin-top:2px;}' +
@@ -164,8 +177,10 @@
         '.nosj{font-size:11px;margin-top:3px;font-family:"Courier New",monospace;}' +
         'table.info{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:10.5px;}' +
         'table.info td{vertical-align:top;padding:3px 4px;}' +
-        'table.mat{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:18px;}' +
+        'table.mat{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:18px;border:1.5px solid #000;}' +
         'table.mat th,table.mat td{border:1px solid #000;padding:5px 6px;word-wrap:break-word;}' +
+        'table.mat th:first-child,table.mat td:first-child{border-left:1.5px solid #000;}' +
+        'table.mat th:last-child,table.mat td:last-child{border-right:1.5px solid #000;}' +
         'table.mat th{text-align:center;font-size:10px;text-transform:uppercase;}' +
         '.c{text-align:center;}' +
         'table.ttd{width:100%;border-collapse:collapse;margin-top:24px;text-align:center;font-size:10.5px;}' +
@@ -495,7 +510,7 @@
         var jOpts = jenis.map(function (j) { return '<option value="' + window.esc(j.kodeJenis) + '">' + window.esc(j.kodeJenis) + ' — ' + window.esc(j.namaJenis) + '</option>'; }).join('');
         var pOpts = pejabat.map(function (p) { return '<option value="' + window.esc(p.id) + '">' + window.esc(p.namaPejabat) + ' (' + window.esc(p.jabatan) + ')</option>'; }).join('');
         var sjTtdOpts = '<option value="">-- Kosongkan (Garis Tanda Tangan) --</option>' + pejabat.map(function (p) {
-          return '<option value="' + window.esc(p.namaPejabat) + '">' + window.esc(p.namaPejabat) + ' — ' + window.esc(p.jabatan) + '</option>';
+          return '<option value="' + window.esc(p.namaPejabat) + '" data-jabatan="' + window.esc(p.jabatan || '') + '">' + window.esc(p.namaPejabat) + ' — ' + window.esc(p.jabatan) + '</option>';
         }).join('');
 
         ctx.el.innerHTML =
@@ -518,6 +533,11 @@
           '      <div class="grid grid-2 gap-3 mb-3">' +
           '        <div class="form-group"><label class="form-label">No. Kendaraan</label><input id="sj-kendaraan" class="form-control font-mono" placeholder="DA 1234 XX" /></div>' +
           '        <div class="form-group"><label class="form-label">Driver / Ekspedisi</label><input id="sj-driver" class="form-control" placeholder="Nama driver" /></div>' +
+          '      </div>' +
+          '      <div class="grid grid-3 gap-3 mb-3">' +
+          '        <div class="form-group"><label class="form-label">Nama Penerima (Opsional)</label><input id="sj-penerima" class="form-control" placeholder="Nama penerima" /></div>' +
+          '        <div class="form-group"><label class="form-label">Nama Mengetahui (Opsional)</label><input id="sj-mengetahui-nama" class="form-control" placeholder="Nama mengetahui" /></div>' +
+          '        <div class="form-group"><label class="form-label">Jabatan Mengetahui (Opsional)</label><input id="sj-mengetahui-jab" class="form-control" placeholder="Jabatan mengetahui" /></div>' +
           '      </div>' +
           '      <div class="mb-2 flex items-center justify-between">' +
           '        <label class="form-label" style="margin:0">Daftar Material / Barang</label>' +
@@ -596,6 +616,13 @@
         var perihal = document.getElementById('sk-perihal').value.trim();
         var mats = kode === 'SJ' ? collectMats() : [];
 
+        var ttdSel = document.getElementById('sj-ttd');
+        var ttdNama = ttdSel ? ttdSel.value : '';
+        var ttdJab = (ttdSel && ttdSel.options[ttdSel.selectedIndex]) ? (ttdSel.options[ttdSel.selectedIndex].dataset.jabatan || '') : '';
+        var penNama = document.getElementById('sj-penerima') ? document.getElementById('sj-penerima').value.trim() : '';
+        var mengNama = document.getElementById('sj-mengetahui-nama') ? document.getElementById('sj-mengetahui-nama').value.trim() : '';
+        var mengJab = document.getElementById('sj-mengetahui-jab') ? document.getElementById('sj-mengetahui-jab').value.trim() : '';
+
         if (kode === 'SJ' && bulkChk && bulkChk.checked) {
           var rawLines = (document.getElementById('sj-bulk-lines').value || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
           if (!rawLines.length) { window.Toast.show('Isi minimal 1 baris tujuan pada Mode Mail Merge.', 'error'); return; }
@@ -609,7 +636,11 @@
               alamat: (cols[1] || document.getElementById('sj-alamat').value || '').trim(),
               kendaraan: (cols[2] || document.getElementById('sj-kendaraan').value || '').trim(),
               driver: (cols[3] || document.getElementById('sj-driver').value || '').trim(),
-              penandatangan: document.getElementById('sj-ttd') ? document.getElementById('sj-ttd').value : '',
+              penandatangan: ttdNama,
+              penandatanganJabatan: ttdJab,
+              penerimaNama: penNama,
+              mengetahuiNama: mengNama,
+              mengetahuiJabatan: mengJab,
               items: mats
             });
             chain = chain.then(function () {
@@ -633,7 +664,11 @@
           alamat: document.getElementById('sj-alamat').value.trim(),
           kendaraan: document.getElementById('sj-kendaraan').value.trim(),
           driver: document.getElementById('sj-driver').value.trim(),
-          penandatangan: document.getElementById('sj-ttd') ? document.getElementById('sj-ttd').value : '',
+          penandatangan: ttdNama,
+          penandatanganJabatan: ttdJab,
+          penerimaNama: penNama,
+          mengetahuiNama: mengNama,
+          mengetahuiJabatan: mengJab,
           items: mats
         }) : '';
 
