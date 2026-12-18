@@ -134,9 +134,11 @@
                 '    <div class="form-group"><label class="form-label">PPN 12% (Rp)</label><input type="number" id="ef-ed-ppn" class="form-control" value="' + window.esc(efPpnOf(r)) + '" /></div>' +
                 '  </div>' +
                 '  <div class="form-group"><label class="form-label">Catatan</label><input id="ef-ed-cat" class="form-control" value="' + window.esc(r.catatan || '') + '" /></div>' +
+                '  <div class="form-group"><label class="form-label">Upload Berkas E-Faktur (PDF/JPG/PNG, Maks. 10MB)</label>' + window.renderDropzoneHtml('efed', 10, r.scanUrl) + '<input type="hidden" id="ef-ed-scan" value="' + window.esc(r.scanUrl || '') + '" /></div>' +
                 '  <button type="submit" class="btn btn-primary">Simpan Perubahan</button>' +
                 '</form>',
                 function () {
+                  window.bindDropzone('efed', 10, function (url) { document.getElementById('ef-ed-scan').value = url; });
                   document.getElementById('ef-edit-form').onsubmit = function (e) {
                     e.preventDefault();
                     window.T('updateEFaktur', {
@@ -150,7 +152,8 @@
                       dpp: Number(document.getElementById('ef-ed-dpp').value || 0),
                       dppLainnya: Number(document.getElementById('ef-ed-dpplain').value || 0),
                       ppn: Number(document.getElementById('ef-ed-ppn').value || 0),
-                      catatan: document.getElementById('ef-ed-cat').value.trim()
+                      catatan: document.getElementById('ef-ed-cat').value.trim(),
+                      scanUrl: document.getElementById('ef-ed-scan').value
                     }, { sesudah: [['getEFakturList', {}]] }).then(function () {
                       window.Modal.close();
                       window.Toast.show('E-Faktur berhasil diperbarui.', 'success');

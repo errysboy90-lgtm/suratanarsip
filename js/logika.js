@@ -787,7 +787,7 @@ var CC = {
         if (dup) throw err('DUPLICATE_EFAKTUR', 'Nomor E-Faktur "' + norm + '" sudah digunakan oleh faktur lain.');
         patch.nomorEFaktur = norm;
       }
-      ['tujuanCustomer', 'npwpLawanTransaksi', 'tanggalEFaktur', 'nilaiFaktur', 'dpp', 'dppLainnya', 'ppn', 'statusCoretax', 'catatan'].forEach(function (k) {
+      ['tujuanCustomer', 'npwpLawanTransaksi', 'tanggalEFaktur', 'nilaiFaktur', 'dpp', 'dppLainnya', 'ppn', 'statusCoretax', 'catatan', 'scanUrl'].forEach(function (k) {
         if (p[k] !== undefined) patch[k] = p[k];
       });
       CC.env.db.update('EFaktur', p.id, patch);
