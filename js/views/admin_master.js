@@ -18,26 +18,28 @@
 
   // 1. LAPORAN & EKSPOR (Stitch UI: 8 Kategori Tabs + Filter + Auto-Sum + Ekspor Excel/PDF)
   var LAPORAN_KATEGORI = [
-    { id: 'getSuratMasukList', nama: 'Surat Masuk', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'], map: function (r) { return { no: r.nomorAgenda, tgl: r.tanggalTerima, perihal: r.perihal, pihak: r.asalSurat, status: r.status, nilai: 0 }; } },
-    { id: 'getSuratKeluarList', nama: 'Surat Keluar', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'], map: function (r) { return { no: r.nomorSurat || '(Draf)', tgl: r.tanggalSurat, perihal: r.perihal, pihak: r.kepada, status: r.status, nilai: 0 }; } },
-    { id: 'getKontrakKeluarList', nama: 'Kontrak Keluar', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorKontrak, tgl: r.tanggalMulai, perihal: r.kodeJenis + ' — ' + r.mitra, pihak: r.mitra, status: r.status, nilai: Number(r.nilaiKontrak || 0) }; } },
-    { id: 'getKontrakMasukList', nama: 'Kontrak Masuk', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.idInternal + ' / ' + r.nomorKontrak, tgl: r.tanggalMulai, perihal: r.perihal || '-', pihak: r.pihakPemberiKerja, status: r.status, nilai: Number(r.nilaiKontrak || 0) }; } },
-    { id: 'getEFakturList', nama: 'E-Faktur', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorEFaktur, tgl: r.tanggalEFaktur, perihal: r.catatan || 'Faktur Pajak DJP', pihak: r.tujuanCustomer, status: 'TERSIMPAN', nilai: Number(r.nilaiFaktur || 0) }; } },
-    { id: 'getBeritaAcaraList', nama: 'Berita Acara', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorBA, tgl: r.tanggalKegiatan, perihal: r.perihal, pihak: r.mitra, status: r.kodeJenis, nilai: 0 }; } },
-    { id: 'getArsipPentingList', nama: 'Arsip Penting', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorDokumen, tgl: r.tanggalTerbit, perihal: r.judulDokumen, pihak: r.jenisDokumen, status: r.klasifikasi, nilai: 0 }; } }
+    { key: 'surat-masuk', id: 'getSuratMasukList', nama: 'Surat Masuk', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'], map: function (r) { return { no: r.nomorAgenda, tgl: r.tanggalTerima, perihal: r.perihal, pihak: r.asalSurat, status: r.status, nilai: 0 }; } },
+    { key: 'surat-keluar', id: 'getSuratKeluarList', nama: 'Surat Keluar', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'], map: function (r) { return { no: r.nomorSurat || '(Draf)', tgl: r.tanggalSurat, perihal: r.perihal, pihak: r.kepada, status: r.status, nilai: 0 }; } },
+    { key: 'surat-jalan', id: 'getSuratKeluarList', nama: 'Surat Jalan', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'], filter: function (r) { return r.kodeJenis === 'SJ'; }, map: function (r) { var det = {}; try { det = JSON.parse(r.detailSj || '{}') || {}; } catch (e) {} var mats = (det.items || []).map(function (m) { return m.nama + ' (' + m.qty + ' ' + m.satuan + ')'; }).join(', '); return { no: r.nomorSurat || '(Draf)', tgl: r.tanggalSurat, perihal: r.perihal + (mats ? ' — Material: ' + mats : ''), pihak: r.kepada, status: r.status, nilai: 0 }; } },
+    { key: 'kontrak-keluar', id: 'getKontrakKeluarList', nama: 'Kontrak Keluar', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorKontrak, tgl: r.tanggalMulai, perihal: r.kodeJenis + ' — ' + r.mitra, pihak: r.mitra, status: r.status, nilai: Number(r.nilaiKontrak || 0) }; } },
+    { key: 'kontrak-masuk', id: 'getKontrakMasukList', nama: 'Kontrak Masuk', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.idInternal + ' / ' + r.nomorKontrak, tgl: r.tanggalMulai, perihal: r.perihal || '-', pihak: r.pihakPemberiKerja, status: r.status, nilai: Number(r.nilaiKontrak || 0) }; } },
+    { key: 'efaktur', id: 'getEFakturList', nama: 'E-Faktur', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorEFaktur, tgl: r.tanggalEFaktur, perihal: r.perihal || r.catatan || 'Faktur Pajak DJP', pihak: r.tujuanCustomer, status: r.statusCoretax || 'TERSIMPAN', nilai: Number(r.nilaiFaktur || 0) }; } },
+    { key: 'berita-acara', id: 'getBeritaAcaraList', nama: 'Berita Acara', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorBA, tgl: r.tanggalKegiatan, perihal: r.perihal, pihak: r.mitra, status: r.kodeJenis, nilai: 0 }; } },
+    { key: 'arsip-penting', id: 'getArsipPentingList', nama: 'Arsip Penting', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorDokumen, tgl: r.tanggalTerbit, perihal: r.judulDokumen, pihak: r.jenisDokumen, status: r.klasifikasi, nilai: 0 }; } }
   ];
 
   window.Router.daftar('laporan', {
     render: function (ctx) {
       var role = (window.Sesi.me && window.Sesi.me.role) || 'STAFF';
       var list = LAPORAN_KATEGORI.filter(function (j) { return j.roles.indexOf(role) !== -1; });
-      var activeId = window.HST.lapKat || list[0].id;
-      var activeSpec = list.filter(function (x) { return x.id === activeId; })[0] || list[0];
-      window.HST.lapKat = activeSpec.id;
+      var activeId = window.HST.lapKat || list[0].key;
+      var activeSpec = list.filter(function (x) { return x.key === activeId; })[0] || list[0];
+      window.HST.lapKat = activeSpec.key;
 
       return window.Q(activeSpec.id, {}).then(function (rawRows) {
         if (ctx.basi()) return;
-        var mapped = (rawRows || []).map(activeSpec.map);
+        var baseRows = activeSpec.filter ? (rawRows || []).filter(activeSpec.filter) : (rawRows || []);
+        var mapped = baseRows.map(activeSpec.map);
         var from = window.HST.lapFrom || '';
         var to = window.HST.lapTo || '';
         var stFilter = window.HST.lapStatus || 'Semua';
@@ -54,8 +56,8 @@
 
         var totalNilai = filtered.reduce(function (s, r) { return s + (Number(r.nilai) || 0); }, 0);
         var tabsHtml = list.map(function (j) {
-          var isAct = j.id === activeSpec.id;
-          return '<button type="button" class="chip-filter lap-tab' + (isAct ? ' active' : '') + '" data-id="' + j.id + '">' + window.esc(j.nama) + '</button>';
+          var isAct = j.key === activeSpec.key;
+          return '<button type="button" class="chip-filter lap-tab' + (isAct ? ' active' : '') + '" data-id="' + j.key + '">' + window.esc(j.nama) + '</button>';
         }).join('');
 
         var statuses = ['Semua'];
@@ -142,46 +144,65 @@
       if (btnPdf) btnPdf.onclick = function () {
         var rows = window.HST._lapFiltered || [];
         var title = window.HST._lapTitle || 'Laporan';
+        var escH = window.esc;
         var per = (window.Sesi.boot && window.Sesi.boot.perusahaan) || {};
         var namaPer = per.namaPerusahaan || 'PERUSAHAAN';
         var alamatPer = per.alamat || '';
         var kontakPer = [per.telepon ? 'Telp: ' + per.telepon : '', per.email ? 'Email: ' + per.email : ''].filter(Boolean).join(' | ');
-        var logoHtml = per.logoUrl ? '<img src="' + escH(per.logoUrl) + '" style="max-height:52px;max-width:66px;object-fit:contain;margin-right:10px" alt="Logo" />' : '';
-        var from = window.HST.lapFrom || '-';
-        var to = window.HST.lapTo || '-';
+        var logoHtml = per.logoUrl ? '<img src="' + escH(per.logoUrl) + '" style="max-height:54px;max-width:68px;object-fit:contain" alt="Logo" />' : '';
+        var fmtTgl = function (s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (m[3] + '-' + m[2] + '-' + m[1]) : (s || '-'); };
+        var from = window.HST.lapFrom ? fmtTgl(window.HST.lapFrom) : 'Semua';
+        var to = window.HST.lapTo ? fmtTgl(window.HST.lapTo) : 'Semua';
         var stF = window.HST.lapStatus || 'Semua';
         var totalNilai = rows.reduce(function (s, r) { return s + (Number(r.nilai) || 0); }, 0);
-        var escH = window.esc;
+        var hasNilai = rows.some(function (r) { return Number(r.nilai || 0) > 0; });
+        var colSpanEmpty = hasNilai ? 7 : 6;
+
         var tbodyHtml = rows.map(function (r, idx) {
           return '<tr>' +
             '<td class="c">' + (idx + 1) + '</td>' +
             '<td class="mono">' + escH(r.no || '-') + '</td>' +
-            '<td class="c nowrap">' + escH(r.tgl || '-') + '</td>' +
+            '<td class="c nowrap">' + escH(fmtTgl(r.tgl)) + '</td>' +
             '<td>' + escH(r.perihal || '-') + '</td>' +
             '<td>' + escH(r.pihak || '-') + '</td>' +
             '<td class="c">' + escH(r.status || '-') + '</td>' +
-            '<td class="r mono">' + (r.nilai ? escH(window.rupiah(r.nilai)) : '-') + '</td>' +
+            (hasNilai ? '<td class="r mono">' + (r.nilai ? escH(window.rupiah(r.nilai)) : '-') + '</td>' : '') +
             '</tr>';
-        }).join('') || '<tr><td colspan="7" class="c">Tidak ada data sesuai filter.</td></tr>';
+        }).join('') || '<tr><td colspan="' + colSpanEmpty + '" class="c">Tidak ada data sesuai filter.</td></tr>';
 
-        var html = '<!doctype html><html><head><meta charset="utf-8"><title>Laporan ' + escH(title) + '</title>' +
+        var tfootHtml = hasNilai
+          ? '<tfoot><tr><td colspan="6" class="r">Total Nilai Transaksi</td><td class="r mono">' + escH(window.rupiah(totalNilai)) + '</td></tr></tfoot>'
+          : '';
+
+        var html = '<!doctype html><html><head><meta charset="utf-8"><title>Pratinjau Laporan ' + escH(title) + '</title>' +
           '<style>' +
           '@page{size:A4 portrait;margin:12mm 12mm 14mm 12mm;}' +
           '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
-          'body{font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#000;background:#fff;margin:0;padding:0;}' +
-          '.kop{text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:12px;}' +
+          'body{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;color:#000;background:#e5e7eb;margin:0;padding:0;}' +
+          '.toolbar{position:sticky;top:0;z-index:10;background:#111827;color:#fff;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,0.25);}' +
+          '.toolbar .ttl{font-size:13px;font-weight:bold;}' +
+          '.toolbar .btns{display:flex;gap:8px;}' +
+          '.tbtn{border:none;border-radius:6px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;}' +
+          '.tbtn-pri{background:#06b6d4;color:#042f2e;}.tbtn-sec{background:#374151;color:#fff;}' +
+          '.sheet{width:210mm;min-height:297mm;margin:16px auto;padding:14mm;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,0.2);}' +
+          '.kop{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:12px;text-align:center;}' +
           '.kop h1{margin:0 0 3px 0;font-size:15px;letter-spacing:.5px;text-transform:uppercase;color:#000;}' +
           '.kop p{margin:1px 0;font-size:9.5px;color:#000;}' +
-          '.judul{text-align:center;margin:10px 0 10px 0;}' +
-          '.judul h2{margin:0;font-size:12.5px;text-transform:uppercase;text-decoration:underline;color:#000;}' +
-          '.meta{font-size:9px;margin-top:4px;color:#000;}' +
-          'table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:6px;}' +
-          'th,td{border:1px solid #000;padding:4px 5px;vertical-align:top;word-wrap:break-word;overflow-wrap:break-word;color:#000;background:#fff;}' +
-          'th{font-weight:bold;text-align:center;font-size:9px;text-transform:uppercase;}' +
-          '.c{text-align:center;}.r{text-align:right;}.nowrap{white-space:nowrap;}.mono{font-family:"Courier New",monospace;font-size:9px;}' +
+          '.judul{text-align:center;margin:10px 0 12px 0;}' +
+          '.judul h2{margin:0;font-size:13px;text-transform:uppercase;text-decoration:underline;color:#000;}' +
+          '.meta{font-size:9.5px;margin-top:4px;color:#000;}' +
+          'table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:6px;border:1.5px solid #000;}' +
+          'th,td{border:1px solid #000;padding:5px 6px;vertical-align:top;word-wrap:break-word;overflow-wrap:break-word;color:#000;background:#fff;}' +
+          'th{font-weight:bold;text-align:center;font-size:9.5px;text-transform:uppercase;}' +
+          '.c{text-align:center;}.r{text-align:right;}.nowrap{white-space:nowrap;}.mono{font-family:"Courier New",monospace;font-size:9.5px;}' +
           'tfoot td{font-weight:bold;}' +
+          '.sign{margin-top:18px;text-align:right;font-size:9.5px;}' +
+          '@media print{body{background:#fff;}.toolbar{display:none!important;}.sheet{width:auto;min-height:auto;margin:0;padding:0;box-shadow:none;}}' +
           '</style></head><body>' +
-          '<div class="kop" style="display:flex;align-items:center;justify-content:center;gap:12px">' + logoHtml + '<div><h1>' + escH(namaPer) + '</h1>' +
+          '<div class="toolbar"><div class="ttl">Pratinjau Cetak Kertas A4 — Laporan ' + escH(title) + '</div>' +
+          '<div class="btns"><button class="tbtn tbtn-pri" onclick="window.print()">Cetak / Simpan PDF</button><button class="tbtn tbtn-sec" onclick="window.close()">Tutup</button></div></div>' +
+          '<div class="sheet">' +
+          '<div class="kop">' + logoHtml + '<div><h1>' + escH(namaPer) + '</h1>' +
           (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') +
           (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') +
           '</div></div>' +
@@ -190,23 +211,23 @@
           '</div>' +
           '<table><thead><tr>' +
           '<th style="width:5%">No</th>' +
-          '<th style="width:17%">No. Dokumen</th>' +
+          '<th style="width:' + (hasNilai ? '17%' : '19%') + '">No. Dokumen</th>' +
           '<th style="width:11%">Tanggal</th>' +
-          '<th style="width:27%">Perihal / Deskripsi</th>' +
-          '<th style="width:17%">Pihak Terkait</th>' +
-          '<th style="width:10%">Status</th>' +
-          '<th style="width:13%">Nilai (Rp)</th>' +
-          '</tr></thead><tbody>' + tbodyHtml + '</tbody>' +
-          '<tfoot><tr><td colspan="6" class="r">Total Nilai Transaksi</td><td class="r mono">' + escH(window.rupiah(totalNilai)) + '</td></tr></tfoot>' +
-          '</table></body></html>';
+          '<th style="width:' + (hasNilai ? '27%' : '33%') + '">Perihal / Deskripsi</th>' +
+          '<th style="width:' + (hasNilai ? '17%' : '20%') + '">Pihak Terkait</th>' +
+          '<th style="width:' + (hasNilai ? '10%' : '12%') + '">Status</th>' +
+          (hasNilai ? '<th style="width:13%">Nilai (Rp)</th>' : '') +
+          '</tr></thead><tbody>' + tbodyHtml + '</tbody>' + tfootHtml +
+          '</table>' +
+          '<div class="sign">Dicetak pada: ' + escH(window.formatWib ? window.formatWib(new Date().toISOString()) : new Date().toLocaleString('id-ID')) + '</div>' +
+          '</div></body></html>';
 
-        var w = window.open('', '_blank', 'width=900,height=700');
-        if (!w) { window.Toast.show('Popup diblokir browser. Izinkan popup untuk mencetak PDF Kop.', 'error'); return; }
+        var w = window.open('', '_blank', 'width=980,height=760');
+        if (!w) { window.Toast.show('Popup diblokir browser. Izinkan popup untuk melihat pratinjau PDF Kop.', 'error'); return; }
         w.document.open();
         w.document.write(html);
         w.document.close();
         w.focus();
-        setTimeout(function () { w.print(); }, 250);
       };
     }
   });
