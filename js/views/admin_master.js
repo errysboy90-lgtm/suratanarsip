@@ -36,23 +36,39 @@
       var activeSpec = list.filter(function (x) { return x.key === activeId; })[0] || list[0];
       window.HST.lapKat = activeSpec.key;
 
-      return window.Q(activeSpec.id, {}).then(function (rawRows) {
+      return Promise.all([
+        window.Q(activeSpec.id, {}),
+        window.Q('getMasterPejabat', {}).catch(function () { return []; })
+      ]).then(function (resAll) {
         if (ctx.basi()) return;
+        var rawRows = resAll[0], pejabatList = resAll[1] || [];
         var baseRows = activeSpec.filter ? (rawRows || []).filter(activeSpec.filter) : (rawRows || []);
         var mapped = baseRows.map(activeSpec.map);
         var from = window.HST.lapFrom || '';
         var to = window.HST.lapTo || '';
+        var bln = window.HST.lapBulan || '';
+        var thn = window.HST.lapTahun || '';
         var stFilter = window.HST.lapStatus || 'Semua';
 
+        var yearsSet = {};
+        var curYear = String(new Date().getFullYear());
+        yearsSet[curYear] = 1;
+        mapped.forEach(function (r) { var y = String(r.tgl || '').slice(0, 4); if (/^\d{4}$/.test(y)) yearsSet[y] = 1; });
+        var years = Object.keys(yearsSet).sort().reverse();
+
         var filtered = mapped.filter(function (r) {
-          if (from && String(r.tgl) < from) return false;
-          if (to && String(r.tgl) > to) return false;
+          var tglStr = String(r.tgl || '');
+          if (thn && tglStr.slice(0, 4) !== thn) return false;
+          if (bln && tglStr.slice(5, 7) !== bln) return false;
+          if (from && tglStr < from) return false;
+          if (to && tglStr > to) return false;
           if (stFilter !== 'Semua' && String(r.status) !== stFilter) return false;
           return true;
         });
 
         window.HST._lapFiltered = filtered;
         window.HST._lapTitle = activeSpec.nama;
+        window.HST._lapPejabat = pejabatList;
 
         var totalNilai = filtered.reduce(function (s, r) { return s + (Number(r.nilai) || 0); }, 0);
         var tabsHtml = list.map(function (j) {
@@ -65,6 +81,18 @@
         var stOpts = statuses.map(function (s) {
           return '<option value="' + window.esc(s) + '"' + (stFilter === s ? ' selected' : '') + '>' + (s === 'Semua' ? 'Semua Status' : window.esc(s)) + '</option>';
         }).join('');
+        var namaBulan = [['01', 'Januari'], ['02', 'Februari'], ['03', 'Maret'], ['04', 'April'], ['05', 'Mei'], ['06', 'Juni'], ['07', 'Juli'], ['08', 'Agustus'], ['09', 'September'], ['10', 'Oktober'], ['11', 'November'], ['12', 'Desember']];
+        var blnOpts = '<option value="">Semua Bulan</option>' + namaBulan.map(function (b) {
+          return '<option value="' + b[0] + '"' + (bln === b[0] ? ' selected' : '') + '>' + b[1] + '</option>';
+        }).join('');
+        var thnOpts = '<option value="">Semua Tahun</option>' + years.map(function (y) {
+          return '<option value="' + y + '"' + (thn === y ? ' selected' : '') + '>' + y + '</option>';
+        }).join('');
+        function makePejOpts(selId) {
+          return '<option value="">-- Kosongkan (Garis Tanda Tangan) --</option>' + pejabatList.map(function (p) {
+            return '<option value="' + window.esc(p.id) + '"' + (selId === p.id ? ' selected' : '') + '>' + window.esc(p.namaPejabat) + ' (' + window.esc(p.jabatan) + ')</option>';
+          }).join('');
+        }
 
         var trs = filtered.map(function (r) {
           var sCls = /TERBIT|SELESAI|AKTIF|TERSIMPAN|PUBLIK/i.test(r.status) ? 'badge-emerald' : /DRAF|AKAN|DIDISPOSISI|INTERNAL/i.test(r.status) ? 'badge-amber' : 'badge-cyan';
@@ -98,14 +126,23 @@
           '    <label class="form-label">Jenis Laporan (' + list.length + ' Kategori)</label>' +
           '    <div class="flex flex-wrap gap-2">' + tabsHtml + '</div>' +
           '  </div>' +
-          '  <div class="grid grid-4 gap-3 items-end">' +
+          '  <div class="grid grid-3 gap-3 items-end mb-3">' +
+          '    <div class="form-group" style="margin:0"><label class="form-label">Periode Bulan</label><select id="lap-bulan" class="form-control">' + blnOpts + '</select></div>' +
+          '    <div class="form-group" style="margin:0"><label class="form-label">Periode Tahun</label><select id="lap-tahun" class="form-control">' + thnOpts + '</select></div>' +
+          '    <div class="form-group" style="margin:0"><label class="form-label">Filter Status</label><select id="lap-status" class="form-control">' + stOpts + '</select></div>' +
+          '  </div>' +
+          '  <div class="grid grid-3 gap-3 items-end mb-3">' +
           '    <div class="form-group" style="margin:0"><label class="form-label">Rentang Tanggal (Dari)</label><input type="date" id="lap-from" class="form-control" value="' + window.esc(from) + '" /></div>' +
           '    <div class="form-group" style="margin:0"><label class="form-label">Rentang Tanggal (Sampai)</label><input type="date" id="lap-to" class="form-control" value="' + window.esc(to) + '" /></div>' +
-          '    <div class="form-group" style="margin:0"><label class="form-label">Filter Status</label><select id="lap-status" class="form-control">' + stOpts + '</select></div>' +
           '    <div class="flex gap-2">' +
           '      <button type="button" class="btn btn-primary btn-sm" style="flex:1;background:linear-gradient(90deg,var(--tertiary-container),var(--primary-container));color:#001f27" id="btn-lap-excel">' + window.ikon('download', 15) + ' Excel</button>' +
           '      <button type="button" class="btn btn-secondary btn-sm" style="flex:1;border-color:var(--primary-container);color:var(--primary)" id="btn-lap-pdf">PDF Kop</button>' +
           '    </div>' +
+          '  </div>' +
+          '  <div class="grid grid-3 gap-3 items-end">' +
+          '    <div class="form-group" style="margin:0"><label class="form-label">Penanda Tangan: Disetujui</label><select id="lap-ttd-setuju" class="form-control">' + makePejOpts(window.HST.lapTtdSetuju) + '</select></div>' +
+          '    <div class="form-group" style="margin:0"><label class="form-label">Penanda Tangan: Diketahui</label><select id="lap-ttd-tahu" class="form-control">' + makePejOpts(window.HST.lapTtdTahu) + '</select></div>' +
+          '    <div class="form-group" style="margin:0"><label class="form-label">Penanda Tangan: Dibuat</label><select id="lap-ttd-buat" class="form-control">' + makePejOpts(window.HST.lapTtdBuat) + '</select></div>' +
           '  </div>' +
           '</div>' +
 
@@ -129,9 +166,16 @@
         b.onclick = function () { window.HST.lapKat = b.dataset.id; window.HST.lapStatus = 'Semua'; window.Router.muatUlang(); };
       });
       var fEl = document.getElementById('lap-from'), tEl = document.getElementById('lap-to'), sEl = document.getElementById('lap-status');
+      var bEl = document.getElementById('lap-bulan'), yEl = document.getElementById('lap-tahun');
+      var tsEl = document.getElementById('lap-ttd-setuju'), ttEl = document.getElementById('lap-ttd-tahu'), tbEl = document.getElementById('lap-ttd-buat');
       if (fEl) fEl.onchange = function () { window.HST.lapFrom = fEl.value; window.Router.muatUlang(); };
       if (tEl) tEl.onchange = function () { window.HST.lapTo = tEl.value; window.Router.muatUlang(); };
       if (sEl) sEl.onchange = function () { window.HST.lapStatus = sEl.value; window.Router.muatUlang(); };
+      if (bEl) bEl.onchange = function () { window.HST.lapBulan = bEl.value; window.Router.muatUlang(); };
+      if (yEl) yEl.onchange = function () { window.HST.lapTahun = yEl.value; window.Router.muatUlang(); };
+      if (tsEl) tsEl.onchange = function () { window.HST.lapTtdSetuju = tsEl.value; };
+      if (ttEl) ttEl.onchange = function () { window.HST.lapTtdTahu = ttEl.value; };
+      if (tbEl) tbEl.onchange = function () { window.HST.lapTtdBuat = tbEl.value; };
 
       var btnEx = document.getElementById('btn-lap-excel');
       if (btnEx) btnEx.onclick = function () {
@@ -151,12 +195,32 @@
         var kontakPer = [per.telepon ? 'Telp: ' + per.telepon : '', per.email ? 'Email: ' + per.email : ''].filter(Boolean).join(' | ');
         var logoHtml = per.logoUrl ? '<img src="' + escH(per.logoUrl) + '" style="max-height:54px;max-width:68px;object-fit:contain" alt="Logo" />' : '';
         var fmtTgl = function (s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (m[3] + '-' + m[2] + '-' + m[1]) : (s || '-'); };
-        var from = window.HST.lapFrom ? fmtTgl(window.HST.lapFrom) : 'Semua';
-        var to = window.HST.lapTo ? fmtTgl(window.HST.lapTo) : 'Semua';
-        var stF = window.HST.lapStatus || 'Semua';
+        var blnMap = { '01': 'Januari', '02': 'Februari', '03': 'Maret', '04': 'April', '05': 'Mei', '06': 'Juni', '07': 'Juli', '08': 'Agustus', '09': 'September', '10': 'Oktober', '11': 'November', '12': 'Desember' };
+        var periodeParts = [];
+        if (window.HST.lapBulan || window.HST.lapTahun) {
+          periodeParts.push([blnMap[window.HST.lapBulan] || '', window.HST.lapTahun || ''].filter(Boolean).join(' '));
+        }
+        if (window.HST.lapFrom && window.HST.lapTo) {
+          periodeParts.push(fmtTgl(window.HST.lapFrom) + ' s/d ' + fmtTgl(window.HST.lapTo));
+        } else if (window.HST.lapFrom) {
+          periodeParts.push('Mulai ' + fmtTgl(window.HST.lapFrom));
+        } else if (window.HST.lapTo) {
+          periodeParts.push('s/d ' + fmtTgl(window.HST.lapTo));
+        }
+        var metaParts = [];
+        if (periodeParts.length) metaParts.push('Periode: ' + periodeParts.join(' | '));
+        if (window.HST.lapStatus && window.HST.lapStatus !== 'Semua') metaParts.push('Status: ' + window.HST.lapStatus);
+        metaParts.push('Jumlah Data: ' + rows.length);
+
         var totalNilai = rows.reduce(function (s, r) { return s + (Number(r.nilai) || 0); }, 0);
         var hasNilai = rows.some(function (r) { return Number(r.nilai || 0) > 0; });
         var colSpanEmpty = hasNilai ? 7 : 6;
+        var pejList = window.HST._lapPejabat || [];
+        function renderTtdCell(pid) {
+          var p = pejList.filter(function (x) { return x.id === pid; })[0];
+          if (!p) return '____________________';
+          return '<b><u>' + escH(p.namaPejabat) + '</u></b>' + (p.jabatan ? '<br><span>' + escH(p.jabatan) + '</span>' : '');
+        }
 
         var tbodyHtml = rows.map(function (r, idx) {
           return '<tr>' +
@@ -166,12 +230,12 @@
             '<td>' + escH(r.perihal || '-') + '</td>' +
             '<td>' + escH(r.pihak || '-') + '</td>' +
             '<td class="c">' + escH(r.status || '-') + '</td>' +
-            (hasNilai ? '<td class="r mono">' + (r.nilai ? escH(window.rupiah(r.nilai)) : '-') + '</td>' : '') +
+            (hasNilai ? '<td class="r mono nowrap">' + (r.nilai ? escH(window.rupiah(r.nilai)) : '-') + '</td>' : '') +
             '</tr>';
         }).join('') || '<tr><td colspan="' + colSpanEmpty + '" class="c">Tidak ada data sesuai filter.</td></tr>';
 
         var tfootHtml = hasNilai
-          ? '<tfoot><tr><td colspan="6" class="r">Total Nilai Transaksi</td><td class="r mono">' + escH(window.rupiah(totalNilai)) + '</td></tr></tfoot>'
+          ? '<tfoot><tr><td colspan="6" class="r">Total Nilai Transaksi</td><td class="r mono nowrap">' + escH(window.rupiah(totalNilai)) + '</td></tr></tfoot>'
           : '';
 
         var html = '<!doctype html><html><head><meta charset="utf-8"><title>Pratinjau Laporan ' + escH(title) + '</title>' +
@@ -196,7 +260,9 @@
           'th{font-weight:bold;text-align:center;font-size:9.5px;text-transform:uppercase;}' +
           '.c{text-align:center;}.r{text-align:right;}.nowrap{white-space:nowrap;}.mono{font-family:"Courier New",monospace;font-size:9.5px;}' +
           'tfoot td{font-weight:bold;}' +
-          '.sign{margin-top:18px;text-align:right;font-size:9.5px;}' +
+          '.sign{margin-top:14px;text-align:right;font-size:9.5px;}' +
+          'table.ttd-lap{width:100%;border-collapse:collapse;border:none;margin-top:24px;text-align:center;font-size:10.5px;}' +
+          'table.ttd-lap td{width:33.33%;border:none;padding:4px;vertical-align:top;background:transparent;}' +
           '@media print{body{background:#fff;}.toolbar{display:none!important;}.sheet{width:auto;min-height:auto;margin:0;padding:0;box-shadow:none;}}' +
           '</style></head><body>' +
           '<div class="toolbar"><div class="ttl">Pratinjau Cetak Kertas A4 — Laporan ' + escH(title) + '</div>' +
@@ -207,19 +273,24 @@
           (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') +
           '</div></div>' +
           '<div class="judul"><h2>LAPORAN ' + escH(title) + '</h2>' +
-          '<div class="meta">Periode: ' + escH(from) + ' s/d ' + escH(to) + ' &bull; Status: ' + escH(stF) + ' &bull; Jumlah Data: ' + rows.length + '</div>' +
+          '<div class="meta">' + escH(metaParts.join(' • ')) + '</div>' +
           '</div>' +
           '<table><thead><tr>' +
           '<th style="width:5%">No</th>' +
-          '<th style="width:' + (hasNilai ? '17%' : '19%') + '">No. Dokumen</th>' +
+          '<th style="width:' + (hasNilai ? '16%' : '19%') + '">No. Dokumen</th>' +
           '<th style="width:11%">Tanggal</th>' +
-          '<th style="width:' + (hasNilai ? '27%' : '33%') + '">Perihal / Deskripsi</th>' +
-          '<th style="width:' + (hasNilai ? '17%' : '20%') + '">Pihak Terkait</th>' +
+          '<th style="width:' + (hasNilai ? '24%' : '33%') + '">Perihal / Deskripsi</th>' +
+          '<th style="width:' + (hasNilai ? '16%' : '20%') + '">Pihak Terkait</th>' +
           '<th style="width:' + (hasNilai ? '10%' : '12%') + '">Status</th>' +
-          (hasNilai ? '<th style="width:13%">Nilai (Rp)</th>' : '') +
+          (hasNilai ? '<th style="width:18%">Nilai (Rp)</th>' : '') +
           '</tr></thead><tbody>' + tbodyHtml + '</tbody>' + tfootHtml +
           '</table>' +
           '<div class="sign">Dicetak pada: ' + escH(window.formatWib ? window.formatWib(new Date().toISOString()) : new Date().toLocaleString('id-ID')) + '</div>' +
+          '<table class="ttd-lap"><tr>' +
+          '<td>Disetujui<br><br><br><br><br>' + renderTtdCell(window.HST.lapTtdSetuju) + '</td>' +
+          '<td>Diketahui<br><br><br><br><br>' + renderTtdCell(window.HST.lapTtdTahu) + '</td>' +
+          '<td>Dibuat<br><br><br><br><br>' + renderTtdCell(window.HST.lapTtdBuat) + '</td>' +
+          '</tr></table>' +
           '</div></body></html>';
 
         var w = window.open('', '_blank', 'width=980,height=760');
