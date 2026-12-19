@@ -9,13 +9,21 @@
     return h;
   };
 
+  var BY_ID_INDUK = {
+    getSuratMasukById: 'getSuratMasukList',
+    getSuratKeluarById: 'getSuratKeluarList',
+    getKontrakKeluarById: 'getKontrakKeluarList',
+    getKontrakMasukById: 'getKontrakMasukList',
+    getEFakturById: 'getEFakturList'
+  };
+
   window.Data = {
     c: {},
     inflight: {},
     epoch: 0,
     dipakai: {},
     antre: null,
-    SEGAR: 30000,
+    SEGAR: 90000,
 
     kunci: function (a, p) { return a + '|' + JSON.stringify(p || {}); },
 
@@ -27,6 +35,14 @@
       if (e && !o.paksa && !e.tulis) {
         if (e.basi || Date.now() - e.t > segar) this._jaringan(a, p, k, true);
         return Promise.resolve(e.d);
+      }
+      var listAct = BY_ID_INDUK[a];
+      if (listAct && p && p.id && !o.paksa) {
+        var le = this.c[this.kunci(listAct, {})];
+        if (le && !le.tulis && Array.isArray(le.d)) {
+          var found = le.d.filter(function (x) { return x && x.id === p.id; })[0];
+          if (found) return Promise.resolve(found);
+        }
       }
       return this._jaringan(a, p, k, false);
     },
@@ -140,7 +156,7 @@
           .forEach(function (k) { o[k] = window.Data.c[k]; });
         sessionStorage.setItem('swr_' + uid, JSON.stringify(o));
       } catch (e) { }
-    }, 1200),
+    }, 400),
 
     pulihkanSesi: function () {
       try {

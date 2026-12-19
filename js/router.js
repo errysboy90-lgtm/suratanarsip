@@ -415,7 +415,29 @@
     }
   };
 
-  // Prefetch berdasarkan niat (mouseover/touchstart/focusin) per Turbo2 §4.4
+  // Prefetch peran saat idle + prefetch niat (mouseover/touchstart/focusin) per Turbo2 §4.4
+  var _prefetchedRoleFor = '';
+  function jalankanPrefetchPeran() {
+    if (!window.Sesi.token || !window.Sesi.me || !window.Data) return;
+    var uid = window.Sesi.uid || 'anon';
+    if (_prefetchedRoleFor === uid) return;
+    _prefetchedRoleFor = uid;
+    var daftar = [
+      ['getSuratMasukList', {}],
+      ['getSuratKeluarList', {}],
+      ['getKontrakKeluarList', {}],
+      ['getKontrakMasukList', {}],
+      ['getEFakturList', {}],
+      ['getBeritaAcaraList', {}],
+      ['getMasterPejabat', {}],
+      ['getJenisSuratList', {}]
+    ];
+    if (window.Sesi.me.role !== 'STAFF') daftar.push(['getArsipPentingList', {}]);
+    window.Data.prefetch(daftar, false);
+  }
+  if (window.addEventListener) window.addEventListener('hashchange', jalankanPrefetchPeran);
+  setTimeout(jalankanPrefetchPeran, 700);
+
   var niatTerakhir = {};
   ['mouseover', 'touchstart', 'focusin'].forEach(function (ev) {
     document.addEventListener(ev, function (e) {
