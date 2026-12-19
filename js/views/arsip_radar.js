@@ -19,7 +19,7 @@
           var titleStyle = isExpired ? 'color:#ff8a80' : '';
           return '<div class="glass-card p-4 flex items-center justify-between gap-3" style="' + cardStyle + '">' +
             '<div><div class="flex items-center gap-2 mb-1"><span class="badge ' + cls + '">' + badgeLabel + '</span><span class="text-xs text-muted">' + window.esc(r.sumber.replace('_', ' ')) + '</span></div>' +
-            '<div class="h3" style="' + titleStyle + '">' + window.esc(r.judul) + '</div><div class="text-xs font-mono" style="color:' + (isExpired ? 'var(--error)' : 'var(--text-muted)') + '">' + window.esc(r.nomor) + ' &bull; Berakhir: ' + window.esc(r.tanggalBerakhir) + '</div></div>' +
+            '<div class="h3" style="' + titleStyle + '">' + window.esc(r.judul) + '</div><div class="text-xs font-mono" style="color:' + (isExpired ? 'var(--error)' : 'var(--text-muted)') + '">' + window.esc(r.nomor) + ' &bull; Berakhir: ' + window.esc(window.fmtTgl(r.tanggalBerakhir)) + '</div></div>' +
             '<div class="text-xs text-muted">Notif: <b>' + window.esc(r.lastNotifiedStage || 'Belum') + '</b></div>' +
             '</div>';
         }).join('') || '<div class="glass-card p-5 text-sm text-muted">Semua kontrak dan arsip aman (tidak ada tenggat <= 90 hari).</div>';
@@ -30,7 +30,7 @@
             '<td><b>' + window.esc(a.judulDokumen) + '</b></td>' +
             '<td>' + window.esc(a.jenisDokumen) + '</td>' +
             '<td class="font-mono">' + window.esc(a.nomorDokumen) + '</td>' +
-            '<td>' + window.esc(a.tanggalBerakhir) + '</td>' +
+            '<td>' + window.esc(window.fmtTgl(a.tanggalBerakhir)) + '</td>' +
             '<td><span class="badge ' + kCls + '">' + window.esc(a.klasifikasi) + '</span></td>' +
             '<td><div class="flex gap-2">' +
             '<button type="button" class="btn btn-secondary btn-sm btn-view-arsip" title="Lihat Detail" data-id="' + window.esc(a.id) + '">' + window.ikon('eye', 14) + '</button>' +
@@ -61,7 +61,7 @@
             if (!r) return;
             window.bukaModalDetail('Detail Arsip Penting', [
               ['Judul Dokumen', r.judulDokumen], ['Jenis', r.jenisDokumen], ['Nomor', r.nomorDokumen],
-              ['Tanggal Terbit', r.tanggalTerbit], ['Tanggal Berakhir', r.tanggalBerakhir], ['Klasifikasi', r.klasifikasi]
+              ['Tanggal Terbit', window.fmtTgl(r.tanggalTerbit)], ['Tanggal Berakhir', window.fmtTgl(r.tanggalBerakhir)], ['Klasifikasi', r.klasifikasi]
             ], r.scanUrl);
           });
         };

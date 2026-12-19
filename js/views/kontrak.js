@@ -21,7 +21,7 @@
             '<td class="nowrap"><span class="badge badge-purple">' + window.esc(r.kodeJenis) + '</span></td>' +
             '<td><b>' + window.esc(r.mitra) + '</b></td>' +
             '<td class="font-mono nowrap">' + window.rupiah(r.nilaiKontrak) + '</td>' +
-            '<td class="nowrap">' + window.esc(r.tanggalMulai) + ' s/d ' + window.esc(r.tanggalBerakhir) + '</td>' +
+            '<td class="nowrap">' + window.esc(window.fmtTgl(r.tanggalMulai)) + ' s/d ' + window.esc(window.fmtTgl(r.tanggalBerakhir)) + '</td>' +
             '<td class="nowrap">' + badgeStatus(r.status) + '</td>' +
             '<td class="nowrap"><div class="flex items-center gap-1">' +
             '<button type="button" class="btn-act btn-act-view btn-view-kk" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
@@ -44,8 +44,8 @@
           window.Q('getKontrakKeluarById', { id: b.dataset.id }).then(function (r) {
             window.bukaModalDetail('Detail Kontrak Keluar', [
               ['Nomor Kontrak', r.nomorKontrak], ['Jenis', r.kodeJenis], ['Mitra / Vendor', r.mitra],
-              ['Nilai Kontrak', window.rupiah(r.nilaiKontrak)], ['Tanggal Mulai', r.tanggalMulai],
-              ['Tanggal Berakhir', r.tanggalBerakhir], ['Status', r.status]
+              ['Nilai Kontrak', window.rupiah(r.nilaiKontrak)], ['Tanggal Mulai', window.fmtTgl(r.tanggalMulai)],
+              ['Tanggal Berakhir', window.fmtTgl(r.tanggalBerakhir)], ['Status', r.status]
             ], r.scanUrl);
           });
         };
@@ -168,7 +168,7 @@
             '<td><b>' + window.esc(r.pihakPemberiKerja) + '</b></td>' +
             '<td style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + window.esc(r.perihal || '') + '">' + window.esc(r.perihal || '-') + '</td>' +
             '<td class="font-mono nowrap">' + window.rupiah(r.nilaiKontrak) + '</td>' +
-            '<td class="nowrap">' + window.esc(r.tanggalMulai) + ' s/d ' + window.esc(r.tanggalBerakhir) + '</td>' +
+            '<td class="nowrap">' + window.esc(window.fmtTgl(r.tanggalMulai)) + ' s/d ' + window.esc(window.fmtTgl(r.tanggalBerakhir)) + '</td>' +
             '<td class="nowrap">' + badgeStatus(r.status) + '</td>' +
             '<td class="nowrap"><div class="flex items-center gap-1">' +
             '<button type="button" class="btn-act btn-act-view btn-view-km" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
@@ -192,7 +192,7 @@
             window.bukaModalDetail('Detail Kontrak Masuk', [
               ['ID Internal', r.idInternal], ['Nomor Eksternal', r.nomorKontrak],
               ['Pemberi Kerja', r.pihakPemberiKerja], ['Perihal', r.perihal], ['Nilai Kontrak', window.rupiah(r.nilaiKontrak)],
-              ['Tanggal Mulai', r.tanggalMulai], ['Tanggal Berakhir', r.tanggalBerakhir], ['Status', r.status]
+              ['Tanggal Mulai', window.fmtTgl(r.tanggalMulai)], ['Tanggal Berakhir', window.fmtTgl(r.tanggalBerakhir)], ['Status', r.status]
             ], r.scanUrl);
           });
         };

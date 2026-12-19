@@ -14,11 +14,7 @@
   }
   function efNum(n) { return Number(n || 0).toLocaleString('id-ID'); }
   function efTgl(s) {
-    if (!s) return '-';
-    var p = String(s).slice(0, 10).split('-');
-    if (p.length !== 3) return s;
-    var bln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    return Number(p[2]) + ' ' + (bln[Number(p[1]) - 1] || p[1]) + ' ' + p[0];
+    return window.fmtTgl ? window.fmtTgl(s) : (s || '-');
   }
   function efBadge(st) {
     if (st === 'Pengganti') return '<span class="badge badge-amber">Pengganti</span>';
@@ -103,7 +99,7 @@
               window.bukaModalDetail('Detail E-Faktur', [
                 ['Nomor E-Faktur', r.nomorEFaktur], ['Vendor / Mitra', r.tujuanCustomer],
                 ['NPWP Lawan Transaksi', r.npwpLawanTransaksi || '-'], ['Perihal', r.perihal || '-'],
-                ['Tanggal Faktur', r.tanggalEFaktur], ['Status Coretax', efStatusOf(r)],
+                ['Tanggal Faktur', window.fmtTgl(r.tanggalEFaktur)], ['Status Coretax', efStatusOf(r)],
                 ['DPP (Rp)', window.rupiah(r.dpp || 0)], ['DPP Lainnya (Rp)', window.rupiah(r.dppLainnya || 0)],
                 ['PPN 12% (Rp)', window.rupiah(efPpnOf(r))], ['Nilai Kontrak (Rp)', window.rupiah(r.nilaiFaktur)],
                 ['Catatan', r.catatan]
@@ -319,7 +315,7 @@
           return '<tr>' +
             '<td class="font-mono table-code">' + window.esc(r.nomorBA) + '</td>' +
             '<td class="nowrap"><span class="badge badge-cyan">' + window.esc(r.kodeJenis) + '</span></td>' +
-            '<td class="nowrap">' + window.esc(r.tanggalKegiatan) + '</td>' +
+            '<td class="nowrap">' + window.esc(window.fmtTgl(r.tanggalKegiatan)) + '</td>' +
             '<td><b>' + window.esc(r.mitra) + '</b></td>' +
             '<td style="max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + window.esc(r.perihal) + '</td>' +
             '<td class="nowrap"><div class="flex items-center gap-1">' +
@@ -344,7 +340,7 @@
             var r = list.filter(function (x) { return x.id === b.dataset.id; })[0];
             if (!r) return;
             window.bukaModalDetail('Detail Berita Acara', [
-              ['Nomor BA', r.nomorBA], ['Jenis', r.kodeJenis], ['Tanggal Kegiatan', r.tanggalKegiatan],
+              ['Nomor BA', r.nomorBA], ['Jenis', r.kodeJenis], ['Tanggal Kegiatan', window.fmtTgl(r.tanggalKegiatan)],
               ['Mitra', r.mitra], ['Perihal', r.perihal]
             ], r.scanUrl);
           });

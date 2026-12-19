@@ -97,7 +97,7 @@
           var sCls = /TERBIT|SELESAI|AKTIF|TERSIMPAN|PUBLIK/i.test(r.status) ? 'badge-emerald' : /DRAF|AKAN|DIDISPOSISI|INTERNAL/i.test(r.status) ? 'badge-amber' : 'badge-cyan';
           return '<tr>' +
             '<td class="font-mono table-code">' + window.esc(r.no) + '</td>' +
-            '<td class="nowrap">' + window.esc(r.tgl) + '</td>' +
+            '<td class="nowrap">' + window.esc(window.fmtTgl(r.tgl)) + '</td>' +
             '<td style="max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + window.esc(r.perihal) + '">' + window.esc(r.perihal) + '</td>' +
             '<td><b>' + window.esc(r.pihak || '-') + '</b></td>' +
             '<td class="nowrap"><span class="badge ' + sCls + '">' + window.esc(r.status) + '</span></td>' +
@@ -237,6 +237,11 @@
           ? '<tfoot><tr><td colspan="6" class="r">Total Nilai Transaksi</td><td class="r mono nowrap">' + escH(window.rupiah(totalNilai)) + '</td></tr></tfoot>'
           : '';
 
+        var nowWib = new Date(Date.now() + 7 * 3600000);
+        var jamWib = nowWib.toISOString().slice(11, 16) + ' WIB';
+        var tglIndo = Number(nowWib.toISOString().slice(8, 10)) + ' ' + (blnMap[nowWib.toISOString().slice(5, 7)] || '') + ' ' + nowWib.toISOString().slice(0, 4);
+        var dicetakOleh = (window.Sesi.me && (window.Sesi.me.nama || window.Sesi.me.username)) || 'User';
+
         var html = '<!doctype html><html><head><meta charset="utf-8"><title>Pratinjau Laporan ' + escH(title) + '</title>' +
           '<style>' +
           '@page{size:A4 portrait;margin:12mm 12mm 14mm 12mm;}' +
@@ -259,8 +264,8 @@
           'th{font-weight:bold;text-align:center;font-size:9.5px;text-transform:uppercase;}' +
           '.c{text-align:center;}.r{text-align:right;}.nowrap{white-space:nowrap;}.mono{font-family:"Courier New",monospace;font-size:9.5px;}' +
           'tfoot td{font-weight:bold;}' +
-          '.sign{margin-top:14px;text-align:right;font-size:9.5px;}' +
-          'table.ttd-lap{width:100%;border-collapse:collapse;border:none;margin-top:24px;text-align:center;font-size:10.5px;}' +
+          '.sign{margin-top:28px;text-align:right;font-size:10px;}' +
+          'table.ttd-lap{width:100%;border-collapse:collapse;border:none;margin-top:28px;text-align:center;font-size:10.5px;}' +
           'table.ttd-lap td{width:33.33%;border:none;padding:4px;vertical-align:top;background:transparent;}' +
           '@media print{body{background:#fff;}.toolbar{display:none!important;}.sheet{width:auto;min-height:auto;margin:0;padding:0;box-shadow:none;}}' +
           '</style></head><body>' +
@@ -284,12 +289,12 @@
           (hasNilai ? '<th style="width:18%">Nilai (Rp)</th>' : '') +
           '</tr></thead><tbody>' + tbodyHtml + '</tbody>' + tfootHtml +
           '</table>' +
-          '<div class="sign">Dicetak pada: ' + escH(window.formatWib ? window.formatWib(new Date().toISOString()) : new Date().toLocaleString('id-ID')) + '</div>' +
           '<table class="ttd-lap"><tr>' +
           '<td>Disetujui<br><br><br><br><br>' + renderTtdCell(window.HST.lapTtdSetuju) + '</td>' +
           '<td>Diketahui<br><br><br><br><br>' + renderTtdCell(window.HST.lapTtdTahu) + '</td>' +
           '<td>Dibuat<br><br><br><br><br>' + renderTtdCell(window.HST.lapTtdBuat) + '</td>' +
           '</tr></table>' +
+          '<div class="sign">Dicetak Oleh: ' + escH(dicetakOleh) + ' ' + escH(jamWib) + ' ' + escH(tglIndo) + '</div>' +
           '</div></body></html>';
 
         var w = window.open('', '_blank', 'width=980,height=760');
