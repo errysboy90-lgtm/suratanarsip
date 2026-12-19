@@ -252,7 +252,7 @@
           '.toolbar .btns{display:flex;gap:8px;}' +
           '.tbtn{border:none;border-radius:6px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;}' +
           '.tbtn-pri{background:#06b6d4;color:#042f2e;}.tbtn-sec{background:#374151;color:#fff;}' +
-          '.sheet{width:210mm;min-height:297mm;margin:16px auto;padding:14mm;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,0.2);}' +
+          '.sheet{position:relative;width:210mm;min-height:297mm;margin:16px auto;padding:14mm 14mm 22mm 14mm;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,0.2);}' +
           '.kop{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:12px;text-align:center;}' +
           '.kop h1{margin:0 0 3px 0;font-size:15px;letter-spacing:.5px;text-transform:uppercase;color:#000;}' +
           '.kop p{margin:1px 0;font-size:9.5px;color:#000;}' +
@@ -264,10 +264,10 @@
           'th{font-weight:bold;text-align:center;font-size:9.5px;text-transform:uppercase;}' +
           '.c{text-align:center;}.r{text-align:right;}.nowrap{white-space:nowrap;}.mono{font-family:"Courier New",monospace;font-size:9.5px;}' +
           'tfoot td{font-weight:bold;}' +
-          '.sign{margin-top:28px;text-align:right;font-size:10px;}' +
+          '.sign{position:absolute;bottom:10mm;left:14mm;text-align:left;font-size:9.5px;}' +
           'table.ttd-lap{width:100%;border-collapse:collapse;border:none;margin-top:28px;text-align:center;font-size:10.5px;}' +
           'table.ttd-lap td{width:33.33%;border:none;padding:4px;vertical-align:top;background:transparent;}' +
-          '@media print{body{background:#fff;}.toolbar{display:none!important;}.sheet{width:auto;min-height:auto;margin:0;padding:0;box-shadow:none;}}' +
+          '@media print{body{background:#fff;}.toolbar{display:none!important;}.sheet{width:auto;min-height:auto;margin:0;padding:0 0 14mm 0;box-shadow:none;}.sign{position:fixed;bottom:0;left:0;font-size:9px;}}' +
           '</style></head><body>' +
           '<div class="toolbar"><div class="ttl">Pratinjau Cetak Kertas A4 — Laporan ' + escH(title) + '</div>' +
           '<div class="btns"><button class="tbtn tbtn-pri" onclick="window.print()">Cetak / Simpan PDF</button><button class="tbtn tbtn-sec" onclick="window.close()">Tutup</button></div></div>' +
