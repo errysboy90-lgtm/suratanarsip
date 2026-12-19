@@ -400,19 +400,25 @@ textarea.form-control { min-height: 96px; resize: vertical; }
 .grid-3 { grid-template-columns: 1fr; }
 .grid-4 { grid-template-columns: 1fr; }
 .grid-5 { grid-template-columns: 1fr; }
+.grid-6 { grid-template-columns: 1fr; }
 .grid-12 { grid-template-columns: 1fr; }
 @media (min-width: 640px) {
   .grid-2 { grid-template-columns: repeat(2, 1fr); }
   .grid-4 { grid-template-columns: repeat(2, 1fr); }
   .grid-5 { grid-template-columns: repeat(2, 1fr); }
+  .grid-6 { grid-template-columns: repeat(2, 1fr); }
 }
 @media (min-width: 1024px) {
   .grid-3 { grid-template-columns: repeat(3, 1fr); }
   .grid-4 { grid-template-columns: repeat(4, 1fr); }
   .grid-5 { grid-template-columns: repeat(5, 1fr); }
+  .grid-6 { grid-template-columns: repeat(3, 1fr); }
   .grid-12 { grid-template-columns: repeat(12, 1fr); }
   .col-span-7 { grid-column: span 7; }
   .col-span-5 { grid-column: span 5; }
+}
+@media (min-width: 1280px) {
+  .grid-6 { grid-template-columns: repeat(6, 1fr); }
 }
 
 .btn-gradient {
