@@ -51,10 +51,9 @@
         var stFilter = window.HST.lapStatus || 'Semua';
 
         var yearsSet = {};
-        var curYear = String(new Date().getFullYear());
-        yearsSet[curYear] = 1;
+        for (var yLoop = 2026; yLoop <= 2030; yLoop++) yearsSet[String(yLoop)] = 1;
         mapped.forEach(function (r) { var y = String(r.tgl || '').slice(0, 4); if (/^\d{4}$/.test(y)) yearsSet[y] = 1; });
-        var years = Object.keys(yearsSet).sort().reverse();
+        var years = Object.keys(yearsSet).sort();
 
         var filtered = mapped.filter(function (r) {
           var tglStr = String(r.tgl || '');
