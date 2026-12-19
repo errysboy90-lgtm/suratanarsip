@@ -1,6 +1,6 @@
 // Service Worker — e-SURAT UMKM v3.2.1
 // Aturan Turbo2: Cache aset statis saja; API GAS (/exec) tidak pernah di-cache SW.
-var CACHE_NAME = 'esurat-umkm-v3.7.0';
+var CACHE_NAME = 'esurat-umkm-v3.7.1';
 var ASSETS = [
   './',
   './index.html',

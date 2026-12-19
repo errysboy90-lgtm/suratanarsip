@@ -101,7 +101,7 @@
             '<td style="max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + window.esc(r.perihal) + '">' + window.esc(r.perihal) + '</td>' +
             '<td><b>' + window.esc(r.pihak || '-') + '</b></td>' +
             '<td class="nowrap"><span class="badge ' + sCls + '">' + window.esc(r.status) + '</span></td>' +
-            '<td class="font-mono nowrap" style="text-align:right">' + (r.nilai ? window.rupiah(r.nilai) : '-') + '</td>' +
+            '<td class="font-mono nowrap" style="text-align:right">' + (r.nilai ? Number(r.nilai).toLocaleString('id-ID') : '-') + '</td>' +
             '</tr>';
         }).join('') || '<tr><td colspan="6" class="text-center text-muted p-6">Tidak ada data sesuai filter.</td></tr>';
 
@@ -154,7 +154,7 @@
           '    <table class="table">' +
           '      <thead><tr><th>No. Dokumen</th><th>Tanggal</th><th>Perihal / Deskripsi</th><th>Pihak Terkait</th><th>Status</th><th style="text-align:right">Nilai Transaksi (Rp)</th></tr></thead>' +
           '      <tbody>' + trs + '</tbody>' +
-          '      <tfoot><tr style="background:rgba(0,212,255,0.08);border-top:2px solid rgba(0,212,255,0.35)"><td colspan="5" style="text-align:right;font-weight:700">Auto-Sum Total Nilai</td><td class="font-mono" style="text-align:right;font-weight:700;color:var(--primary)">' + window.rupiah(totalNilai) + '</td></tr></tfoot>' +
+          '      <tfoot><tr style="background:rgba(0,212,255,0.08);border-top:2px solid rgba(0,212,255,0.35)"><td colspan="5" style="text-align:right;font-weight:700">Auto-Sum Total Nilai</td><td class="font-mono" style="text-align:right;font-weight:700;color:var(--primary)">' + Number(totalNilai || 0).toLocaleString('id-ID') + '</td></tr></tfoot>' +
           '    </table>' +
           '  </div>' +
           '</div>';
@@ -229,12 +229,12 @@
             '<td>' + escH(r.perihal || '-') + '</td>' +
             '<td>' + escH(r.pihak || '-') + '</td>' +
             '<td class="c">' + escH(r.status || '-') + '</td>' +
-            (hasNilai ? '<td class="r mono nowrap">' + (r.nilai ? escH(window.rupiah(r.nilai)) : '-') + '</td>' : '') +
+            (hasNilai ? '<td class="r mono nowrap">' + (r.nilai ? escH(Number(r.nilai).toLocaleString('id-ID')) : '-') + '</td>' : '') +
             '</tr>';
         }).join('') || '<tr><td colspan="' + colSpanEmpty + '" class="c">Tidak ada data sesuai filter.</td></tr>';
 
         var tfootHtml = hasNilai
-          ? '<tfoot><tr><td colspan="6" class="r">Total Nilai Transaksi</td><td class="r mono nowrap">' + escH(window.rupiah(totalNilai)) + '</td></tr></tfoot>'
+          ? '<tfoot><tr><td colspan="6" class="r">Total Nilai Transaksi</td><td class="r mono nowrap">' + escH(Number(totalNilai || 0).toLocaleString('id-ID')) + '</td></tr></tfoot>'
           : '';
 
         var nowWib = new Date(Date.now() + 7 * 3600000);
