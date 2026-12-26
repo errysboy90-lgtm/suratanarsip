@@ -81,16 +81,23 @@
           '        <button type="button" class="btn btn-secondary" id="btn-hero-qr">' + window.ikon('search', 16) + ' Coba Verifikasi QR</button>' +
           '      </div>' +
           '    </div>' +
-          '    <div class="glass-card cyan-glow p-6">' +
-          '      <div class="text-xs text-muted mb-2">NOMOR SURAT TERAKHIR TERBIT (LIVE)</div>' +
-          '      <div class="h2 font-mono mb-2" style="color:var(--primary)">' + window.esc(latest ? latest.nomorSurat : 'Belum ada surat terbit') + '</div>' +
-          '      <div class="text-sm text-muted mb-4">' + (latest ? 'Jenis: ' + window.esc(latest.kodeJenis) + ' &bull; Terbit: ' + window.esc(latest.tanggalSurat) : 'Siap menerbitkan nomor global pertama') + '</div>' +
-          '      <div class="grid grid-2 gap-3">' +
-          '        <div class="glass-card p-3"><div class="text-xs text-muted">Surat Masuk</div><div class="h2">' + pub.stats.suratMasuk + '</div></div>' +
-          '        <div class="glass-card p-3"><div class="text-xs text-muted">Surat Keluar Terbit</div><div class="h2" style="color:var(--primary)">' + pub.stats.suratKeluar + '</div></div>' +
-          '        <div class="glass-card p-3"><div class="text-xs text-muted">Kontrak Aktif</div><div class="h2" style="color:var(--tertiary)">' + pub.stats.kontrakAktif + '</div></div>' +
-          '        <div class="glass-card p-3"><div class="text-xs text-muted">Radar Tenggat</div><div class="h2" style="color:var(--amber)">' + pub.stats.radarCount + '</div></div>' +
+          '    <div>' +
+          (window.Panggung3D ? window.Panggung3D.renderHTML(pub) : '') +
+          '    </div>' +
+          '  </section>' +
+          '  <section class="glass-card cyan-glow p-5 mb-6">' +
+          '    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
+          '      <div>' +
+          '        <div class="text-xs text-muted">NOMOR SURAT TERAKHIR TERBIT (LIVE)</div>' +
+          '        <div class="h2 font-mono" style="color:var(--primary)">' + window.esc(latest ? latest.nomorSurat : 'Belum ada surat terbit') + '</div>' +
           '      </div>' +
+          '      <div class="text-sm text-muted">' + (latest ? 'Jenis: ' + window.esc(latest.kodeJenis) + ' &bull; Terbit: ' + window.esc(latest.tanggalSurat) : 'Siap menerbitkan nomor global pertama') + '</div>' +
+          '    </div>' +
+          '    <div class="grid grid-4 gap-3">' +
+          '      <div class="glass-card p-3"><div class="text-xs text-muted">Surat Masuk</div><div class="h2">' + pub.stats.suratMasuk + '</div></div>' +
+          '      <div class="glass-card p-3"><div class="text-xs text-muted">Surat Keluar Terbit</div><div class="h2" style="color:var(--primary)">' + pub.stats.suratKeluar + '</div></div>' +
+          '      <div class="glass-card p-3"><div class="text-xs text-muted">Kontrak Aktif</div><div class="h2" style="color:var(--tertiary)">' + pub.stats.kontrakAktif + '</div></div>' +
+          '      <div class="glass-card p-3"><div class="text-xs text-muted">Radar Tenggat</div><div class="h2" style="color:var(--amber)">' + pub.stats.radarCount + '</div></div>' +
           '    </div>' +
           '  </section>' +
           '  <section class="grid grid-4 mb-6">' +
@@ -105,11 +112,12 @@
           '</main>';
       });
     },
-    afterRender: function () {
+    afterRender: function (ctx) {
       var b1 = document.getElementById('btn-land-qr');
       var b2 = document.getElementById('btn-hero-qr');
       if (b1) b1.onclick = function () { window.bukaModalVerifikasi(); };
       if (b2) b2.onclick = function () { window.bukaModalVerifikasi(); };
+      if (window.Panggung3D) window.Panggung3D.pasang(ctx && ctx.data);
     }
   });
 

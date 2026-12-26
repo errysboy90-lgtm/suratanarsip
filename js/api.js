@@ -16,7 +16,7 @@
     'getKontrakKeluarList getKontrakKeluarById getKontrakMasukList getKontrakMasukById ' +
     'getEFakturList getEFakturById getBeritaAcaraList getArsipPentingList getRadarTenggat ' +
     'getKontakList getKontakDetail getMasterPerusahaan getMasterPejabat getJenisSuratList ' +
-    'getPenggunaList getLogAktivitas de.templateList de.dokumenList'
+    'getPenggunaList getLogAktivitas de.templateList de.dokumenList akses.get tpl.list doc.data'
   );
 
   window.isAksiBaca = function (a) { return !!BACA[a]; };
@@ -88,6 +88,9 @@
           var er = res.error || {};
           if (er.code === 'AUTH_REQUIRED' && action !== 'login' && window.Sesi) {
             window.Sesi.berakhir(er.message);
+          }
+          if (er.reason === 'AKSES_DIVISI' && window.App && window.App.segarkanBoot) {
+            window.App.segarkanBoot();
           }
           throw new window.ApiError(er.code, er.message, er.fields);
         }

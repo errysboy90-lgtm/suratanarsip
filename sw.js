@@ -1,10 +1,11 @@
 // Service Worker — e-SURAT UMKM v3.2.1
 // Aturan Turbo2: Cache aset statis saja; API GAS (/exec) tidak pernah di-cache SW.
-var CACHE_NAME = 'esurat-umkm-v3.7.3';
+var CACHE_NAME = 'esurat-umkm-v3.7.4';
 var ASSETS = [
   './',
   './index.html',
   './css/style.css',
+  './css/panggung.css',
   './js/config.js',
   './js/ikon.js',
   './js/api.js',
@@ -20,7 +21,10 @@ var ASSETS = [
   './js/views/efaktur_ba.js',
   './js/views/arsip_radar.js',
   './js/views/crm.js',
-  './js/views/admin_master.js'
+  './js/views/admin_master.js',
+  './js/panggung3d.js',
+  './js/views/studio.js',
+  './js/views/akses.js'
 ];
 
 self.addEventListener('install', function (e) {

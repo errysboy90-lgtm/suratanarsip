@@ -24,7 +24,12 @@ var CC = {
         if (!user) {
           return { ok: false, error: { code: 'AUTH_REQUIRED', message: 'Sesi berakhir atau tidak valid. Silakan login kembali.' } };
         }
-        if (spec.roles && spec.roles.indexOf(user.role) === -1) {
+        if (this._siapkanUser) user = this._siapkanUser(user);
+        var gerbang = this._gerbangAkses ? this._gerbangAkses(action, user) : null;
+        if (gerbang === false) {
+          return { ok: false, error: { code: 'FORBIDDEN', reason: 'AKSES_DIVISI', message: 'Peran Anda tidak diberi akses untuk aksi ini.' } };
+        }
+        if (gerbang !== true && spec.roles && spec.roles.indexOf(user.role) === -1) {
           return { ok: false, error: { code: 'FORBIDDEN', message: 'Anda tidak memiliki hak akses untuk fitur ini.' } };
         }
       }
@@ -1344,6 +1349,271 @@ var CC = {
       }
       logAktivitas(ctx.user, 'RESET_ALL', 'SISTEM', 'ALL', 'Reset aplikasi (kecuali Pengaturan & Manajemen Pengguna)');
       return { success: true, clearedSheets: targets.length };
+    }
+  };
+
+  // ============================================================================
+  // P. HAK AKSES PER ROLE (/gas-hak-akses-role) & STUDIO DOKUMEN (/gas-studio-dokumen)
+  // ============================================================================
+  var PERAN_KEBAL = ['SUPER_ADMIN'];
+  var PERAN_ATUR = ['ADMIN', 'STAFF'];
+  var FITUR_KATALOG = [
+    { id: 'dashboard', label: 'Dashboard Ringkasan', icon: 'dashboard', menu: ['dashboard'], ubah: false, bawaan: { ADMIN: 'baca', STAFF: 'baca' }, baca: ['dash.data'], tulis: [] },
+    { id: 'surat-masuk', label: 'Surat Masuk', icon: 'inbox', menu: ['surat-masuk', 'surat-masuk-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'crud' }, baca: ['getSuratMasukList', 'getSuratMasukById'], tulis: ['addSuratMasuk', 'updateSuratMasuk', 'deleteSuratMasuk'] },
+    { id: 'surat-keluar', label: 'Surat Keluar & Surat Jalan', icon: 'send', menu: ['surat-keluar', 'surat-keluar-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'baca' }, baca: ['getSuratKeluarList', 'getSuratKeluarById', 'getJenisSuratList', 'getMasterPejabat'], tulis: ['addSuratKeluar', 'updateSuratKeluarDraf', 'deleteSuratKeluarDraf', 'terbitkanSuratKeluar', 'tarikSuratKeluar'] },
+    { id: 'kontrak-keluar', label: 'Kontrak Keluar', icon: 'contract', menu: ['kontrak-keluar', 'kontrak-keluar-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'baca' }, baca: ['getKontrakKeluarList', 'getKontrakKeluarById'], tulis: ['addKontrakKeluar', 'updateKontrakKeluar', 'deleteKontrakKeluar'] },
+    { id: 'kontrak-masuk', label: 'Kontrak Masuk', icon: 'contract', menu: ['kontrak-masuk', 'kontrak-masuk-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'baca' }, baca: ['getKontrakMasukList', 'getKontrakMasukById'], tulis: ['addKontrakMasuk', 'updateKontrakMasuk', 'deleteKontrakMasuk'] },
+    { id: 'efaktur', label: 'E-Faktur Coretax', icon: 'receipt', menu: ['efaktur', 'efaktur-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'baca' }, baca: ['getEFakturList', 'getEFakturById'], tulis: ['addEFaktur', 'updateEFaktur', 'deleteEFaktur'] },
+    { id: 'berita-acara', label: 'Berita Acara (BAP/BAST)', icon: 'gavel', menu: ['berita-acara', 'berita-acara-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'baca' }, baca: ['getBeritaAcaraList'], tulis: ['addBeritaAcara', 'updateBeritaAcara', 'deleteBeritaAcara'] },
+    { id: 'arsip-radar', label: 'Arsip & Radar Tenggat', icon: 'radar', menu: ['arsip-radar', 'arsip-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'tidak' }, baca: ['getArsipPentingList', 'getRadarTenggat'], tulis: ['addArsipPenting', 'updateArsipPenting', 'deleteArsipPenting'] },
+    { id: 'crm-kontak', label: 'CRM Kontak', icon: 'contacts', menu: ['crm-kontak', 'crm-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'tidak' }, baca: ['getKontakList', 'getKontakDetail'], tulis: ['addKontak', 'updateKontak', 'deleteKontak'] },
+    { id: 'studio-dokumen', label: 'Studio Dokumen (Cetak Massal)', icon: 'file', menu: ['studio-dokumen'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'tidak' }, baca: ['tpl.list', 'doc.data'], tulis: ['tpl.save', 'tpl.setAktif', 'tpl.delete'] },
+    { id: 'laporan', label: 'Laporan & Ekspor', icon: 'chart', menu: ['laporan'], ubah: false, bawaan: { ADMIN: 'baca', STAFF: 'baca' }, baca: [], tulis: [] }
+  ];
+  var FITUR_AKSI = {};
+  FITUR_KATALOG.forEach(function (f) {
+    f.baca.forEach(function (a) { FITUR_AKSI[a] = { fitur: f.id, mode: 'baca' }; });
+    f.tulis.forEach(function (a) { FITUR_AKSI[a] = { fitur: f.id, mode: 'tulis' }; });
+  });
+
+  function bacaPetaAkses_() {
+    var row = CC.env.db.all('Config_Aplikasi').filter(function (c) { return c.key === 'AKSES_PERAN_CUSTOM'; })[0];
+    if (!row || !row.value) return {};
+    try { return JSON.parse(row.value) || {}; } catch (e) { return {}; }
+  }
+  function aksesSaya_(user) {
+    if (!user || PERAN_KEBAL.indexOf(user.role) !== -1) return null;
+    var all = bacaPetaAkses_();
+    var p = all[user.role];
+    return (p && typeof p === 'object') ? p : null;
+  }
+  function aksesMenu_(akses) {
+    if (!akses) return null;
+    var m = {};
+    FITUR_KATALOG.forEach(function (f) {
+      var lv = akses[f.id] || 'tidak';
+      (f.menu || []).forEach(function (mid) { m[mid] = lv; });
+    });
+    return m;
+  }
+  CC._siapkanUser = function (u) {
+    var copy = Object.assign({}, u);
+    copy.akses = aksesSaya_(u);
+    copy.aksesMenu = aksesMenu_(copy.akses);
+    return copy;
+  };
+  CC._gerbangAkses = function (action, u) {
+    if (!u || PERAN_KEBAL.indexOf(u.role) !== -1) return null;
+    if (!u.akses) return null;
+    var info = FITUR_AKSI[action];
+    if (!info) return null;
+    var lv = u.akses[info.fitur] || 'tidak';
+    if (info.mode === 'baca') return lv !== 'tidak';
+    return lv === 'crud';
+  };
+
+  CC.A['akses.get'] = {
+    roles: ['SUPER_ADMIN'],
+    fn: function () {
+      var atur = bacaPetaAkses_();
+      var users = CC.env.db.all('Pengguna').filter(function (u) { return !u.deletedAt; });
+      var subjek = PERAN_ATUR.map(function (r) {
+        var baw = {};
+        FITUR_KATALOG.forEach(function (f) { baw[f.id] = (f.bawaan && f.bawaan[r]) || 'tidak'; });
+        return {
+          id: r,
+          nama: r === 'ADMIN' ? 'Admin Operasional' : 'Staff',
+          anggota: users.filter(function (u) { return u.role === r; }).length,
+          peran: r,
+          bawaan: baw
+        };
+      });
+      return {
+        mode: 'peran',
+        kebal: PERAN_KEBAL,
+        fitur: FITUR_KATALOG.map(function (f) {
+          return { id: f.id, label: f.label, icon: f.icon, menu: f.menu, ubah: f.ubah, bawaan: f.bawaan };
+        }),
+        subjek: subjek,
+        atur: atur
+      };
+    }
+  };
+
+  CC.A['akses.simpan'] = {
+    roles: ['SUPER_ADMIN'], tulis: true,
+    fn: function (ctx, p) {
+      var input = (p && p.atur) || {};
+      var bersih = {};
+      PERAN_ATUR.forEach(function (r) {
+        var v = input[r];
+        if (!v || typeof v !== 'object') return;
+        var out = {};
+        FITUR_KATALOG.forEach(function (f) {
+          var lv = v[f.id];
+          if (lv !== 'crud' && lv !== 'baca' && lv !== 'tidak') lv = 'tidak';
+          if (!f.ubah && lv === 'crud') lv = 'baca';
+          out[f.id] = lv;
+        });
+        bersih[r] = out;
+      });
+      var valStr = JSON.stringify(bersih);
+      var existing = CC.env.db.all('Config_Aplikasi').filter(function (c) { return c.key === 'AKSES_PERAN_CUSTOM'; })[0];
+      if (existing) CC.env.db.update('Config_Aplikasi', existing.id, { value: valStr });
+      else CC.env.db.insert('Config_Aplikasi', [{ id: 'AKSES_PERAN_CUSTOM', key: 'AKSES_PERAN_CUSTOM', value: valStr, description: 'Hak akses khusus per peran' }]);
+      logAktivitas(ctx.user, 'UPDATE', 'HAK_AKSES', 'PERAN', 'Perbarui matriks hak akses role: ' + Object.keys(bersih).join(', '));
+      return { success: true, atur: bersih };
+    }
+  };
+
+  var UKURAN_STUDIO = {
+    SURAT_JALAN: [210, 297],
+    SURAT_KELUAR: [210, 297],
+    LABEL_ARSIP: [70, 35],
+    KARTU_KONTRAK: [86, 54]
+  };
+
+  CC.A['tpl.list'] = {
+    roles: ['SUPER_ADMIN', 'ADMIN'],
+    fn: function (ctx, p) {
+      var jenis = String((p && p.jenis) || 'SURAT_JALAN');
+      var rows = CC.env.db.all('TemplateDesain').filter(function (r) {
+        return !r.deletedAt && String(r.jenis) === jenis;
+      });
+      return { jenis: jenis, ukuran: UKURAN_STUDIO[jenis] || [210, 297], templates: rows };
+    }
+  };
+
+  CC.A['tpl.save'] = {
+    roles: ['SUPER_ADMIN', 'ADMIN'], tulis: true,
+    fn: function (ctx, p) {
+      var jenis = String(p.jenis || 'SURAT_JALAN');
+      var nama = String(p.nama || 'Template Baru').trim();
+      var uk = UKURAN_STUDIO[jenis] || [210, 297];
+      var existing = p.id ? CC.env.db.get('TemplateDesain', p.id) : null;
+      var sameJenis = CC.env.db.all('TemplateDesain').filter(function (r) { return !r.deletedAt && r.jenis === jenis; });
+      var dataObj = {
+        jenis: jenis,
+        nama: nama,
+        lebarMM: Number(p.lebarMM || uk[0]),
+        tinggiMM: Number(p.tinggiMM || uk[1]),
+        filePNG: p.filePNG !== undefined ? p.filePNG : (existing ? existing.filePNG : ''),
+        layoutJSON: typeof p.layoutJSON === 'string' ? p.layoutJSON : JSON.stringify(p.layoutJSON || { fields: [] }),
+        diperbaruiPada: CC.env.now()
+      };
+      if (existing && !existing.deletedAt) {
+        CC.env.db.update('TemplateDesain', existing.id, dataObj);
+        logAktivitas(ctx.user, 'UPDATE', 'STUDIO_DOKUMEN', existing.id, 'Update template ' + nama);
+        return CC.env.db.get('TemplateDesain', existing.id);
+      }
+      var row = Object.assign({
+        id: 'TPL-' + CC.env.uuid().slice(0, 8),
+        aktif: sameJenis.length === 0 ? 'YA' : 'TIDAK',
+        dibuatOleh: ctx.user.username,
+        deletedAt: ''
+      }, dataObj);
+      CC.env.db.insert('TemplateDesain', [row]);
+      logAktivitas(ctx.user, 'CREATE', 'STUDIO_DOKUMEN', row.id, 'Buat template ' + nama + ' (' + jenis + ')');
+      return row;
+    }
+  };
+
+  CC.A['tpl.setAktif'] = {
+    roles: ['SUPER_ADMIN', 'ADMIN'], tulis: true,
+    fn: function (ctx, p) {
+      var target = CC.env.db.get('TemplateDesain', p.id);
+      if (!target || target.deletedAt) throw err('NOT_FOUND', 'Template tidak ditemukan.');
+      CC.env.db.all('TemplateDesain').filter(function (r) { return !r.deletedAt && r.jenis === target.jenis; }).forEach(function (r) {
+        CC.env.db.update('TemplateDesain', r.id, { aktif: r.id === target.id ? 'YA' : 'TIDAK' });
+      });
+      return { success: true, id: target.id };
+    }
+  };
+
+  CC.A['tpl.delete'] = {
+    roles: ['SUPER_ADMIN', 'ADMIN'], tulis: true,
+    fn: function (ctx, p) {
+      var target = CC.env.db.get('TemplateDesain', p.id);
+      if (!target || target.deletedAt) throw err('NOT_FOUND', 'Template tidak ditemukan.');
+      CC.env.db.update('TemplateDesain', target.id, { deletedAt: CC.env.today(), aktif: 'TIDAK' });
+      return { success: true };
+    }
+  };
+
+  CC.A['doc.data'] = {
+    roles: ['SUPER_ADMIN', 'ADMIN'],
+    fn: function (ctx, p) {
+      var jenis = String((p && p.jenis) || 'SURAT_JALAN');
+      var tpls = CC.env.db.all('TemplateDesain').filter(function (r) { return !r.deletedAt && r.jenis === jenis; });
+      var tpl = (p && p.templateId)
+        ? tpls.filter(function (x) { return x.id === p.templateId; })[0]
+        : (tpls.filter(function (x) { return x.aktif === 'YA'; })[0] || tpls[0] || null);
+      var perusahaan = CC.env.db.all('Master_Perusahaan').filter(function (r) { return !r.deletedAt; })[0] || {};
+      var pejabat = CC.env.db.all('Master_Pejabat').filter(function (r) { return !r.deletedAt; });
+      var pejMap = {};
+      pejabat.forEach(function (pj) { pejMap[pj.id] = pj; });
+
+      var rows = [];
+      if (jenis === 'SURAT_JALAN' || jenis === 'SURAT_KELUAR') {
+        var sks = CC.env.db.all('Surat_Keluar').filter(function (r) {
+          if (r.deletedAt) return false;
+          return jenis === 'SURAT_JALAN' ? r.kodeJenis === 'SJ' : true;
+        });
+        rows = sks.map(function (r) {
+          var det = {};
+          try { det = JSON.parse(r.detailSj || '{}') || {}; } catch (e) { }
+          var mats = (det.items || []).map(function (m, i) { return (i + 1) + '. ' + m.nama + ' (' + m.qty + ' ' + m.satuan + ')'; }).join('\n');
+          var pj = pejMap[r.pejabatTtdId] || {};
+          return {
+            id: r.id,
+            nomor: r.nomorSurat || '(Draf)',
+            jenis: r.kodeJenis || '',
+            tanggal: r.tanggalSurat || '',
+            kepada: r.kepada || '',
+            perihal: r.perihal || '',
+            alamat: det.alamat || '',
+            kendaraan: det.kendaraan || '',
+            driver: det.driver || '',
+            material: mats || r.perihal || '',
+            status: r.status || '',
+            penandatangan: det.penandatangan || pj.namaPejabat || '',
+            jabatan: det.penandatanganJabatan || pj.jabatan || '',
+            qr: r.verificationCode || ''
+          };
+        });
+      } else if (jenis === 'LABEL_ARSIP') {
+        rows = CC.env.db.all('Arsip_Surat_Penting').filter(function (r) { return !r.deletedAt; }).map(function (r) {
+          return {
+            id: r.id,
+            nama: r.judulDokumen || '',
+            sub: (r.jenisDokumen || '') + ' • Exp: ' + (r.tanggalBerakhir || '-'),
+            kode: r.nomorDokumen || '',
+            kategori: r.klasifikasi || '',
+            qr: r.nomorDokumen || r.id
+          };
+        });
+      } else if (jenis === 'KARTU_KONTRAK') {
+        var kk = CC.env.db.all('Kontrak_Keluar').filter(function (r) { return !r.deletedAt; }).map(function (r) {
+          return { id: r.id, nomor: r.nomorKontrak, nama: r.mitra, perihal: r.kodeJenis, berakhir: r.tanggalBerakhir, status: r.status, nilai: 'Rp ' + Number(r.nilaiKontrak || 0).toLocaleString('id-ID') };
+        });
+        var km = CC.env.db.all('Kontrak_Masuk').filter(function (r) { return !r.deletedAt; }).map(function (r) {
+          return { id: r.id, nomor: r.idInternal, nama: r.pihakPemberiKerja, perihal: r.perihal || r.nomorKontrak, berakhir: r.tanggalBerakhir, status: r.status, nilai: 'Rp ' + Number(r.nilaiKontrak || 0).toLocaleString('id-ID') };
+        });
+        rows = kk.concat(km);
+      }
+      return {
+        jenis: jenis,
+        ukuran: UKURAN_STUDIO[jenis] || [210, 297],
+        template: tpl,
+        templates: tpls,
+        vars: {
+          perusahaan: perusahaan.namaPerusahaan || 'PT ABC',
+          alamatPerusahaan: perusahaan.alamat || '',
+          telepon: perusahaan.telepon || '',
+          email: perusahaan.email || ''
+        },
+        rows: rows
+      };
     }
   };
 

@@ -249,10 +249,13 @@
         this.go('login');
         return;
       }
-      if (spec.roles && window.Sesi.me && spec.roles.indexOf(window.Sesi.me.role) === -1) {
-        window.Toast.show('Akses ditolak untuk peran ' + window.Sesi.me.role, 'error');
-        this.go('dashboard');
-        return;
+      if (window.Sesi.me && !spec.publik) {
+        var boleh = window.App ? window.App.bolehMenu({ id: id, roles: spec.roles || ['SUPER_ADMIN', 'ADMIN', 'STAFF'] }) : (!spec.roles || spec.roles.indexOf(window.Sesi.me.role) !== -1);
+        if (!boleh) {
+          window.Toast.show('Akses ditolak untuk peran ' + window.Sesi.me.role, 'error');
+          if (id !== 'dashboard') this.go('dashboard');
+          return;
+        }
       }
 
       this.currentRoute = id;
@@ -328,10 +331,12 @@
       { id: 'berita-acara', label: 'Berita Acara', icon: 'gavel', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
       { id: 'arsip-radar', label: 'Arsip & Radar Tenggat', icon: 'radar', roles: ['SUPER_ADMIN', 'ADMIN'] },
       { id: 'crm-kontak', label: 'CRM Kontak', icon: 'contacts', roles: ['SUPER_ADMIN', 'ADMIN'] },
+      { id: 'studio-dokumen', label: 'Studio Dokumen', icon: 'file', roles: ['SUPER_ADMIN', 'ADMIN'] },
       { id: 'laporan', label: 'Laporan & Ekspor', icon: 'chart', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'] },
       { id: 'log-aktivitas', label: 'Log Aktivitas', icon: 'history', roles: ['SUPER_ADMIN'] },
       { id: 'master-data', label: 'Perusahaan & Pejabat', icon: 'building', roles: ['SUPER_ADMIN'] },
       { id: 'pengguna', label: 'Manajemen Pengguna', icon: 'shield', roles: ['SUPER_ADMIN'] },
+      { id: 'hak-akses', label: 'Hak Akses Role', icon: 'shield', roles: ['SUPER_ADMIN'] },
       { id: 'pengaturan', label: 'Pengaturan', icon: 'settings', roles: ['SUPER_ADMIN'] }
     ],
 
@@ -343,7 +348,7 @@
         var perusahaan = (boot.perusahaan && (boot.perusahaan.kodePerusahaan || boot.perusahaan.namaPerusahaan)) || 'PT ABC';
         var initials = String(me.nama || 'AD').split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ''; }).join('').toUpperCase() || 'AD';
         var navHtml = this.NAV
-          .filter(function (it) { return it.roles.indexOf(me.role) !== -1; })
+          .filter(function (it) { return window.App ? window.App.bolehMenu(it) : it.roles.indexOf(me.role) !== -1; })
           .map(function (it) {
             var badge = (it.id === 'arsip-radar' && boot.radarCount) ? '<span class="badge badge-red" style="margin-left:auto">' + boot.radarCount + '</span>' : '';
             return '<a href="#/' + it.id + '" class="nav-link" data-nav="' + it.id + '">' + window.ikon(it.icon, 18) + '<span>' + it.label + '</span>' + badge + '</a>';
@@ -412,6 +417,40 @@
           if (bd) bd.classList.remove('open');
         };
       });
+    }
+  };
+
+  var _lastBootRefresh = 0;
+  window.App = {
+    akses: function (fitur) {
+      var a = window.Sesi.me && window.Sesi.me.akses;
+      return a ? (a[fitur] || 'tidak') : null;
+    },
+    boleh: function (fitur, bawaan, butuh) {
+      var lv = this.akses(fitur);
+      if (!lv) return !!bawaan;
+      return butuh === 'baca' ? lv !== 'tidak' : lv === 'crud';
+    },
+    bolehMenu: function (it) {
+      var me = window.Sesi.me;
+      if (!me) return false;
+      if (me.role === 'SUPER_ADMIN') return true;
+      var lv = me.aksesMenu && me.aksesMenu[it.id];
+      if (lv !== undefined) return lv !== 'tidak';
+      return !it.roles || it.roles.indexOf(me.role) !== -1;
+    },
+    segarkanBoot: function () {
+      if (!window.Sesi.token || Date.now() - _lastBootRefresh < 15000) return;
+      _lastBootRefresh = Date.now();
+      window.Q('auth.boot', {}, { paksa: true }).then(function (b) {
+        if (b && b.me) {
+          window.Sesi.simpan(window.Sesi.token, b.me);
+          window.Sesi.terapkanBoot(b);
+          var sh = document.getElementById('admin-shell');
+          if (sh) sh.remove();
+          window.Router.tampilkan(true);
+        }
+      }).catch(function () { });
     }
   };
 
