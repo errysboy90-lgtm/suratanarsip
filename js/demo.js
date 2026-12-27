@@ -57,7 +57,8 @@
         { kodeJenis: 'SU', namaJenis: 'Surat Undangan', modul: 'SK', counterType: 'GLOBAL', isActive: 'true' },
         { kodeJenis: 'ST', namaJenis: 'Surat Tugas / SK Internal', modul: 'SK', counterType: 'GLOBAL', isActive: 'true' },
         { kodeJenis: 'SK', namaJenis: 'Surat Keluar Umum', modul: 'SK', counterType: 'GLOBAL', isActive: 'true' },
-        { kodeJenis: 'SBANK', namaJenis: 'Surat Bank', modul: 'SK', counterType: 'GLOBAL', isActive: 'true' }
+        { kodeJenis: 'SBANK', namaJenis: 'Surat Bank', modul: 'SK', counterType: 'GLOBAL', isActive: 'true' },
+        { kodeJenis: 'NT', namaJenis: 'Nota', modul: 'SK', counterType: 'GLOBAL', isActive: 'true' }
       ],
       Counter_Nomor: [
         { id: 'CNT-2026-GLOBAL', tahun: '2026', counterType: 'GLOBAL', nomorTerakhir: 19 }

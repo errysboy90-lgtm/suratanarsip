@@ -769,6 +769,7 @@ var CC = {
         dppLainnya: dppLainVal,
         ppn: ppnVal,
         statusCoretax: p.statusCoretax || (/^(011|041)/.test(norm) ? 'Pengganti' : 'Normal'),
+        statusBayar: p.statusBayar === 'TERBAYAR' ? 'TERBAYAR' : 'BELUM',
         catatan: p.catatan || '',
         scanUrl: p.scanUrl || '',
         createdBy: ctx.user.username,
@@ -796,11 +797,11 @@ var CC = {
         if (dup) throw err('DUPLICATE_EFAKTUR', 'Nomor E-Faktur "' + norm + '" sudah digunakan oleh faktur lain.');
         patch.nomorEFaktur = norm;
       }
-      ['tujuanCustomer', 'npwpLawanTransaksi', 'perihal', 'tanggalEFaktur', 'nilaiFaktur', 'dpp', 'dppLainnya', 'ppn', 'statusCoretax', 'catatan', 'scanUrl'].forEach(function (k) {
+      ['tujuanCustomer', 'npwpLawanTransaksi', 'perihal', 'tanggalEFaktur', 'nilaiFaktur', 'dpp', 'dppLainnya', 'ppn', 'statusCoretax', 'statusBayar', 'catatan', 'scanUrl'].forEach(function (k) {
         if (p[k] !== undefined) patch[k] = p[k];
       });
       CC.env.db.update('EFaktur', p.id, patch);
-      logAktivitas(ctx.user, 'UPDATE', 'EFAKTUR', p.id, 'Update E-Faktur ' + (patch.nomorEFaktur || r.nomorEFaktur));
+      logAktivitas(ctx.user, 'UPDATE', 'EFAKTUR', p.id, 'Update E-Faktur ' + (patch.nomorEFaktur || r.nomorEFaktur) + (patch.statusBayar ? (' [Bayar: ' + patch.statusBayar + ']') : ''));
       return CC.env.db.get('EFaktur', p.id);
     }
   };
@@ -1125,7 +1126,12 @@ var CC = {
 
   CC.A['getJenisSuratList'] = {
     fn: function () {
-      return CC.env.db.all('Master_Jenis_Surat').filter(function (r) { return String(r.isActive) !== 'false'; });
+      var list = CC.env.db.all('Master_Jenis_Surat').filter(function (r) { return String(r.isActive) !== 'false'; });
+      var hasNota = list.some(function (r) { return String(r.kodeJenis) === 'NT'; });
+      if (!hasNota) {
+        list = list.concat([{ kodeJenis: 'NT', namaJenis: 'Nota', modul: 'SK', counterType: 'GLOBAL', isActive: 'true' }]);
+      }
+      return list;
     }
   };
 

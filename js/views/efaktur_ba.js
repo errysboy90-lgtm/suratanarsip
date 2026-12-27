@@ -6,6 +6,9 @@
     if (r.statusCoretax) return r.statusCoretax;
     return /^(011|041)/.test(String(r.nomorEFaktur || '')) ? 'Pengganti' : 'Normal';
   }
+  function efBayarOf(r) {
+    return String(r && r.statusBayar || '').toUpperCase() === 'TERBAYAR' ? 'TERBAYAR' : 'BELUM';
+  }
   function efPpnOf(r) {
     if (r.ppn !== undefined && r.ppn !== '' && r.ppn !== null) return Number(r.ppn || 0);
     var base = Number(r.dppLainnya || r.dpp || 0);
@@ -38,6 +41,17 @@
         function renderRows(list) {
           return list.map(function (r) {
             var st = efStatusOf(r);
+            var bayar = efBayarOf(r);
+            var isPaid = bayar === 'TERBAYAR';
+            var payStyle = isPaid
+              ? 'background:rgba(16,185,129,.22);color:#34d399;border:1px solid rgba(16,185,129,.5)'
+              : 'background:rgba(245,158,11,.14);color:#fbbf24;border:1px solid rgba(245,158,11,.35)';
+            var payTitle = isPaid
+              ? 'TERBAYAR (Klik untuk ubah ke Belum Terbayar)'
+              : 'BELUM TERBAYAR (Klik untuk validasi Terbayar)';
+            var payIcon = isPaid
+              ? window.ikon('check', 16)
+              : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
             return '<tr>' +
               '<td class="font-mono table-code">' + window.esc(r.nomorEFaktur) + '</td>' +
               '<td><b>' + window.esc(r.tujuanCustomer) + '</b></td>' +
@@ -47,6 +61,7 @@
               '<td class="nowrap">' + window.esc(efTgl(r.tanggalEFaktur)) + '</td>' +
               '<td class="nowrap">' + efBadge(st) + '</td>' +
               '<td class="nowrap"><div class="flex items-center gap-1">' +
+              '<button type="button" class="btn-act btn-pay-ef" style="' + payStyle + '" title="' + payTitle + '" data-id="' + window.esc(r.id) + '" data-paid="' + (isPaid ? '1' : '0') + '"' + (canEdit ? '' : ' disabled') + '>' + payIcon + '</button>' +
               '<button type="button" class="btn-act btn-act-view btn-view-ef" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
               (canEdit ? '<button type="button" class="btn-act btn-edit-ef" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
               (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-ef" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
@@ -93,6 +108,27 @@
     },
     afterRender: function () {
       function bindRowActions() {
+        document.querySelectorAll('.btn-pay-ef').forEach(function (b) {
+          b.onclick = function () {
+            if (b.disabled) return;
+            var isPaid = b.dataset.paid === '1';
+            var nextStatus = isPaid ? 'BELUM' : 'TERBAYAR';
+            var msg = isPaid
+              ? 'Ubah status faktur ini menjadi BELUM TERBAYAR?'
+              : 'Validasi faktur ini sebagai TERBAYAR?';
+            if (!confirm(msg)) return;
+            b.disabled = true;
+            window.T('updateEFaktur', { id: b.dataset.id, statusBayar: nextStatus }, { sesudah: [['getEFakturList', {}]] })
+              .then(function () {
+                window.Toast.show(nextStatus === 'TERBAYAR' ? 'Faktur divalidasi: TERBAYAR.' : 'Status pembayaran diubah ke BELUM TERBAYAR.', 'success');
+                window.Router.muatUlang();
+              })
+              .catch(function (err) {
+                b.disabled = false;
+                window.Toast.show((err && err.message) || 'Gagal memperbarui status pembayaran.', 'error');
+              });
+          };
+        });
         document.querySelectorAll('.btn-view-ef').forEach(function (b) {
           b.onclick = function () {
             window.Q('getEFakturById', { id: b.dataset.id }).then(function (r) {
@@ -100,6 +136,7 @@
                 ['Nomor E-Faktur', r.nomorEFaktur], ['Vendor / Mitra', r.tujuanCustomer],
                 ['NPWP Lawan Transaksi', r.npwpLawanTransaksi || '-'], ['Perihal', r.perihal || '-'],
                 ['Tanggal Faktur', window.fmtTgl(r.tanggalEFaktur)], ['Status Coretax', efStatusOf(r)],
+                ['Status Pembayaran', efBayarOf(r) === 'TERBAYAR' ? 'TERBAYAR' : 'BELUM TERBAYAR'],
                 ['DPP (Rp)', window.rupiah(r.dpp || 0)], ['DPP Lainnya (Rp)', window.rupiah(r.dppLainnya || 0)],
                 ['PPN 12% (Rp)', window.rupiah(efPpnOf(r))], ['Nilai Kontrak (Rp)', window.rupiah(r.nilaiFaktur)],
                 ['Catatan', r.catatan]

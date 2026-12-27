@@ -612,7 +612,10 @@
         window.Q('getMasterPejabat', {})
       ]).then(function (res) {
         if (ctx.basi()) return;
-        var jenis = res[0] || [], pejabat = res[1] || [];
+        var jenis = (res[0] || []).slice(), pejabat = res[1] || [];
+        if (!jenis.some(function (j) { return String(j.kodeJenis) === 'NT'; })) {
+          jenis.push({ kodeJenis: 'NT', namaJenis: 'Nota', modul: 'SK', counterType: 'GLOBAL', isActive: 'true' });
+        }
         var jOpts = jenis.map(function (j) { return '<option value="' + window.esc(j.kodeJenis) + '">' + window.esc(j.kodeJenis) + ' — ' + window.esc(j.namaJenis) + '</option>'; }).join('');
         var pOpts = pejabat.map(function (p) { return '<option value="' + window.esc(p.id) + '">' + window.esc(p.namaPejabat) + ' (' + window.esc(p.jabatan) + ')</option>'; }).join('');
         var sjTtdOpts = '<option value="">-- Kosongkan (Garis Tanda Tangan) --</option>' + pejabat.map(function (p) {
