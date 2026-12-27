@@ -1,9 +1,9 @@
 /* ============================================================================
  * e-SURAT UMKM v3.2.1 — Manajemen Hak Akses per Peran (Role)
- * Mengikuti pola gas-hak-akses-role:
+ * Mengikuti pola gas-hak-akses-role & gas-scale-turbo2:
+ *  - Prefetch `akses.get` saat hover menu (`muat`)
+ *  - Render mengisi `ctx.el.innerHTML` dari Promise `window.Q('akses.get', {})`
  *  - Superadmin mencentang Lihat / Ubah per fitur untuk peran ADMIN & STAFF
- *  - Status "Diatur khusus" vs "Default bawaan" (tidak dikustomisasi = tetap perilaku lama)
- *  - Simpan ke Config_Aplikasi via `akses.simpan` + segarkan `App.akses`
  * ========================================================================== */
 (function () {
   'use strict';
@@ -23,106 +23,109 @@
   R.daftar('hak-akses', {
     roles: ['SUPER_ADMIN'],
     muat: function () {
-      return window.Q('akses.get', {});
+      return [['akses.get', {}]];
     },
     render: function (ctx) {
-      var d = (ctx && ctx.data) || {};
-      var fitur = d.fitur || [];
-      var subjek = d.subjek || [];
-      var atur = cloneObj(d.atur || {});
-      var kebal = d.kebal || ['SUPER_ADMIN'];
+      return window.Q('akses.get', {}).then(function (d) {
+        if (ctx.basi()) return;
+        d = d || {};
+        var fitur = d.fitur || [];
+        var subjek = d.subjek || [];
+        var atur = cloneObj(d.atur || {});
+        var kebal = d.kebal || ['SUPER_ADMIN'];
 
-      if (!subjek.length) {
-        return '<div class="card" style="padding:28px;text-align:center">'
-          + '<h3 style="margin:0 0 8px">Belum ada peran yang dapat diatur</h3>'
-          + '<p style="color:var(--text-muted);margin:0">Peran SUPER_ADMIN selalu memiliki akses penuh.</p>'
-          + '</div>';
-      }
+        if (!subjek.length) {
+          ctx.el.innerHTML = '<div class="glass-card p-6" style="text-align:center">'
+            + '<h3 class="h3 mb-2">Belum ada peran yang dapat diatur</h3>'
+            + '<p class="text-sm text-muted">Peran SUPER_ADMIN selalu memiliki akses penuh.</p>'
+            + '</div>';
+          return;
+        }
 
-      var subjekAktif = subjek[0].id;
-      var barisFitur = '';
-      for (var i = 0; i < fitur.length; i++) {
-        var f = fitur[i];
-        barisFitur += '<tr data-fitur="' + esc(f.id) + '">'
-          + '<td>'
-          + '  <div style="display:flex;align-items:center;gap:10px">'
-          + '    <span style="width:28px;height:28px;border-radius:8px;background:rgba(56,189,248,.12);color:#38bdf8;display:inline-flex;align-items:center;justify-content:center">' + ikon(f.icon || 'shield', 15) + '</span>'
-          + '    <div>'
-          + '      <div style="font-weight:600;color:var(--text-main)">' + esc(f.label) + '</div>'
-          + '      <div style="font-size:11px;color:var(--text-muted)">ID: <code>' + esc(f.id) + '</code> &bull; Bawaan: ' + esc((f.bawaan || []).join(', ') || '-') + '</div>'
-          + '    </div>'
+        var subjekAktif = subjek[0].id;
+        var barisFitur = '';
+        for (var i = 0; i < fitur.length; i++) {
+          var f = fitur[i];
+          barisFitur += '<tr data-fitur="' + esc(f.id) + '">'
+            + '<td>'
+            + '  <div style="display:flex;align-items:center;gap:10px">'
+            + '    <span style="width:28px;height:28px;border-radius:8px;background:rgba(56,189,248,.12);color:#38bdf8;display:inline-flex;align-items:center;justify-content:center">' + ikon(f.icon || 'shield', 15) + '</span>'
+            + '    <div>'
+            + '      <div style="font-weight:600">' + esc(f.label) + '</div>'
+            + '      <div class="text-xs text-muted">ID: <code>' + esc(f.id) + '</code> &bull; Bawaan: ' + esc((f.bawaan || []).join(', ') || '-') + '</div>'
+            + '    </div>'
+            + '  </div>'
+            + '</td>'
+            + '<td style="text-align:center;width:110px">'
+            + '  <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">'
+            + '    <input type="checkbox" class="hak-lihat" data-fitur="' + esc(f.id) + '" />'
+            + '    <span class="text-xs">Lihat</span>'
+            + '  </label>'
+            + '</td>'
+            + '<td style="text-align:center;width:140px">'
+            + (f.ubah
+                ? '<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="hak-ubah" data-fitur="' + esc(f.id) + '" /><span class="text-xs">Ubah</span></label>'
+                : '<span class="text-xs text-muted">Hanya lihat</span>')
+            + '</td>'
+            + '</tr>';
+        }
+
+        var tabSubjek = '';
+        for (var s = 0; s < subjek.length; s++) {
+          var sb = subjek[s];
+          var aktifCls = sb.id === subjekAktif ? 'btn-primary' : 'btn-secondary';
+          tabSubjek += '<button type="button" class="btn btn-sm hak-subjek-btn ' + aktifCls + '" data-subjek="' + esc(sb.id) + '">'
+            + esc(sb.nama)
+            + ' <span class="badge" style="margin-left:6px">' + esc(String(sb.anggota || 0)) + '</span>'
+            + '</button>';
+        }
+
+        ctx.el.innerHTML = ''
+          + '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">'
+          + '  <div>'
+          + '    <h1 class="h2">Hak Akses per Peran</h1>'
+          + '    <p class="text-sm text-muted">Atur fitur yang boleh dilihat dan diubah untuk setiap peran. Peran <b>' + esc(kebal.join(', ')) + '</b> selalu kebal &amp; memiliki akses penuh.</p>'
           + '  </div>'
-          + '</td>'
-          + '<td style="text-align:center;width:110px">'
-          + '  <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">'
-          + '    <input type="checkbox" class="hak-lihat" data-fitur="' + esc(f.id) + '" />'
-          + '    <span style="font-size:12px">Lihat</span>'
-          + '  </label>'
-          + '</td>'
-          + '<td style="text-align:center;width:110px">'
-          + (f.ubah
-              ? '<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="hak-ubah" data-fitur="' + esc(f.id) + '" /><span style="font-size:12px">Ubah</span></label>'
-              : '<span style="font-size:11px;color:var(--text-muted)">Hanya lihat</span>')
-          + '</td>'
-          + '</tr>';
-      }
+          + '  <div class="flex gap-2">'
+          + '    <button type="button" class="btn btn-primary" id="hakBtnSimpan">' + ikon('check', 15) + ' Simpan Perubahan</button>'
+          + '  </div>'
+          + '</div>'
+          + '<div class="glass-card p-5 mb-4">'
+          + '  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">'
+          + '    <div class="flex flex-wrap gap-2 items-center">'
+          + '      <span class="text-xs text-muted" style="font-weight:600;text-transform:uppercase;letter-spacing:.05em">Pilih Peran:</span>'
+          +        tabSubjek
+          + '    </div>'
+          + '    <label style="display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;border:1px solid var(--border-subtle);background:rgba(15,23,42,.35);cursor:pointer">'
+          + '      <input type="checkbox" id="hakToggleCustom" />'
+          + '      <span class="text-sm" style="font-weight:600">Diatur khusus</span>'
+          + '      <span id="hakStatusBadge" class="badge">Default bawaan</span>'
+          + '    </label>'
+          + '  </div>'
+          + '  <div class="flex flex-wrap gap-2 items-center mb-4 pb-3" style="border-bottom:1px solid var(--border-subtle)">'
+          + '    <span class="text-xs text-muted">Preset cepat:</span>'
+          + '    <button type="button" class="btn btn-secondary btn-sm" id="hakPresetPenuh">Semua CRUD</button>'
+          + '    <button type="button" class="btn btn-secondary btn-sm" id="hakPresetBaca">Hanya Lihat Semua</button>'
+          + '    <button type="button" class="btn btn-secondary btn-sm" id="hakPresetDefault">Reset ke Bawaan Peran</button>'
+          + '  </div>'
+          + '  <div class="table-wrap">'
+          + '    <table class="table">'
+          + '      <thead><tr><th>Modul / Fitur</th><th style="text-align:center">Lihat</th><th style="text-align:center">Ubah / Simpan / Hapus</th></tr></thead>'
+          + '      <tbody id="hakTbody">' + barisFitur + '</tbody>'
+          + '    </table>'
+          + '  </div>'
+          + '</div>'
+          + '<div class="glass-card p-5">'
+          + '  <h3 class="h3 mb-3">Ringkasan Konfigurasi Peran</h3>'
+          + '  <div id="hakRingkasan" class="table-wrap"></div>'
+          + '</div>';
 
-      var tabSubjek = '';
-      for (var s = 0; s < subjek.length; s++) {
-        var sb = subjek[s];
-        var aktifCls = sb.id === subjekAktif ? 'btn-primary' : 'btn-ghost';
-        tabSubjek += '<button type="button" class="btn btn-sm hak-subjek-btn ' + aktifCls + '" data-subjek="' + esc(sb.id) + '">'
-          + esc(sb.nama)
-          + ' <span class="badge" style="margin-left:6px">' + esc(String(sb.anggota || 0)) + '</span>'
-          + '</button>';
-      }
-
-      return ''
-        + '<div class="page-head" style="margin-bottom:18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">'
-        + '  <div>'
-        + '    <h2 style="margin:0;font-size:20px;font-weight:700">Hak Akses per Peran</h2>'
-        + '    <p style="margin:4px 0 0;font-size:13px;color:var(--text-muted)">Atur fitur yang boleh dilihat dan diubah untuk setiap peran. Peran <b>' + esc(kebal.join(', ')) + '</b> selalu kebal &amp; memiliki akses penuh.</p>'
-        + '  </div>'
-        + '  <div style="display:flex;gap:8px;flex-wrap:wrap">'
-        + '    <button type="button" class="btn btn-primary" id="hakBtnSimpan">' + ikon('check', 15) + ' Simpan Perubahan</button>'
-        + '  </div>'
-        + '</div>'
-        + '<div class="card" style="padding:18px;margin-bottom:16px">'
-        + '  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">'
-        + '    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">'
-        + '      <span style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em">Pilih Peran:</span>'
-        +        tabSubjek
-        + '    </div>'
-        + '    <label style="display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(15,23,42,.35);cursor:pointer">'
-        + '      <input type="checkbox" id="hakToggleCustom" />'
-        + '      <span style="font-size:13px;font-weight:600">Diatur khusus</span>'
-        + '      <span id="hakStatusBadge" class="badge">Default bawaan</span>'
-        + '    </label>'
-        + '  </div>'
-        + '  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)">'
-        + '    <span style="font-size:12px;color:var(--text-muted)">Preset cepat:</span>'
-        + '    <button type="button" class="btn btn-ghost btn-sm" id="hakPresetPenuh">Semua CRUD</button>'
-        + '    <button type="button" class="btn btn-ghost btn-sm" id="hakPresetBaca">Hanya Lihat Semua</button>'
-        + '    <button type="button" class="btn btn-ghost btn-sm" id="hakPresetDefault">Reset ke Bawaan Peran</button>'
-        + '  </div>'
-        + '  <div class="table-wrap">'
-        + '    <table class="tbl">'
-        + '      <thead><tr><th>Modul / Fitur</th><th style="text-align:center">Lihat</th><th style="text-align:center">Ubah / Simpan / Hapus</th></tr></thead>'
-        + '      <tbody id="hakTbody">' + barisFitur + '</tbody>'
-        + '    </table>'
-        + '  </div>'
-        + '</div>'
-        + '<div class="card" style="padding:18px">'
-        + '  <h3 style="margin:0 0 10px;font-size:15px">Ringkasan Konfigurasi Peran</h3>'
-        + '  <div id="hakRingkasan" class="table-wrap"></div>'
-        + '</div>'
-        + '<script type="application/json" id="hakSeedJson">' + esc(JSON.stringify({ fitur: fitur, subjek: subjek, atur: atur, awal: subjekAktif })) + '</script>';
+        ctx._hakSeed = { fitur: fitur, subjek: subjek, atur: atur, awal: subjekAktif };
+      });
     },
-    afterRender: function () {
-      var seedEl = document.getElementById('hakSeedJson');
-      if (!seedEl) return;
-      var seed;
-      try { seed = JSON.parse(seedEl.textContent || '{}'); } catch (e) { return; }
+    afterRender: function (ctx) {
+      var seed = ctx && ctx._hakSeed;
+      if (!seed) return;
       var fitur = seed.fitur || [];
       var subjek = seed.subjek || [];
       var atur = cloneObj(seed.atur || {});
@@ -175,14 +178,14 @@
         var btns = document.querySelectorAll('.hak-subjek-btn');
         for (var b = 0; b < btns.length; b++) {
           var sid = btns[b].getAttribute('data-subjek');
-          btns[b].className = 'btn btn-sm hak-subjek-btn ' + (sid === aktif ? 'btn-primary' : 'btn-ghost');
+          btns[b].className = 'btn btn-sm hak-subjek-btn ' + (sid === aktif ? 'btn-primary' : 'btn-secondary');
         }
         renderRingkasan();
       }
 
       function renderRingkasan() {
         if (!ringkasanEl) return;
-        var html = '<table class="tbl"><thead><tr><th>Peran</th><th>Anggota</th><th>Status</th><th>Fitur Aktif (Lihat / Ubah)</th></tr></thead><tbody>';
+        var html = '<table class="table"><thead><tr><th>Peran</th><th>Anggota</th><th>Status</th><th>Fitur Aktif (Lihat / Ubah)</th></tr></thead><tbody>';
         for (var i = 0; i < subjek.length; i++) {
           var sb = subjek[i];
           var custom = !!(atur[sb.id] && typeof atur[sb.id] === 'object');
@@ -282,10 +285,10 @@
           window.T('akses.simpan', { atur: atur }, {
             sesudah: [['akses.get', {}], ['auth.boot', {}]]
           }).then(function () {
-            toast('Hak akses peran berhasil disimpan.', 'ok');
-            if (window.App && window.App.segarkanBoot) return window.App.segarkanBoot();
+            toast('Hak akses peran berhasil disimpan.', 'success');
+            if (window.App && window.App.segarkanBoot) window.App.segarkanBoot();
           }).catch(function (err) {
-            toast((err && err.message) || 'Gagal menyimpan hak akses.', 'err');
+            toast((err && err.message) || 'Gagal menyimpan hak akses.', 'error');
           }).finally(function () {
             btnSimpan.disabled = false;
             btnSimpan.innerHTML = ikon('check', 15) + ' Simpan Perubahan';

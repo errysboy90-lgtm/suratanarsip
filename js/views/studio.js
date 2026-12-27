@@ -1,9 +1,9 @@
 /* ============================================================================
- * e-SURAT UMKM v3.2.1 — Studio Dokumen & Cetak Massal (/gas-studio-dokumen)
- *  - Desain PNG Canva/Corel + data live (SURAT_JALAN, SURAT_KELUAR, LABEL_ARSIP, KARTU_KONTRAK)
- *  - Tata letak persentase (x, y, w, h, size, color, align, bold) pada Canvas
- *  - Generate per rentang (Dari - Sampai) + tombol "Lanjutkan" (localStorage)
- *  - Cetak PDF A4 massal langsung dari browser tanpa library eksternal
+ * e-SURAT UMKM v3.2.1 — Studio Dokumen & Cetak Massal
+ * Mengikuti pola gas-studio-dokumen & gas-scale-turbo2:
+ *  - Prefetch `doc.data` saat hover menu (`muat`)
+ *  - Render mengisi `ctx.el.innerHTML` dari Promise `window.Q('doc.data', ...)`
+ *  - Desain PNG Canva/Corel + data live + generate per rentang + Lanjutkan
  * ========================================================================== */
 (function () {
   'use strict';
@@ -74,9 +74,7 @@
           ctx.fillRect(0, 0, w, h);
           ctx.drawImage(img, 0, 0, w, h);
           var url = cv.toDataURL('image/jpeg', 0.72);
-          if (url.length > 44000) {
-            url = cv.toDataURL('image/jpeg', 0.5);
-          }
+          if (url.length > 44000) url = cv.toDataURL('image/jpeg', 0.5);
           resolve(url);
         };
         img.src = ev.target.result;
@@ -191,84 +189,86 @@
   R.daftar('studio-dokumen', {
     roles: ['SUPER_ADMIN', 'ADMIN'],
     muat: function () {
-      return window.Q('doc.data', { jenis: 'SURAT_JALAN' });
+      return [['doc.data', { jenis: 'SURAT_JALAN' }]];
     },
     render: function (ctx) {
-      var d = (ctx && ctx.data) || {};
-      var jenis = d.jenis || 'SURAT_JALAN';
-      var tabs = '';
-      for (var i = 0; i < JENIS_LIST.length; i++) {
-        var j = JENIS_LIST[i];
-        tabs += '<button type="button" class="btn btn-sm std-jenis-btn ' + (j.id === jenis ? 'btn-primary' : 'btn-ghost') + '" data-jenis="' + esc(j.id) + '">'
-          + esc(j.label)
-          + '</button>';
-      }
+      return window.Q('doc.data', { jenis: 'SURAT_JALAN' }).then(function (d) {
+        if (ctx.basi()) return;
+        d = d || {};
+        var jenis = d.jenis || 'SURAT_JALAN';
+        var tabs = '';
+        for (var i = 0; i < JENIS_LIST.length; i++) {
+          var j = JENIS_LIST[i];
+          tabs += '<button type="button" class="btn btn-sm std-jenis-btn ' + (j.id === jenis ? 'btn-primary' : 'btn-secondary') + '" data-jenis="' + esc(j.id) + '">'
+            + esc(j.label)
+            + '</button>';
+        }
 
-      return ''
-        + '<div class="page-head" style="margin-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">'
-        + '  <div>'
-        + '    <h2 style="margin:0;font-size:20px;font-weight:700">Studio Dokumen &amp; Cetak Massal</h2>'
-        + '    <p style="margin:4px 0 0;font-size:13px;color:var(--text-muted)">Unggah desain PNG Canva/Corel, atur posisi data otomatis, lalu cetak massal per rentang secara bertahap.</p>'
-        + '  </div>'
-        + '  <div style="display:flex;gap:8px;flex-wrap:wrap">' + tabs + '</div>'
-        + '</div>'
-        + '<div style="display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;align-items:start">'
-        + '  <div class="card" style="padding:16px">'
-        + '    <h3 style="margin:0 0 12px;font-size:15px">1. Template Desain &amp; Rentang Cetak</h3>'
-        + '    <div style="margin-bottom:10px">'
-        + '      <label class="lbl">Template Tersimpan</label>'
-        + '      <div style="display:flex;gap:6px">'
-        + '        <select class="inp" id="stdTplSelect" style="flex:1"></select>'
-        + '        <button type="button" class="btn btn-ghost btn-sm" id="stdBtnAktifkan" title="Jadikan Aktif">Aktifkan</button>'
-        + '        <button type="button" class="btn btn-ghost btn-sm" id="stdBtnHapusTpl" title="Hapus Template">Hapus</button>'
-        + '      </div>'
-        + '    </div>'
-        + '    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">'
-        + '      <div><label class="lbl">Nama Template</label><input class="inp" id="stdTplNama" placeholder="Mis. Kop SJ A4" /></div>'
-        + '      <div><label class="lbl">Unggah PNG/JPG</label><input type="file" class="inp" id="stdUploadPng" accept="image/png,image/jpeg" /></div>'
-        + '    </div>'
-        + '    <div style="display:flex;gap:8px;margin-bottom:14px">'
-        + '      <button type="button" class="btn btn-primary btn-sm" id="stdBtnSimpanTpl">' + ikon('check', 14) + ' Simpan Template</button>'
-        + '      <button type="button" class="btn btn-ghost btn-sm" id="stdBtnResetLayout">Reset Posisi Field</button>'
-        + '    </div>'
-        + '    <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:14px">'
-        + '      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
-        + '        <span style="font-size:13px;font-weight:700">2. Posisi Field (%)</span>'
-        + '        <select class="inp" id="stdAddVar" style="width:auto;padding:4px 8px;font-size:12px"></select>'
-        + '      </div>'
-        + '      <div id="stdFieldList" style="max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:6px"></div>'
-        + '    </div>'
-        + '    <div style="border-top:1px solid var(--border);padding-top:12px">'
-        + '      <h3 style="margin:0 0 8px;font-size:14px">3. Generate Massal per Rentang</h3>'
-        + '      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">'
-        + '        <div><label class="lbl">Dari (#)</label><input type="number" class="inp" id="stdDari" min="1" value="1" /></div>'
-        + '        <div><label class="lbl">Sampai (#)</label><input type="number" class="inp" id="stdSampai" min="1" value="10" /></div>'
-        + '        <div><label class="lbl">Pratinjau (#)</label><input type="number" class="inp" id="stdPreviewIdx" min="1" value="1" /></div>'
-        + '      </div>'
-        + '      <div id="stdProgressInfo" style="font-size:12px;color:var(--text-muted);margin-bottom:10px"></div>'
-        + '      <div style="display:flex;gap:8px;flex-wrap:wrap">'
-        + '        <button type="button" class="btn btn-primary" id="stdBtnCetak">' + ikon('printer', 15) + ' Cetak Rentang (PDF)</button>'
-        + '        <button type="button" class="btn btn-ghost" id="stdBtnLanjutkan" style="display:none">Lanjutkan Batch Berikutnya</button>'
-        + '      </div>'
-        + '    </div>'
-        + '  </div>'
-        + '  <div class="card" style="padding:16px">'
-        + '    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
-        + '      <h3 style="margin:0;font-size:15px">Pratinjau Langsung (<span id="stdTotalData">0</span> data tersedia)</h3>'
-        + '      <span class="badge" id="stdUkuranBadge">210 x 297 mm</span>'
-        + '    </div>'
-        + '    <div style="background:#0b1120;border:1px solid var(--border);border-radius:12px;padding:12px;overflow:auto;display:flex;justify-content:center">'
-        + '      <canvas id="stdCanvas" style="max-width:100%;height:auto;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.4)"></canvas>'
-        + '    </div>'
-        + '  </div>'
-        + '</div>'
-        + '<script type="application/json" id="stdSeedJson">' + esc(JSON.stringify(d)) + '</script>';
+        ctx.el.innerHTML = ''
+          + '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">'
+          + '  <div>'
+          + '    <h1 class="h2">Studio Dokumen &amp; Cetak Massal</h1>'
+          + '    <p class="text-sm text-muted">Unggah desain PNG Canva/Corel, atur posisi data otomatis, lalu cetak massal per rentang secara bertahap.</p>'
+          + '  </div>'
+          + '  <div class="flex flex-wrap gap-2">' + tabs + '</div>'
+          + '</div>'
+          + '<div class="grid gap-4" style="grid-template-columns:minmax(300px,420px) 1fr;align-items:start">'
+          + '  <div class="glass-card p-5">'
+          + '    <h3 class="h3 mb-3">1. Template Desain &amp; Rentang Cetak</h3>'
+          + '    <div class="form-group">'
+          + '      <label class="form-label">Template Tersimpan</label>'
+          + '      <div class="flex gap-2">'
+          + '        <select class="form-control" id="stdTplSelect" style="flex:1"></select>'
+          + '        <button type="button" class="btn btn-secondary btn-sm" id="stdBtnAktifkan">Aktifkan</button>'
+          + '        <button type="button" class="btn btn-secondary btn-sm" id="stdBtnHapusTpl">Hapus</button>'
+          + '      </div>'
+          + '    </div>'
+          + '    <div class="grid grid-2 gap-2 mb-3">'
+          + '      <div><label class="form-label">Nama Template</label><input class="form-control" id="stdTplNama" placeholder="Mis. Kop SJ A4" /></div>'
+          + '      <div><label class="form-label">Unggah PNG/JPG</label><input type="file" class="form-control" id="stdUploadPng" accept="image/png,image/jpeg" /></div>'
+          + '    </div>'
+          + '    <div class="flex flex-wrap gap-2 mb-4">'
+          + '      <button type="button" class="btn btn-primary btn-sm" id="stdBtnSimpanTpl">' + ikon('check', 14) + ' Simpan Template</button>'
+          + '      <button type="button" class="btn btn-secondary btn-sm" id="stdBtnResetLayout">Reset Posisi Field</button>'
+          + '    </div>'
+          + '    <div style="border-top:1px solid var(--border-subtle);padding-top:12px;margin-bottom:14px">'
+          + '      <div class="flex justify-between items-center mb-2">'
+          + '        <span class="text-sm" style="font-weight:700">2. Posisi Field (%)</span>'
+          + '        <select class="form-control" id="stdAddVar" style="width:auto;padding:4px 8px;font-size:12px"></select>'
+          + '      </div>'
+          + '      <div id="stdFieldList" style="max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:6px"></div>'
+          + '    </div>'
+          + '    <div style="border-top:1px solid var(--border-subtle);padding-top:12px">'
+          + '      <h3 class="h3 mb-2">3. Generate Massal per Rentang</h3>'
+          + '      <div class="grid grid-3 gap-2 mb-2">'
+          + '        <div><label class="form-label">Dari (#)</label><input type="number" class="form-control" id="stdDari" min="1" value="1" /></div>'
+          + '        <div><label class="form-label">Sampai (#)</label><input type="number" class="form-control" id="stdSampai" min="1" value="10" /></div>'
+          + '        <div><label class="form-label">Pratinjau (#)</label><input type="number" class="form-control" id="stdPreviewIdx" min="1" value="1" /></div>'
+          + '      </div>'
+          + '      <div id="stdProgressInfo" class="text-xs text-muted mb-3"></div>'
+          + '      <div class="flex flex-wrap gap-2">'
+          + '        <button type="button" class="btn btn-primary" id="stdBtnCetak">' + ikon('printer', 15) + ' Cetak Rentang (PDF)</button>'
+          + '        <button type="button" class="btn btn-secondary" id="stdBtnLanjutkan" style="display:none">Lanjutkan Batch Berikutnya</button>'
+          + '      </div>'
+          + '    </div>'
+          + '  </div>'
+          + '  <div class="glass-card p-5">'
+          + '    <div class="flex justify-between items-center mb-3">'
+          + '      <h3 class="h3">Pratinjau Langsung (<span id="stdTotalData">0</span> data tersedia)</h3>'
+          + '      <span class="badge badge-cyan" id="stdUkuranBadge">210 x 297 mm</span>'
+          + '    </div>'
+          + '    <div style="background:#0b1120;border:1px solid var(--border-subtle);border-radius:12px;padding:12px;overflow:auto;display:flex;justify-content:center">'
+          + '      <canvas id="stdCanvas" style="max-width:100%;height:auto;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.4)"></canvas>'
+          + '    </div>'
+          + '  </div>'
+          + '</div>';
+
+        ctx._stdSeed = d;
+      });
     },
-    afterRender: function () {
-      var seedEl = document.getElementById('stdSeedJson');
-      if (!seedEl) return;
-      var state;
-      try { state = JSON.parse(seedEl.textContent || '{}'); } catch (e) { return; }
+    afterRender: function (ctx) {
+      var state = ctx && ctx._stdSeed;
+      if (!state) return;
 
       var jenis = state.jenis || 'SURAT_JALAN';
       var ukuran = state.ukuran || [210, 297];
@@ -332,16 +332,16 @@
         var html = '';
         for (var i = 0; i < layout.length; i++) {
           var f = layout[i];
-          html += '<div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:rgba(15,23,42,.35)">'
+          html += '<div style="padding:8px;border:1px solid var(--border-subtle);border-radius:8px;background:rgba(15,23,42,.35)">'
             + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
             + '  <b style="font-size:12px">' + esc(f.key) + '</b>'
-            + '  <button type="button" class="btn btn-ghost btn-sm std-del-field" data-idx="' + i + '" style="padding:2px 6px;font-size:11px">Hapus</button>'
+            + '  <button type="button" class="btn btn-secondary btn-sm std-del-field" data-idx="' + i + '" style="padding:2px 6px;font-size:11px">Hapus</button>'
             + '</div>'
             + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:11px">'
-            + '  <label>X%<input type="number" class="inp std-f-inp" data-idx="' + i + '" data-prop="x" value="' + esc(String(f.x)) + '" /></label>'
-            + '  <label>Y%<input type="number" class="inp std-f-inp" data-idx="' + i + '" data-prop="y" value="' + esc(String(f.y)) + '" /></label>'
-            + '  <label>W%<input type="number" class="inp std-f-inp" data-idx="' + i + '" data-prop="w" value="' + esc(String(f.w)) + '" /></label>'
-            + '  <label>Size<input type="number" class="inp std-f-inp" data-idx="' + i + '" data-prop="size" value="' + esc(String(f.size || 13)) + '" /></label>'
+            + '  <label>X%<input type="number" class="form-control std-f-inp" data-idx="' + i + '" data-prop="x" value="' + esc(String(f.x)) + '" /></label>'
+            + '  <label>Y%<input type="number" class="form-control std-f-inp" data-idx="' + i + '" data-prop="y" value="' + esc(String(f.y)) + '" /></label>'
+            + '  <label>W%<input type="number" class="form-control std-f-inp" data-idx="' + i + '" data-prop="w" value="' + esc(String(f.w)) + '" /></label>'
+            + '  <label>Size<input type="number" class="form-control std-f-inp" data-idx="' + i + '" data-prop="size" value="' + esc(String(f.size || 13)) + '" /></label>'
             + '</div></div>';
         }
         fieldListEl.innerHTML = html;
@@ -369,7 +369,7 @@
           if (!Array.isArray(layout) || !layout.length) layout = defaultLayout(vars);
           var btns = document.querySelectorAll('.std-jenis-btn');
           for (var i = 0; i < btns.length; i++) {
-            btns[i].className = 'btn btn-sm std-jenis-btn ' + (btns[i].getAttribute('data-jenis') === jenis ? 'btn-primary' : 'btn-ghost');
+            btns[i].className = 'btn btn-sm std-jenis-btn ' + (btns[i].getAttribute('data-jenis') === jenis ? 'btn-primary' : 'btn-secondary');
           }
           if (inpDari) inpDari.value = '1';
           if (inpSampai) inpSampai.value = String(Math.min(10, Math.max(1, rows.length)));
@@ -381,7 +381,7 @@
             gambarPreview();
           });
         }).catch(function (err) {
-          toast((err && err.message) || 'Gagal memuat data studio.', 'err');
+          toast((err && err.message) || 'Gagal memuat data studio.', 'error');
         });
       }
 
@@ -421,9 +421,9 @@
           }).then(function (img) {
             bgImgObj = img;
             gambarPreview();
-            toast('Desain latar berhasil dimuat & dikompres.', 'ok');
+            toast('Desain latar berhasil dimuat & dikompres.', 'success');
           }).catch(function (err) {
-            toast((err && err.message) || 'Gagal memproses gambar.', 'err');
+            toast((err && err.message) || 'Gagal memproses gambar.', 'error');
           });
         });
       }
@@ -481,10 +481,10 @@
             filePNG: bgDataUrl,
             layoutJSON: JSON.stringify(layout)
           }, { sesudah: [['tpl.list', { jenis: jenis }], ['doc.data', { jenis: jenis }]] }).then(function () {
-            toast('Template disimpan.', 'ok');
+            toast('Template disimpan.', 'success');
             muatJenis(jenis);
           }).catch(function (err) {
-            toast((err && err.message) || 'Gagal menyimpan template.', 'err');
+            toast((err && err.message) || 'Gagal menyimpan template.', 'error');
           }).finally(function () {
             btnSimpanTpl.disabled = false;
           });
@@ -493,24 +493,24 @@
 
       var btnAktif = document.getElementById('stdBtnAktifkan');
       if (btnAktif) btnAktif.addEventListener('click', function () {
-        if (!tplAktif || !tplAktif.id) return toast('Pilih template tersimpan dulu.', 'warn');
+        if (!tplAktif || !tplAktif.id) return toast('Pilih template tersimpan dulu.', 'warning');
         window.T('tpl.setAktif', { id: tplAktif.id }, { sesudah: [['doc.data', { jenis: jenis }]] }).then(function () {
-          toast('Template diaktifkan.', 'ok');
+          toast('Template diaktifkan.', 'success');
           muatJenis(jenis);
-        }).catch(function (err) { toast((err && err.message) || 'Gagal.', 'err'); });
+        }).catch(function (err) { toast((err && err.message) || 'Gagal.', 'error'); });
       });
 
       var btnHapusTpl = document.getElementById('stdBtnHapusTpl');
       if (btnHapusTpl) btnHapusTpl.addEventListener('click', function () {
-        if (!tplAktif || !tplAktif.id) return toast('Pilih template tersimpan dulu.', 'warn');
+        if (!tplAktif || !tplAktif.id) return toast('Pilih template tersimpan dulu.', 'warning');
         window.T('tpl.delete', { id: tplAktif.id }, { sesudah: [['doc.data', { jenis: jenis }]] }).then(function () {
-          toast('Template dihapus.', 'ok');
+          toast('Template dihapus.', 'success');
           muatJenis(jenis);
-        }).catch(function (err) { toast((err && err.message) || 'Gagal.', 'err'); });
+        }).catch(function (err) { toast((err && err.message) || 'Gagal.', 'error'); });
       });
 
       function jalankanCetak(dari, sampai) {
-        if (!rows.length) return toast('Belum ada data untuk dicetak.', 'warn');
+        if (!rows.length) return toast('Belum ada data untuk dicetak.', 'warning');
         var a = Math.max(1, dari);
         var b = Math.min(rows.length, Math.max(a, sampai));
         var pages = [];
@@ -523,7 +523,7 @@
         sinkronInfo();
 
         var win = window.open('', '_blank');
-        if (!win) return toast('Izinkan pop-up browser untuk membuka halaman cetak.', 'warn');
+        if (!win) return toast('Izinkan pop-up browser untuk membuka halaman cetak.', 'warning');
         var imgsHtml = '';
         for (var p = 0; p < pages.length; p++) {
           imgsHtml += '<div class="pg"><img src="' + pages[p] + '" /></div>';

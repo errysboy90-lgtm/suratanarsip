@@ -471,7 +471,13 @@
       ['getMasterPejabat', {}],
       ['getJenisSuratList', {}]
     ];
-    if (window.Sesi.me.role !== 'STAFF') daftar.push(['getArsipPentingList', {}]);
+    if (window.Sesi.me.role !== 'STAFF') {
+      daftar.push(['getArsipPentingList', {}]);
+      daftar.push(['doc.data', { jenis: 'SURAT_JALAN' }]);
+    }
+    if (window.Sesi.me.role === 'SUPER_ADMIN') {
+      daftar.push(['akses.get', {}]);
+    }
     window.Data.prefetch(daftar, false);
   }
   if (window.addEventListener) window.addEventListener('hashchange', jalankanPrefetchPeran);
