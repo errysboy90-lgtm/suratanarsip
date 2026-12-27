@@ -20,6 +20,20 @@
     try { return JSON.parse(JSON.stringify(o || {})); } catch (e) { return {}; }
   }
 
+  function formatBawaan(b) {
+    if (Array.isArray(b)) return b.join(', ') || '-';
+    if (b && typeof b === 'object') {
+      var parts = [];
+      var keys = Object.keys(b);
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        parts.push(k + ': ' + b[k]);
+      }
+      return parts.join(', ') || '-';
+    }
+    return '-';
+  }
+
   R.daftar('hak-akses', {
     roles: ['SUPER_ADMIN'],
     muat: function () {
@@ -52,7 +66,7 @@
             + '    <span style="width:28px;height:28px;border-radius:8px;background:rgba(56,189,248,.12);color:#38bdf8;display:inline-flex;align-items:center;justify-content:center">' + ikon(f.icon || 'shield', 15) + '</span>'
             + '    <div>'
             + '      <div style="font-weight:600">' + esc(f.label) + '</div>'
-            + '      <div class="text-xs text-muted">ID: <code>' + esc(f.id) + '</code> &bull; Bawaan: ' + esc((f.bawaan || []).join(', ') || '-') + '</div>'
+            + '      <div class="text-xs text-muted">ID: <code>' + esc(f.id) + '</code> &bull; Bawaan: ' + esc(formatBawaan(f.bawaan)) + '</div>'
             + '    </div>'
             + '  </div>'
             + '</td>'
@@ -139,8 +153,15 @@
         var out = {};
         for (var i = 0; i < fitur.length; i++) {
           var f = fitur[i];
-          var boleh = (f.bawaan || []).indexOf(roleId) >= 0;
-          out[f.id] = boleh ? (f.ubah ? 'crud' : 'baca') : 'tidak';
+          var b = f.bawaan;
+          var lv = 'tidak';
+          if (Array.isArray(b)) {
+            lv = b.indexOf(roleId) >= 0 ? (f.ubah ? 'crud' : 'baca') : 'tidak';
+          } else if (b && typeof b === 'object') {
+            lv = b[roleId] || 'tidak';
+          }
+          if (!f.ubah && lv === 'crud') lv = 'baca';
+          out[f.id] = lv;
         }
         return out;
       }
