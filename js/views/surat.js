@@ -123,30 +123,25 @@
       var logoHtml = per.logoUrl ? '<img src="' + escH(per.logoUrl) + '" style="max-height:56px;max-width:72px;object-fit:contain" alt="Logo" />' : '';
 
       var subtotal = 0;
-      var totalBaris = Math.max(8, items.length);
-      var rowsHtml = '';
-      for (var i = 0; i < totalBaris; i++) {
-        var m = items[i];
-        if (m) {
-          var qty = Number(m.qty || 0);
-          var harga = Number(m.harga || 0);
-          var sub = qty * harga;
-          subtotal += sub;
-          rowsHtml += '<tr>' +
-            '<td class="c">' + (i + 1) + '</td>' +
-            '<td>' + escH(m.nama || '') + '</td>' +
-            '<td class="c">' + escH(String(m.qty || '')) + '</td>' +
-            '<td class="c">' + escH(m.satuan || '') + '</td>' +
-            '<td class="r">' + (harga ? rpNota(harga) : '') + '</td>' +
-            '<td class="r">' + (sub ? rpNota(sub) : '') + '</td>' +
-            '</tr>';
-        } else {
-          rowsHtml += '<tr><td class="c">' + (i + 1) + '</td><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>';
-        }
-      }
+      var rowsHtml = items.map(function (m, i) {
+        var qty = Number(m.qty || 0);
+        var harga = Number(m.harga || 0);
+        var sub = qty * harga;
+        subtotal += sub;
+        return '<tr>' +
+          '<td class="c">' + (i + 1) + '</td>' +
+          '<td>' + escH(m.nama || '') + '</td>' +
+          '<td class="c">' + escH(String(m.qty || '')) + '</td>' +
+          '<td class="c">' + escH(m.satuan || '') + '</td>' +
+          '<td class="r">' + (harga ? rpNota(harga) : 'Rp 0') + '</td>' +
+          '<td class="r">' + (sub ? rpNota(sub) : 'Rp 0') + '</td>' +
+          '</tr>';
+      }).join('');
       var diskon = Number(det.diskon || 0);
-      var ppn = Number(det.ppn || 0);
-      var totalAkhir = Math.max(0, subtotal - diskon + ppn);
+      var dpp = Math.max(0, subtotal - diskon);
+      var dppLainnya = det.dppLainnya !== undefined && det.dppLainnya !== '' ? Number(det.dppLainnya || 0) : Math.round((dpp * 11) / 12);
+      var ppn = det.ppn !== undefined && det.ppn !== '' ? Number(det.ppn || 0) : Math.round(dppLainnya * 0.12);
+      var totalAkhir = Math.max(0, dpp + ppn);
       var catLines = String(det.catatan || NOTA_CATATAN_DEFAULT).split(/\r?\n/).filter(Boolean).map(function (l) {
         return '<div>' + escH(l) + '</div>';
       }).join('');
@@ -209,16 +204,17 @@
         '  </tbody></table>' +
         '</div>' +
         '<table class="tbl-items"><thead><tr>' +
-        '  <th style="width:6%">No.</th><th style="width:42%">Nama Barang &amp; Spesifikasi</th><th style="width:9%">Qty</th><th style="width:11%">Satuan</th><th style="width:15%">Harga Satuan</th><th style="width:17%">Subtotal</th>' +
+        '  <th style="width:6%">No.</th><th style="width:39%">Nama Barang &amp; Spesifikasi</th><th style="width:12%">Qty</th><th style="width:11%">Satuan</th><th style="width:15%">Harga Satuan</th><th style="width:17%">Subtotal</th>' +
         '</tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
         '<div class="bottom-grid">' +
         '  <div class="cat-col"><h4>Catatan &amp; Ketentuan:</h4>' + catLines +
         '    <div class="tf-box"><b>Pembayaran via Transfer:</b> ' + escH(det.infoTransfer || '-') + '</div>' +
         '  </div>' +
         '  <div class="tot-col"><table class="tbl-tot">' +
-        '    <tr><td class="k">Subtotal</td><td class="v">' + rpNota(subtotal) + '</td></tr>' +
-        '    <tr><td class="k">Diskon</td><td class="v">' + (diskon ? rpNota(diskon) : 'Rp 0') + '</td></tr>' +
-        '    <tr><td class="k">PPN</td><td class="v">' + (ppn ? rpNota(ppn) : 'Rp 0') + '</td></tr>' +
+        '    <tr><td class="k">DPP / Subtotal</td><td class="v">' + rpNota(subtotal) + '</td></tr>' +
+        (diskon > 0 ? '    <tr><td class="k">Diskon</td><td class="v">' + rpNota(diskon) + '</td></tr>' : '') +
+        '    <tr><td class="k">DPP Lainnya (11/12)</td><td class="v">' + rpNota(dppLainnya) + '</td></tr>' +
+        '    <tr><td class="k">PPN 12%</td><td class="v">' + rpNota(ppn) + '</td></tr>' +
         '    <tr class="grand"><td>TOTAL AKHIR</td><td style="text-align:right">' + rpNota(totalAkhir) + '</td></tr>' +
         '  </table></div>' +
         '</div>' +
@@ -609,16 +605,17 @@
                 '  </div>' +
                 '  <div class="form-group"><label class="form-label">Perihal / Keterangan Ringkas</label><input id="sk-ed-perihal" class="form-control" value="' + window.esc(r.perihal || '') + '" required /></div>' +
                 '  <div class="mb-2 flex items-center justify-between"><label class="form-label" style="margin:0">Daftar Barang &amp; Spesifikasi</label><button type="button" class="btn btn-secondary btn-sm" id="btn-nt-ed-add">+ Tambah Barang</button></div>' +
-                '  <div class="table-wrap mb-3"><table class="table"><thead><tr><th>Nama Barang &amp; Spesifikasi</th><th style="width:90px">Qty</th><th style="width:95px">Satuan</th><th style="width:130px">Harga Satuan</th><th style="width:130px">Subtotal</th><th style="width:42px"></th></tr></thead><tbody id="nt-ed-body"></tbody></table></div>' +
+                '  <div class="table-wrap mb-3"><table class="table"><thead><tr><th>Nama Barang &amp; Spesifikasi</th><th style="width:130px;min-width:115px">Qty</th><th style="width:95px">Satuan</th><th style="width:135px">Harga Satuan</th><th style="width:135px">Subtotal</th><th style="width:42px"></th></tr></thead><tbody id="nt-ed-body"></tbody></table></div>' +
                 '  <div class="grid grid-2 gap-3 mb-3">' +
                 '    <div>' +
-                '      <div class="form-group"><label class="form-label">Catatan &amp; Ketentuan</label><textarea id="nt-ed-catatan" class="form-control" rows="3">' + window.esc(nd.catatan || NOTA_CATATAN_DEFAULT) + '</textarea></div>' +
+                '      <div class="form-group"><label class="form-label">Catatan &amp; Ketentuan</label><textarea id="nt-ed-catatan" class="form-control" rows="4">' + window.esc(nd.catatan || NOTA_CATATAN_DEFAULT) + '</textarea></div>' +
                 '      <div class="form-group"><label class="form-label">Pembayaran via Transfer</label><input id="nt-ed-transfer" class="form-control" value="' + window.esc(nd.infoTransfer || '') + '" placeholder="Mis. Bank BCA 1234567890 a.n. PT ..." /></div>' +
                 '    </div>' +
                 '    <div class="glass-card p-3">' +
-                '      <div class="flex justify-between text-sm mb-2"><span>Subtotal</span><b id="nt-ed-sub" class="font-mono">Rp 0</b></div>' +
+                '      <div class="flex justify-between text-sm mb-2"><span>DPP / Subtotal</span><b id="nt-ed-sub" class="font-mono">Rp 0</b></div>' +
                 '      <div class="form-group"><label class="form-label">Diskon (Rp)</label><input type="number" id="nt-ed-diskon" class="form-control" min="0" value="' + window.esc(String(nd.diskon || 0)) + '" /></div>' +
-                '      <div class="form-group"><label class="form-label">PPN (Rp) <button type="button" class="btn btn-secondary btn-sm" id="nt-ed-ppn11" style="padding:1px 6px;font-size:10px;margin-left:6px">11%</button> <button type="button" class="btn btn-secondary btn-sm" id="nt-ed-ppn12" style="padding:1px 6px;font-size:10px">12%</button></label><input type="number" id="nt-ed-ppn" class="form-control" min="0" value="' + window.esc(String(nd.ppn || 0)) + '" /></div>' +
+                '      <div class="form-group"><label class="form-label">DPP Lainnya (Rp) <span class="text-xs text-muted">(Otomatis 11/12 DPP)</span></label><input type="number" id="nt-ed-dpplain" class="form-control" min="0" value="' + (nd.dppLainnya !== undefined && nd.dppLainnya !== '' ? window.esc(String(nd.dppLainnya)) : '') + '" placeholder="Otomatis 11/12 DPP" /></div>' +
+                '      <div class="form-group"><label class="form-label">PPN 12% (Rp) <button type="button" class="btn btn-secondary btn-sm" id="nt-ed-ppn0" style="padding:1px 6px;font-size:10px;margin-left:6px">Tanpa PPN</button> <button type="button" class="btn btn-secondary btn-sm" id="nt-ed-ppnauto" style="padding:1px 6px;font-size:10px">Otomatis 12%</button></label><input type="number" id="nt-ed-ppn" class="form-control" min="0" value="' + (nd.ppn !== undefined && nd.ppn !== '' ? window.esc(String(nd.ppn)) : '') + '" placeholder="Otomatis 12% x DPP Lainnya" /></div>' +
                 '      <div class="flex justify-between items-center p-2" style="border-radius:8px;background:rgba(30,58,95,.65);border:1px solid #c89b3c"><span style="color:#eab308;font-weight:700">TOTAL AKHIR</span><b id="nt-ed-total" class="font-mono" style="color:#eab308;font-size:15px">Rp 0</b></div>' +
                 '    </div>' +
                 '  </div>' +
@@ -634,7 +631,9 @@
                 '</form>',
                 function () {
                   var tbody = document.getElementById('nt-ed-body');
-                  function hitungEd() {
+                  var edDppLainInp = document.getElementById('nt-ed-dpplain');
+                  var edPpnInp = document.getElementById('nt-ed-ppn');
+                  function hitungEd(autoTax) {
                     var sub = 0;
                     Array.prototype.slice.call(tbody.querySelectorAll('tr')).forEach(function (tr) {
                       var q = Number(tr.querySelector('.nt-ed-q').value || 0);
@@ -644,32 +643,46 @@
                       tr.querySelector('.nt-ed-s').textContent = rpNota(s);
                     });
                     var dsk = Number(document.getElementById('nt-ed-diskon').value || 0);
-                    var ppn = Number(document.getElementById('nt-ed-ppn').value || 0);
+                    var dpp = Math.max(0, sub - dsk);
+                    if (autoTax) {
+                      var dlAuto = dpp > 0 ? Math.round((dpp * 11) / 12) : 0;
+                      edDppLainInp.value = dlAuto;
+                      edPpnInp.value = dlAuto > 0 ? Math.round(dlAuto * 0.12) : 0;
+                    }
+                    var dl = Number(edDppLainInp.value || 0);
+                    var ppn = Number(edPpnInp.value || 0);
                     document.getElementById('nt-ed-sub').textContent = rpNota(sub);
-                    document.getElementById('nt-ed-total').textContent = rpNota(Math.max(0, sub - dsk + ppn));
-                    return { sub: sub, dsk: dsk, ppn: ppn };
+                    document.getElementById('nt-ed-total').textContent = rpNota(Math.max(0, dpp + ppn));
+                    return { sub: sub, dsk: dsk, dpp: dpp, dl: dl, ppn: ppn };
                   }
-                  function addEdNtRow(m) {
+                  function addEdNtRow(m, skipAuto) {
                     var tr = document.createElement('tr');
                     tr.innerHTML =
                       '<td><input class="form-control nt-ed-n" value="' + window.esc((m && m.nama) || '') + '" placeholder="Nama barang & spesifikasi" /></td>' +
-                      '<td><input type="number" class="form-control nt-ed-q" value="' + window.esc((m && m.qty) || 1) + '" min="0" /></td>' +
+                      '<td><input type="number" class="form-control nt-ed-q" style="min-width:95px" value="' + window.esc((m && m.qty) || 1) + '" min="0" /></td>' +
                       '<td><input class="form-control nt-ed-u" value="' + window.esc((m && m.satuan) || 'Pcs') + '" /></td>' +
                       '<td><input type="number" class="form-control nt-ed-h" value="' + window.esc((m && m.harga) || 0) + '" min="0" /></td>' +
                       '<td class="font-mono nowrap nt-ed-s" style="vertical-align:middle">Rp 0</td>' +
                       '<td><button type="button" class="btn btn-danger btn-sm nt-ed-del">&times;</button></td>';
-                    tr.querySelector('.nt-ed-q').oninput = hitungEd;
-                    tr.querySelector('.nt-ed-h').oninput = hitungEd;
-                    tr.querySelector('.nt-ed-del').onclick = function () { if (tbody.children.length > 1) { tr.remove(); hitungEd(); } };
+                    tr.querySelector('.nt-ed-q').oninput = function () { hitungEd(true); };
+                    tr.querySelector('.nt-ed-h').oninput = function () { hitungEd(true); };
+                    tr.querySelector('.nt-ed-del').onclick = function () { if (tbody.children.length > 1) { tr.remove(); hitungEd(true); } };
                     tbody.appendChild(tr);
-                    hitungEd();
+                    hitungEd(!skipAuto);
                   }
-                  ((nd.items && nd.items.length) ? nd.items : [{}]).forEach(addEdNtRow);
-                  document.getElementById('btn-nt-ed-add').onclick = function () { addEdNtRow({}); };
-                  document.getElementById('nt-ed-diskon').oninput = hitungEd;
-                  document.getElementById('nt-ed-ppn').oninput = hitungEd;
-                  document.getElementById('nt-ed-ppn11').onclick = function () { var c = hitungEd(); document.getElementById('nt-ed-ppn').value = Math.round(Math.max(0, c.sub - c.dsk) * 0.11); hitungEd(); };
-                  document.getElementById('nt-ed-ppn12').onclick = function () { var c = hitungEd(); document.getElementById('nt-ed-ppn').value = Math.round(Math.max(0, c.sub - c.dsk) * 0.12); hitungEd(); };
+                  var hadSavedTax = (nd.dppLainnya !== undefined && nd.dppLainnya !== '') || (nd.ppn !== undefined && nd.ppn !== '');
+                  ((nd.items && nd.items.length) ? nd.items : [{}]).forEach(function (m) { addEdNtRow(m, hadSavedTax); });
+                  hitungEd(!hadSavedTax);
+                  document.getElementById('btn-nt-ed-add').onclick = function () { addEdNtRow({}, false); };
+                  document.getElementById('nt-ed-diskon').oninput = function () { hitungEd(true); };
+                  edDppLainInp.oninput = function () {
+                    var dl = Number(edDppLainInp.value || 0);
+                    edPpnInp.value = dl > 0 ? Math.round(dl * 0.12) : 0;
+                    hitungEd(false);
+                  };
+                  edPpnInp.oninput = function () { hitungEd(false); };
+                  document.getElementById('nt-ed-ppn0').onclick = function () { edPpnInp.value = 0; hitungEd(false); };
+                  document.getElementById('nt-ed-ppnauto').onclick = function () { hitungEd(true); };
                   window.bindDropzone('sk-ed', 10, function (url) { document.getElementById('sk-ed-scan').value = url; });
 
                   function kumpulDetailEd() {
@@ -693,7 +706,8 @@
                       noPo: document.getElementById('nt-ed-po').value.trim(),
                       items: items,
                       diskon: Number(document.getElementById('nt-ed-diskon').value || 0),
-                      ppn: Number(document.getElementById('nt-ed-ppn').value || 0),
+                      dppLainnya: Number(edDppLainInp.value || 0),
+                      ppn: Number(edPpnInp.value || 0),
                       catatan: document.getElementById('nt-ed-catatan').value,
                       infoTransfer: document.getElementById('nt-ed-transfer').value.trim(),
                       penerima: document.getElementById('nt-ed-penerima').value.trim(),
@@ -980,16 +994,17 @@
           '        <label class="form-label" style="margin:0">Daftar Barang &amp; Spesifikasi</label>' +
           '        <button type="button" class="btn btn-secondary btn-sm" id="btn-nt-add-row">+ Tambah Barang</button>' +
           '      </div>' +
-          '      <div class="table-wrap mb-3"><table class="table"><thead><tr><th>Nama Barang &amp; Spesifikasi</th><th style="width:90px">Qty</th><th style="width:95px">Satuan</th><th style="width:135px">Harga Satuan</th><th style="width:135px">Subtotal</th><th style="width:44px"></th></tr></thead><tbody id="nt-items-body"></tbody></table></div>' +
+          '      <div class="table-wrap mb-3"><table class="table"><thead><tr><th>Nama Barang &amp; Spesifikasi</th><th style="width:130px;min-width:115px">Qty</th><th style="width:95px">Satuan</th><th style="width:135px">Harga Satuan</th><th style="width:135px">Subtotal</th><th style="width:44px"></th></tr></thead><tbody id="nt-items-body"></tbody></table></div>' +
           '      <div class="grid grid-2 gap-3 mb-3">' +
           '        <div>' +
           '          <div class="form-group"><label class="form-label">Catatan &amp; Ketentuan</label><textarea id="nt-catatan" class="form-control" rows="4">' + window.esc(NOTA_CATATAN_DEFAULT) + '</textarea></div>' +
           '          <div class="form-group"><label class="form-label">Pembayaran via Transfer</label><input id="nt-transfer" class="form-control" placeholder="Mis. Bank Mandiri / BCA No. Rek ... a.n. ..." /></div>' +
           '        </div>' +
           '        <div class="glass-card p-3">' +
-          '          <div class="flex justify-between text-sm mb-2"><span>Subtotal</span><b id="nt-sub-txt" class="font-mono">Rp 0</b></div>' +
+          '          <div class="flex justify-between text-sm mb-2"><span>DPP / Subtotal</span><b id="nt-sub-txt" class="font-mono">Rp 0</b></div>' +
           '          <div class="form-group"><label class="form-label">Diskon (Rp)</label><input type="number" id="nt-diskon" class="form-control" min="0" value="0" /></div>' +
-          '          <div class="form-group"><label class="form-label">PPN (Rp) <button type="button" class="btn btn-secondary btn-sm" id="nt-ppn-0" style="padding:1px 6px;font-size:10px;margin-left:6px">0%</button> <button type="button" class="btn btn-secondary btn-sm" id="nt-ppn-11" style="padding:1px 6px;font-size:10px">11%</button> <button type="button" class="btn btn-secondary btn-sm" id="nt-ppn-12" style="padding:1px 6px;font-size:10px">12%</button></label><input type="number" id="nt-ppn" class="form-control" min="0" value="0" /></div>' +
+          '          <div class="form-group"><label class="form-label">DPP Lainnya (Rp) <span class="text-xs text-muted">(Otomatis 11/12 DPP)</span></label><input type="number" id="nt-dpplain" class="form-control" min="0" placeholder="Otomatis 11/12 DPP" /></div>' +
+          '          <div class="form-group"><label class="form-label">PPN 12% (Rp) <button type="button" class="btn btn-secondary btn-sm" id="nt-ppn-0" style="padding:1px 6px;font-size:10px;margin-left:6px">Tanpa PPN</button> <button type="button" class="btn btn-secondary btn-sm" id="nt-ppn-auto" style="padding:1px 6px;font-size:10px">Otomatis 12%</button></label><input type="number" id="nt-ppn" class="form-control" min="0" placeholder="Otomatis 12% x DPP Lainnya" /></div>' +
           '          <div class="flex justify-between items-center p-3" style="border-radius:10px;background:rgba(30,58,95,.75);border:1px solid #c89b3c"><span style="color:#eab308;font-weight:700">TOTAL AKHIR</span><b id="nt-total-txt" class="font-mono" style="color:#eab308;font-size:16px">Rp 0</b></div>' +
           '        </div>' +
           '      </div>' +
@@ -1022,8 +1037,8 @@
       var bulkArea = document.getElementById('sj-bulk-area');
       var kepadaEl = document.getElementById('sk-kepada');
 
-      function hitungNota() {
-        if (!ntBody) return { sub: 0, dsk: 0, ppn: 0 };
+      function hitungNota(autoTax) {
+        if (!ntBody) return { sub: 0, dsk: 0, dpp: 0, dl: 0, ppn: 0 };
         var sub = 0;
         Array.prototype.slice.call(ntBody.querySelectorAll('tr')).forEach(function (tr) {
           var q = Number(tr.querySelector('.nt-q').value || 0);
@@ -1033,12 +1048,21 @@
           tr.querySelector('.nt-s').textContent = rpNota(s);
         });
         var dsk = Number((document.getElementById('nt-diskon') || {}).value || 0);
-        var ppn = Number((document.getElementById('nt-ppn') || {}).value || 0);
+        var dpp = Math.max(0, sub - dsk);
+        var dlInp = document.getElementById('nt-dpplain');
+        var ppnInp = document.getElementById('nt-ppn');
+        if (autoTax !== false) {
+          var dlAuto = dpp > 0 ? Math.round((dpp * 11) / 12) : 0;
+          if (dlInp) dlInp.value = dlAuto > 0 ? dlAuto : '';
+          if (ppnInp) ppnInp.value = dlAuto > 0 ? Math.round(dlAuto * 0.12) : '';
+        }
+        var dl = Number((dlInp || {}).value || 0);
+        var ppn = Number((ppnInp || {}).value || 0);
         var subEl = document.getElementById('nt-sub-txt');
         var totEl = document.getElementById('nt-total-txt');
         if (subEl) subEl.textContent = rpNota(sub);
-        if (totEl) totEl.textContent = rpNota(Math.max(0, sub - dsk + ppn));
-        return { sub: sub, dsk: dsk, ppn: ppn };
+        if (totEl) totEl.textContent = rpNota(Math.max(0, dpp + ppn));
+        return { sub: sub, dsk: dsk, dpp: dpp, dl: dl, ppn: ppn };
       }
 
       function addNtRow(nama, qty, sat, harga) {
@@ -1046,16 +1070,16 @@
         var tr = document.createElement('tr');
         tr.innerHTML =
           '<td><input class="form-control nt-n" value="' + window.esc(nama || '') + '" placeholder="Nama barang & spesifikasi" /></td>' +
-          '<td><input type="number" class="form-control nt-q" value="' + window.esc(qty || 1) + '" min="0" /></td>' +
+          '<td><input type="number" class="form-control nt-q" style="min-width:95px" value="' + window.esc(qty || 1) + '" min="0" /></td>' +
           '<td><input class="form-control nt-u" value="' + window.esc(sat || 'Pcs') + '" placeholder="Pcs/Rim" /></td>' +
           '<td><input type="number" class="form-control nt-h" value="' + window.esc(harga || 0) + '" min="0" /></td>' +
           '<td class="font-mono nowrap nt-s" style="vertical-align:middle">Rp 0</td>' +
           '<td><button type="button" class="btn btn-danger btn-sm nt-del">&times;</button></td>';
-        tr.querySelector('.nt-q').oninput = hitungNota;
-        tr.querySelector('.nt-h').oninput = hitungNota;
-        tr.querySelector('.nt-del').onclick = function () { if (ntBody.children.length > 1) { tr.remove(); hitungNota(); } };
+        tr.querySelector('.nt-q').oninput = function () { hitungNota(true); };
+        tr.querySelector('.nt-h').oninput = function () { hitungNota(true); };
+        tr.querySelector('.nt-del').onclick = function () { if (ntBody.children.length > 1) { tr.remove(); hitungNota(true); } };
         ntBody.appendChild(tr);
-        hitungNota();
+        hitungNota(true);
       }
 
       function collectNotaDetail() {
@@ -1079,6 +1103,7 @@
           noPo: ((document.getElementById('nt-po') || {}).value || '').trim(),
           items: items,
           diskon: Number((document.getElementById('nt-diskon') || {}).value || 0),
+          dppLainnya: Number((document.getElementById('nt-dpplain') || {}).value || 0),
           ppn: Number((document.getElementById('nt-ppn') || {}).value || 0),
           catatan: (document.getElementById('nt-catatan') || {}).value || NOTA_CATATAN_DEFAULT,
           infoTransfer: ((document.getElementById('nt-transfer') || {}).value || '').trim(),
@@ -1126,11 +1151,16 @@
       if (btnAddMat) btnAddMat.onclick = function () { addMatRow('', 1, 'Unit', ''); };
       var btnAddNt = document.getElementById('btn-nt-add-row');
       if (btnAddNt) btnAddNt.onclick = function () { addNtRow('', 1, 'Pcs', 0); };
-      if (document.getElementById('nt-diskon')) document.getElementById('nt-diskon').oninput = hitungNota;
-      if (document.getElementById('nt-ppn')) document.getElementById('nt-ppn').oninput = hitungNota;
-      if (document.getElementById('nt-ppn-0')) document.getElementById('nt-ppn-0').onclick = function () { document.getElementById('nt-ppn').value = 0; hitungNota(); };
-      if (document.getElementById('nt-ppn-11')) document.getElementById('nt-ppn-11').onclick = function () { var c = hitungNota(); document.getElementById('nt-ppn').value = Math.round(Math.max(0, c.sub - c.dsk) * 0.11); hitungNota(); };
-      if (document.getElementById('nt-ppn-12')) document.getElementById('nt-ppn-12').onclick = function () { var c = hitungNota(); document.getElementById('nt-ppn').value = Math.round(Math.max(0, c.sub - c.dsk) * 0.12); hitungNota(); };
+      if (document.getElementById('nt-diskon')) document.getElementById('nt-diskon').oninput = function () { hitungNota(true); };
+      if (document.getElementById('nt-dpplain')) document.getElementById('nt-dpplain').oninput = function () {
+        var dl = Number(this.value || 0);
+        var ppnInp = document.getElementById('nt-ppn');
+        if (ppnInp) ppnInp.value = dl > 0 ? Math.round(dl * 0.12) : 0;
+        hitungNota(false);
+      };
+      if (document.getElementById('nt-ppn')) document.getElementById('nt-ppn').oninput = function () { hitungNota(false); };
+      if (document.getElementById('nt-ppn-0')) document.getElementById('nt-ppn-0').onclick = function () { document.getElementById('nt-ppn').value = 0; hitungNota(false); };
+      if (document.getElementById('nt-ppn-auto')) document.getElementById('nt-ppn-auto').onclick = function () { hitungNota(true); };
       if (document.getElementById('btn-nt-preview-print')) document.getElementById('btn-nt-preview-print').onclick = previewCetakNotaForm;
       if (btnPrintNota) btnPrintNota.onclick = previewCetakNotaForm;
       if (bulkChk) bulkChk.onchange = function () {
