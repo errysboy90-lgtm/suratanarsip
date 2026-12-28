@@ -377,6 +377,7 @@
           '        <div><div class="text-xs text-muted">e-SURAT UMKM &rsaquo; <span id="topbar-breadcrumb" style="color:var(--primary)">Dashboard</span></div><div class="h3" style="font-size:1rem">Selamat Datang, ' + window.esc(perusahaan) + '!</div></div>' +
           '      </div>' +
           '      <div class="flex items-center gap-2">' +
+          '        <button type="button" class="btn-icon" id="btn-toggle-theme" title="Ganti Mode Gelap / Terang" aria-label="Ganti Mode Gelap atau Terang"></button>' +
           '        <button type="button" class="btn-icon" id="btn-refresh-page" title="Segarkan Data">' + window.ikon('refresh', 17) + '</button>' +
           '        <a href="#/arsip-radar" class="btn-icon" style="position:relative" title="Notifikasi Radar Tenggat">' + window.ikon('bell', 18) + (boot.radarCount ? '<span style="position:absolute;top:-4px;right:-4px;background:var(--error-container);color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 4px">' + boot.radarCount + '</span>' : '') + '</a>' +
           '        <a href="#/pengaturan" class="flex items-center gap-2" style="text-decoration:none;background:var(--surface-high);border:1px solid var(--outline-variant);border-radius:999px;padding:4px 12px 4px 4px">' +
@@ -405,6 +406,11 @@
           window.Router.muatUlang();
           window.Toast.show('Menyegarkan data terbaru...', 'info');
         };
+        var btnTheme = document.getElementById('btn-toggle-theme');
+        if (btnTheme && window.Theme) {
+          window.Theme.syncButton(btnTheme);
+          btnTheme.onclick = function () { window.Theme.toggle(); window.Theme.syncButton(btnTheme); };
+        }
       }
 
       document.querySelectorAll('[data-nav]').forEach(function (el) {
@@ -419,6 +425,36 @@
       });
     }
   };
+
+  window.Theme = {
+    KEY: 'esurat_theme_mode',
+    IKON_SUN: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
+    IKON_MOON: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    current: function () {
+      try { return localStorage.getItem(this.KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; }
+    },
+    apply: function (mode) {
+      var m = mode === 'dark' ? 'dark' : 'light';
+      if (typeof document !== 'undefined' && document.documentElement) {
+        document.documentElement.setAttribute('data-theme', m);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', m === 'dark' ? '#121a28' : '#98FF98');
+      }
+      try { localStorage.setItem(this.KEY, m); } catch (e) {}
+      return m;
+    },
+    toggle: function () {
+      var next = this.current() === 'dark' ? 'light' : 'dark';
+      return this.apply(next);
+    },
+    syncButton: function (btn) {
+      if (!btn) return;
+      var isDark = this.current() === 'dark';
+      btn.innerHTML = isDark ? this.IKON_SUN : this.IKON_MOON;
+      btn.title = isDark ? 'Ubah ke Mode Terang (Light Mode)' : 'Ubah ke Mode Gelap (Dark Mode)';
+    }
+  };
+  window.Theme.apply(window.Theme.current());
 
   var _lastBootRefresh = 0;
   window.App = {
