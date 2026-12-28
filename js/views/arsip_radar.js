@@ -11,27 +11,33 @@
         var arsip = res[0] || [], radar = res[1] || [];
         var isSuper = window.Sesi.me && window.Sesi.me.role === 'SUPER_ADMIN';
 
+        var todayIso = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
         var radarCards = radar.map(function (r) {
           var isExpired = r.sisaHari < 0;
           var cls = r.sisaHari <= 7 ? 'badge-red' : r.sisaHari <= 30 ? 'badge-amber' : 'badge-cyan';
           var badgeLabel = isExpired ? ('EXPIRED (' + Math.abs(r.sisaHari) + ' hr lalu)') : ('H-' + r.sisaHari);
-          var cardStyle = isExpired ? 'background:rgba(147,0,10,0.28);border-color:rgba(239,68,68,0.85)' : '';
-          var titleStyle = isExpired ? 'color:#ff8a80' : '';
+          var cardStyle = isExpired ? 'background:#FF0000;border-color:#FF0000;color:#ffffff' : '';
+          var titleStyle = isExpired ? 'color:#ffffff' : '';
+          var subStyle = isExpired ? 'color:#ffffff' : '';
+          var badgeInline = isExpired ? 'background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff' : '';
           return '<div class="glass-card p-4 flex items-center justify-between gap-3" style="' + cardStyle + '">' +
-            '<div><div class="flex items-center gap-2 mb-1"><span class="badge ' + cls + '">' + badgeLabel + '</span><span class="text-xs text-muted">' + window.esc(r.sumber.replace('_', ' ')) + '</span></div>' +
-            '<div class="h3" style="' + titleStyle + '">' + window.esc(r.judul) + '</div><div class="text-xs font-mono" style="color:' + (isExpired ? 'var(--error)' : 'var(--text-muted)') + '">' + window.esc(r.nomor) + ' &bull; Berakhir: ' + window.esc(window.fmtTgl(r.tanggalBerakhir)) + '</div></div>' +
-            '<div class="text-xs text-muted">Notif: <b>' + window.esc(r.lastNotifiedStage || 'Belum') + '</b></div>' +
+            '<div><div class="flex items-center gap-2 mb-1"><span class="badge ' + cls + '" style="' + badgeInline + '">' + badgeLabel + '</span><span class="text-xs" style="' + (subStyle || 'color:var(--text-muted)') + '">' + window.esc(r.sumber.replace('_', ' ')) + '</span></div>' +
+            '<div class="h3" style="' + titleStyle + '">' + window.esc(r.judul) + '</div><div class="text-xs font-mono" style="' + (subStyle || 'color:var(--text-muted)') + '">' + window.esc(r.nomor) + ' &bull; Berakhir: ' + window.esc(window.fmtTgl(r.tanggalBerakhir)) + '</div></div>' +
+            '<div class="text-xs" style="' + (subStyle || 'color:var(--text-muted)') + '">Notif: <b>' + window.esc(r.lastNotifiedStage || 'Belum') + '</b></div>' +
             '</div>';
         }).join('') || '<div class="glass-card p-5 text-sm text-muted">Semua kontrak dan arsip aman (tidak ada tenggat <= 90 hari).</div>';
 
         var trs = arsip.map(function (a) {
           var kCls = a.klasifikasi === 'RAHASIA' ? 'badge-red' : a.klasifikasi === 'INTERNAL' ? 'badge-purple' : 'badge-emerald';
-          return '<tr>' +
+          var isExp = a.tanggalBerakhir && String(a.tanggalBerakhir).slice(0, 10) < todayIso;
+          var trStyle = isExp ? ' style="background:#FF0000;color:#ffffff"' : '';
+          var expBadgeStyle = isExp ? ' style="background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff"' : '';
+          return '<tr' + trStyle + '>' +
             '<td><b>' + window.esc(a.judulDokumen) + '</b></td>' +
             '<td>' + window.esc(a.jenisDokumen) + '</td>' +
             '<td class="font-mono">' + window.esc(a.nomorDokumen) + '</td>' +
-            '<td>' + window.esc(window.fmtTgl(a.tanggalBerakhir)) + '</td>' +
-            '<td><span class="badge ' + kCls + '">' + window.esc(a.klasifikasi) + '</span></td>' +
+            '<td class="nowrap"><b>' + window.esc(window.fmtTgl(a.tanggalBerakhir)) + '</b>' + (isExp ? ' <span class="badge badge-red" style="background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff">EXPIRED</span>' : '') + '</td>' +
+            '<td><span class="badge ' + kCls + '"' + expBadgeStyle + '>' + window.esc(a.klasifikasi) + '</span></td>' +
             '<td><div class="flex gap-2">' +
             '<button type="button" class="btn btn-secondary btn-sm btn-view-arsip" title="Lihat Detail" data-id="' + window.esc(a.id) + '">' + window.ikon('eye', 14) + '</button>' +
             '<button type="button" class="btn btn-secondary btn-sm btn-edit-arsip" title="Edit" data-id="' + window.esc(a.id) + '">' + window.ikon('edit', 14) + '</button>' +

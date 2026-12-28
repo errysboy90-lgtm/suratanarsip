@@ -95,16 +95,19 @@
           var badgeText = isExpired ? 'EXPIRED' : ('H-' + r.sisaHari);
           var tempoText = isExpired ? ('Berakhir ' + Math.abs(r.sisaHari) + ' Hari Lalu') : (r.sisaHari === 0 ? 'Jatuh Tempo Hari Ini!' : ('Jatuh Tempo: ' + r.sisaHari + ' Hari Lagi'));
           var cardStyle = isExpired
-            ? 'background:rgba(147,0,10,0.28);border-color:rgba(239,68,68,0.85)'
+            ? 'background:#FF0000;border-color:#FF0000;color:#ffffff'
             : ('border-color:' + (isUrgent ? 'rgba(255,180,171,0.4)' : 'rgba(208,188,255,0.35)'));
-          var titleStyle = isExpired ? 'color:#ff8a80;' : '';
+          var badgeInline = isExpired ? 'background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff' : '';
+          var tempoColor = isExpired ? '#ffffff' : (isUrgent ? 'var(--error)' : 'var(--text-muted)');
+          var titleStyle = isExpired ? 'color:#ffffff;' : '';
+          var btnStyle = isExpired ? 'background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff' : '';
           var fallbackRoute = r.sumber === 'KONTRAK_KELUAR' ? '#/kontrak-keluar' : r.sumber === 'KONTRAK_MASUK' ? '#/kontrak-masuk' : '#/arsip-radar';
           var viewHref = r.scanUrl ? window.esc(r.scanUrl) : fallbackRoute;
           var viewTarget = r.scanUrl ? ' target="_blank" rel="noopener"' : '';
           return '<div class="p-3 glass-card mb-2 flex items-center justify-between gap-3" style="' + cardStyle + '">' +
-            '<div style="min-width:0"><div class="flex items-center gap-2 mb-1"><span class="badge ' + badge + '">' + badgeText + '</span><span class="text-xs" style="color:' + (isUrgent ? 'var(--error)' : 'var(--text-muted)') + ';font-weight:' + (isExpired ? '600' : '400') + '">' + tempoText + '</span></div>' +
+            '<div style="min-width:0"><div class="flex items-center gap-2 mb-1"><span class="badge ' + badge + '" style="' + badgeInline + '">' + badgeText + '</span><span class="text-xs" style="color:' + tempoColor + ';font-weight:' + (isExpired ? '700' : '400') + '">' + tempoText + '</span></div>' +
             '<div class="text-sm" style="' + titleStyle + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>' + window.esc(r.judul) + '</b></div></div>' +
-            '<a href="' + viewHref + '"' + viewTarget + ' class="btn btn-secondary btn-sm">View</a>' +
+            '<a href="' + viewHref + '"' + viewTarget + ' class="btn btn-secondary btn-sm" style="' + btnStyle + '">View</a>' +
             '</div>';
         }).join('') || '<p class="text-sm text-muted">Tidak ada tenggat mendesak dalam 90 hari.</p>';
 

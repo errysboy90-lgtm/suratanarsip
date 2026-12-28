@@ -2,8 +2,12 @@
 // MODUL STITCH: Kontrak Keluar (List & Form) + Kontrak Masuk (List & Form)
 // ============================================================================
 (function () {
-  function badgeStatus(st) {
-    if (st === 'BERAKHIR') return '<span class="badge badge-red">BERAKHIR</span>';
+  function isKontrakExp(r) {
+    var todayIso = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    return r.status === 'BERAKHIR' || (r.tanggalBerakhir && String(r.tanggalBerakhir).slice(0, 10) < todayIso);
+  }
+  function badgeStatus(st, isExp) {
+    if (st === 'BERAKHIR' || isExp) return '<span class="badge badge-red" style="background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff">BERAKHIR</span>';
     if (st === 'AKAN_BERAKHIR') return '<span class="badge badge-amber">AKAN BERAKHIR</span>';
     return '<span class="badge badge-emerald">AKTIF</span>';
   }
@@ -16,17 +20,21 @@
         if (ctx.basi()) return;
         var canEdit = window.Sesi.me && window.Sesi.me.role !== 'STAFF';
         var trs = rows.map(function (r) {
-          return '<tr>' +
-            '<td class="font-mono table-code">' + window.esc(r.nomorKontrak) + '</td>' +
-            '<td class="nowrap"><span class="badge badge-purple">' + window.esc(r.kodeJenis) + '</span></td>' +
+          var isExp = isKontrakExp(r);
+          var trStyle = isExp ? ' style="background:#FF0000;color:#ffffff"' : '';
+          var codeStyle = isExp ? ' style="color:#ffffff"' : '';
+          var actStyle = isExp ? ' style="color:#ffffff"' : '';
+          return '<tr' + trStyle + '>' +
+            '<td class="font-mono table-code"' + codeStyle + '>' + window.esc(r.nomorKontrak) + '</td>' +
+            '<td class="nowrap"><span class="badge badge-purple"' + (isExp ? ' style="background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff"' : '') + '>' + window.esc(r.kodeJenis) + '</span></td>' +
             '<td><b>' + window.esc(r.mitra) + '</b></td>' +
             '<td class="font-mono nowrap">' + window.rupiah(r.nilaiKontrak) + '</td>' +
             '<td class="nowrap">' + window.esc(window.fmtTgl(r.tanggalMulai)) + ' s/d ' + window.esc(window.fmtTgl(r.tanggalBerakhir)) + '</td>' +
-            '<td class="nowrap">' + badgeStatus(r.status) + '</td>' +
+            '<td class="nowrap">' + badgeStatus(r.status, isExp) + '</td>' +
             '<td class="nowrap"><div class="flex items-center gap-1">' +
-            '<button type="button" class="btn-act btn-act-view btn-view-kk" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
-            (canEdit ? '<button type="button" class="btn-act btn-edit-kk" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
-            (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-kk" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
+            '<button type="button" class="btn-act btn-act-view btn-view-kk"' + actStyle + ' title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
+            (canEdit ? '<button type="button" class="btn-act btn-edit-kk"' + actStyle + ' title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
+            (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-kk"' + actStyle + ' title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
             '</div></td></tr>';
         }).join('') || '<tr><td colspan="7" class="text-center text-muted p-6">Belum ada kontrak keluar.</td></tr>';
 
@@ -162,18 +170,22 @@
         if (ctx.basi()) return;
         var canEdit = window.Sesi.me && window.Sesi.me.role !== 'STAFF';
         var trs = rows.map(function (r) {
-          return '<tr>' +
-            '<td class="font-mono table-code">' + window.esc(r.idInternal) + '</td>' +
+          var isExp = isKontrakExp(r);
+          var trStyle = isExp ? ' style="background:#FF0000;color:#ffffff"' : '';
+          var codeStyle = isExp ? ' style="color:#ffffff"' : '';
+          var actStyle = isExp ? ' style="color:#ffffff"' : '';
+          return '<tr' + trStyle + '>' +
+            '<td class="font-mono table-code"' + codeStyle + '>' + window.esc(r.idInternal) + '</td>' +
             '<td class="font-mono nowrap">' + window.esc(r.nomorKontrak) + '</td>' +
             '<td><b>' + window.esc(r.pihakPemberiKerja) + '</b></td>' +
             '<td style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + window.esc(r.perihal || '') + '">' + window.esc(r.perihal || '-') + '</td>' +
             '<td class="font-mono nowrap">' + window.rupiah(r.nilaiKontrak) + '</td>' +
             '<td class="nowrap">' + window.esc(window.fmtTgl(r.tanggalMulai)) + ' s/d ' + window.esc(window.fmtTgl(r.tanggalBerakhir)) + '</td>' +
-            '<td class="nowrap">' + badgeStatus(r.status) + '</td>' +
+            '<td class="nowrap">' + badgeStatus(r.status, isExp) + '</td>' +
             '<td class="nowrap"><div class="flex items-center gap-1">' +
-            '<button type="button" class="btn-act btn-act-view btn-view-km" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
-            (canEdit ? '<button type="button" class="btn-act btn-edit-km" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
-            (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-km" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
+            '<button type="button" class="btn-act btn-act-view btn-view-km"' + actStyle + ' title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
+            (canEdit ? '<button type="button" class="btn-act btn-edit-km"' + actStyle + ' title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
+            (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-km"' + actStyle + ' title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
             '</div></td></tr>';
         }).join('') || '<tr><td colspan="8" class="text-center text-muted p-6">Belum ada kontrak masuk.</td></tr>';
 
