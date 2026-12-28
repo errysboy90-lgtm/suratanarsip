@@ -21,7 +21,7 @@
         var canEdit = window.Sesi.me && window.Sesi.me.role !== 'STAFF';
         var trs = rows.map(function (r) {
           var isExp = isKontrakExp(r);
-          var trStyle = isExp ? ' style="background:#FF0000;color:#ffffff"' : '';
+          var trStyle = isExp ? ' style="background:#B22222;color:#ffffff"' : '';
           var codeStyle = isExp ? ' style="color:#ffffff"' : '';
           var actStyle = isExp ? ' style="color:#ffffff"' : '';
           return '<tr' + trStyle + '>' +
@@ -171,7 +171,7 @@
         var canEdit = window.Sesi.me && window.Sesi.me.role !== 'STAFF';
         var trs = rows.map(function (r) {
           var isExp = isKontrakExp(r);
-          var trStyle = isExp ? ' style="background:#FF0000;color:#ffffff"' : '';
+          var trStyle = isExp ? ' style="background:#B22222;color:#ffffff"' : '';
           var codeStyle = isExp ? ' style="color:#ffffff"' : '';
           var actStyle = isExp ? ' style="color:#ffffff"' : '';
           return '<tr' + trStyle + '>' +

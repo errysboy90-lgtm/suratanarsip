@@ -95,7 +95,7 @@
           var badgeText = isExpired ? 'EXPIRED' : ('H-' + r.sisaHari);
           var tempoText = isExpired ? ('Berakhir ' + Math.abs(r.sisaHari) + ' Hari Lalu') : (r.sisaHari === 0 ? 'Jatuh Tempo Hari Ini!' : ('Jatuh Tempo: ' + r.sisaHari + ' Hari Lagi'));
           var cardStyle = isExpired
-            ? 'background:#FF0000;border-color:#FF0000;color:#ffffff'
+            ? 'background:#B22222;border-color:#B22222;color:#ffffff'
             : ('border-color:' + (isUrgent ? 'rgba(255,180,171,0.4)' : 'rgba(208,188,255,0.35)'));
           var badgeInline = isExpired ? 'background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff' : '';
           var tempoColor = isExpired ? '#ffffff' : (isUrgent ? 'var(--error)' : 'var(--text-muted)');

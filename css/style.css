@@ -220,14 +220,27 @@ body {
   top: 0;
   z-index: 30;
   height: 64px;
-  background: #1c761c;
+  background: #000080;
+  color: #ffffff;
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
   padding: 0 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+}
+.topbar .h3 { color: #ffffff; }
+.topbar .text-muted { color: rgba(255, 255, 255, 0.78); }
+.topbar .btn-icon {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.topbar .btn-icon:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  border-color: #ffffff;
 }
 @media (min-width: 1024px) {
   .topbar { padding: 0 1.5rem; }
@@ -750,8 +763,9 @@ textarea.form-control { min-height: 96px; resize: vertical; }
   align-items: center;
   gap: 1.5rem;
   padding: 1rem 1.5rem;
-  background: #1c761c;
-  border-bottom: 1px solid var(--border-subtle);
+  background: #000080;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   position: sticky;
@@ -863,7 +877,7 @@ html[data-theme="dark"] .glass-card {
 }
 html[data-theme="dark"] .topbar,
 html[data-theme="dark"] .navbar-top {
-  background: rgba(18, 26, 40, 0.90);
+  background: #000080;
 }
 html[data-theme="dark"] .table-wrap {
   background: rgba(23, 32, 51, 0.92);

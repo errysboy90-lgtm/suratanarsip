@@ -16,7 +16,7 @@
           var isExpired = r.sisaHari < 0;
           var cls = r.sisaHari <= 7 ? 'badge-red' : r.sisaHari <= 30 ? 'badge-amber' : 'badge-cyan';
           var badgeLabel = isExpired ? ('EXPIRED (' + Math.abs(r.sisaHari) + ' hr lalu)') : ('H-' + r.sisaHari);
-          var cardStyle = isExpired ? 'background:#FF0000;border-color:#FF0000;color:#ffffff' : '';
+          var cardStyle = isExpired ? 'background:#B22222;border-color:#B22222;color:#ffffff' : '';
           var titleStyle = isExpired ? 'color:#ffffff' : '';
           var subStyle = isExpired ? 'color:#ffffff' : '';
           var badgeInline = isExpired ? 'background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff' : '';
@@ -30,7 +30,7 @@
         var trs = arsip.map(function (a) {
           var kCls = a.klasifikasi === 'RAHASIA' ? 'badge-red' : a.klasifikasi === 'INTERNAL' ? 'badge-purple' : 'badge-emerald';
           var isExp = a.tanggalBerakhir && String(a.tanggalBerakhir).slice(0, 10) < todayIso;
-          var trStyle = isExp ? ' style="background:#FF0000;color:#ffffff"' : '';
+          var trStyle = isExp ? ' style="background:#B22222;color:#ffffff"' : '';
           var expBadgeStyle = isExp ? ' style="background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff"' : '';
           return '<tr' + trStyle + '>' +
             '<td><b>' + window.esc(a.judulDokumen) + '</b></td>' +

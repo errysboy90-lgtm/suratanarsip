@@ -62,7 +62,7 @@
   // Navbar Helper (untuk form/modul, kecuali dashboard)
   window.renderTopNavbar = function (currentPage) {
     var searchVal = window.HST.cariSearch || '';
-    return '<div class="navbar-top" style="display:flex;align-items:center;gap:1.5rem;padding:1rem 1.5rem;background:rgba(7,14,27,0.8);border-bottom:1px solid rgba(148,163,184,0.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);position:sticky;top:0;z-index:99">' +
+    return '<div class="navbar-top" style="display:flex;align-items:center;gap:1.5rem;padding:1rem 1.5rem;background:#000080;border-bottom:1px solid rgba(255,255,255,0.22);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);position:sticky;top:0;z-index:99">' +
       '<a href="#/dashboard" style="text-decoration:none;color:var(--text);font-weight:600;padding:0.5rem 0.75rem;border-radius:4px;transition:all 0.2s" class="navbar-link" id="nav-beranda">Beranda</a>' +
       '<a href="#/arsip-radar" style="text-decoration:none;color:var(--text);font-weight:600;padding:0.5rem 0.75rem;border-radius:4px;transition:all 0.2s" class="navbar-link" id="nav-radar">Radar Tanggal</a>' +
       '<div style="flex:1"></div>' +
@@ -380,7 +380,7 @@
           '        <button type="button" class="btn-icon" id="btn-toggle-theme" title="Ganti Mode Gelap / Terang" aria-label="Ganti Mode Gelap atau Terang"></button>' +
           '        <button type="button" class="btn-icon" id="btn-refresh-page" title="Segarkan Data">' + window.ikon('refresh', 17) + '</button>' +
           '        <a href="#/arsip-radar" class="btn-icon" style="position:relative" title="Notifikasi Radar Tenggat">' + window.ikon('bell', 18) + (boot.radarCount ? '<span style="position:absolute;top:-4px;right:-4px;background:var(--error-container);color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 4px">' + boot.radarCount + '</span>' : '') + '</a>' +
-          '        <a href="#/pengaturan" class="flex items-center gap-2" style="text-decoration:none;background:var(--surface-high);border:1px solid var(--outline-variant);border-radius:999px;padding:4px 12px 4px 4px">' +
+          '        <a href="#/pengaturan" class="flex items-center gap-2" style="text-decoration:none;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:4px 12px 4px 4px">' +
           '          <span class="flex items-center justify-center text-xs" style="width:32px;height:32px;border-radius:999px;background:linear-gradient(135deg,var(--primary-container),var(--secondary-container));color:#fff;font-weight:700">' + window.esc(initials) + '</span>' +
           '          <span style="line-height:1.15"><div class="text-xs" style="color:var(--text);font-weight:600">' + window.esc(me.nama) + '</div><div style="font-size:10px;color:var(--text-muted)">' + window.esc(me.role) + '</div></span>' +
           '        </a>' +
