@@ -264,8 +264,14 @@
       if (!root) return;
 
       if (spec.publik && !spec.useShell) {
+        if (document.documentElement) document.documentElement.setAttribute('data-public', '1');
+        var metaPub = document.querySelector('meta[name="theme-color"]');
+        if (metaPub) metaPub.setAttribute('content', '#0b1120');
         this._renderTarget(root, spec, parsed.q, seq, isSilent);
       } else {
+        if (document.documentElement) document.documentElement.removeAttribute('data-public');
+        var metaApp = document.querySelector('meta[name="theme-color"]');
+        if (metaApp && window.Theme) metaApp.setAttribute('content', window.Theme.current() === 'dark' ? '#121a28' : '#228B22');
         window.Shell.ensure(id);
         var isi = document.getElementById('page-content');
         this._renderTarget(isi, spec, parsed.q, seq, isSilent);

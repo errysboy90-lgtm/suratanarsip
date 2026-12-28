@@ -478,7 +478,7 @@
       });
       document.querySelectorAll('.btn-del-pej').forEach(function (b) {
         b.onclick = function () {
-          if (!confirm('Nonaktifkan (soft-delete) pejabat ini?')) return;
+          if (!confirm('Apakah Anda yakin ingin menonaktifkan pejabat penandatangan ini?')) return;
           window.T('deleteMasterPejabat', { id: b.dataset.id }, { sesudah: [['getMasterPejabat', {}]] })
             .then(function () { window.Toast.show('Pejabat dinonaktifkan.', 'success'); window.Router.muatUlang(); });
         };
@@ -566,7 +566,7 @@
       });
       document.querySelectorAll('.btn-del-usr').forEach(function (b) {
         b.onclick = function () {
-          if (!confirm('Nonaktifkan akun pengguna ini?')) return;
+          if (!confirm('Apakah Anda yakin ingin menonaktifkan akun pengguna ini?')) return;
           window.T('deletePengguna', { id: b.dataset.id }, { sesudah: [['getPenggunaList', {}]] })
             .then(function () { window.Toast.show('Pengguna dinonaktifkan.', 'success'); window.Router.muatUlang(); })
             .catch(function (e) { window.Toast.show(e.message, 'error'); });
@@ -800,7 +800,7 @@
         var modul = sel ? sel.value : '';
         var label = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : modul;
         if (!modul) { window.Toast.show('Pilih modul data terlebih dahulu.', 'error'); return; }
-        if (!confirm('PERINGATAN: Seluruh data pada modul "' + label + '" akan dihapus permanen. Lanjutkan?')) return;
+        if (!confirm('Konfirmasi Penghapusan: Seluruh data pada modul "' + label + '" akan dihapus secara permanen. Apakah Anda yakin ingin melanjutkan?')) return;
         window.T('hapusDataModul', { modul: modul }, { sesudah: [['auth.boot', {}], ['dash.data', {}]] }).then(function () {
           window.Data.hapusSemua();
           window.Toast.show('Data modul ' + label + ' berhasil dihapus.', 'success');
@@ -809,7 +809,7 @@
 
       var rstAll = document.getElementById('btn-reset-all-data');
       if (rstAll) rstAll.onclick = function () {
-        var konf = prompt('PERINGATAN: Seluruh data aplikasi akan dihapus permanen (KECUALI Pengaturan dan User Manajemen Pengguna).\n\nKetik RESET untuk melanjutkan:');
+        var konf = prompt('Konfirmasi Reset Aplikasi\n\nSeluruh data transaksi dan arsip akan dihapus secara permanen, kecuali data Pengaturan dan Manajemen Pengguna.\n\nKetik RESET untuk mengonfirmasi:');
         if (!konf || konf.trim().toUpperCase() !== 'RESET') {
           if (konf !== null) window.Toast.show('Konfirmasi salah. Reset dibatalkan.', 'error');
           return;
@@ -856,7 +856,7 @@
       var md = document.getElementById('btn-mig-dry');
       var mr = document.getElementById('btn-mig-run');
       if (md) md.onclick = function () { runMig(true); };
-      if (mr) mr.onclick = function () { if (confirm('Jalankan migrasi data nyata ke spreadsheet target?')) runMig(false); };
+      if (mr) mr.onclick = function () { if (confirm('Apakah Anda yakin ingin menjalankan proses migrasi data ke database tujuan?')) runMig(false); };
     }
   });
 })();

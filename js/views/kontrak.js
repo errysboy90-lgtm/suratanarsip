@@ -99,7 +99,7 @@
       });
       document.querySelectorAll('.btn-del-kk').forEach(function (b) {
         b.onclick = function () {
-          if (!confirm('Hapus kontrak keluar ini?')) return;
+          if (!confirm('Apakah Anda yakin ingin menghapus data kontrak keluar ini?')) return;
           window.T('deleteKontrakKeluar', { id: b.dataset.id }, { sesudah: [['getKontrakKeluarList', {}]] })
             .then(function () { window.Toast.show('Kontrak dihapus.', 'success'); window.Router.muatUlang(); });
         };
@@ -256,7 +256,7 @@
       });
       document.querySelectorAll('.btn-del-km').forEach(function (b) {
         b.onclick = function () {
-          if (!confirm('Hapus kontrak masuk ini?')) return;
+          if (!confirm('Apakah Anda yakin ingin menghapus data kontrak masuk ini?')) return;
           window.T('deleteKontrakMasuk', { id: b.dataset.id }, { sesudah: [['getKontrakMasukList', {}]] })
             .then(function () { window.Toast.show('Kontrak masuk dihapus.', 'success'); window.Router.muatUlang(); });
         };

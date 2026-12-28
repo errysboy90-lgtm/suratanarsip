@@ -124,7 +124,7 @@
       };
       document.querySelectorAll('.btn-del-arsip').forEach(function (b) {
         b.onclick = function () {
-          if (!confirm('Hapus arsip penting ini?')) return;
+          if (!confirm('Apakah Anda yakin ingin menghapus dokumen arsip penting ini?')) return;
           window.T('deleteArsipPenting', { id: b.dataset.id }, { sesudah: [['getArsipPentingList', {}], ['getRadarTenggat', {}]] })
             .then(function () { window.Toast.show('Arsip dihapus.', 'success'); window.Router.muatUlang(); });
         };

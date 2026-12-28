@@ -8,7 +8,7 @@
       '<input type="file" id="file-' + id + '" class="hidden" accept=".pdf,.jpg,.jpeg,.png" />' +
       '<div class="mb-2" style="color:var(--primary)">' + window.ikon('upload', 28) + '</div>' +
       '<div class="text-sm"><b>Klik atau seret file ke sini</b></div>' +
-      '<div class="text-xs text-muted mt-1">PDF, JPG, PNG (Maks. ' + maxMB + ' MB &bull; Chunking 2MB + SHA-256)</div>' +
+      '<div class="text-xs text-muted mt-1">Format PDF, JPG, atau PNG (Maksimal ' + maxMB + ' MB)</div>' +
       '<div id="dz-status-' + id + '" class="mt-3 text-xs">' + (existingUrl ? '<span class="badge badge-emerald">File terlampir</span>' : '') + '</div>' +
       '</div>';
   };
@@ -456,7 +456,7 @@
       });
       document.querySelectorAll('.btn-del-sm').forEach(function (b) {
         b.onclick = function () {
-          if (!confirm('Hapus surat masuk ini? (Soft-delete)')) return;
+          if (!confirm('Apakah Anda yakin ingin menghapus data surat masuk ini?')) return;
           window.T('deleteSuratMasuk', { id: b.dataset.id }, { sesudah: [['getSuratMasukList', {}], ['dash.data', {}]] })
             .then(function () { window.Toast.show('Surat masuk dihapus.', 'success'); window.Router.muatUlang(); })
             .catch(function (e) { window.Toast.show(e.message, 'error'); });
@@ -932,7 +932,7 @@
       });
       document.querySelectorAll('.btn-terbit-sk').forEach(function (b) {
         b.onclick = function () {
-          if (!confirm('Terbitkan surat ini? Nomor global & QR Code akan dialokasikan secara permanen.')) return;
+          if (!confirm('Konfirmasi Penerbitan: Terbitkan surat ini sekarang? Nomor surat resmi dan QR Code verifikasi akan diterbitkan secara permanen.')) return;
           window.T('terbitkanSuratKeluar', { id: b.dataset.id }, { sesudah: [['getSuratKeluarList', {}], ['dash.data', {}], ['getPublicDashboard', {}]] })
             .then(function (r) { window.Router.muatUlang(); bukaModalTerbitSukses(r); })
             .catch(function (e) { window.Toast.show(e.message, 'error'); });
@@ -940,15 +940,15 @@
       });
       document.querySelectorAll('.btn-del-sk').forEach(function (b) {
         b.onclick = function () {
-          if (!confirm('Hapus surat keluar ini? (Soft-delete)')) return;
+          if (!confirm('Apakah Anda yakin ingin menghapus data surat keluar ini?')) return;
           window.T('deleteSuratKeluarDraf', { id: b.dataset.id }, { sesudah: [['getSuratKeluarList', {}]] })
-            .then(function () { window.Toast.show('Draf dihapus.', 'success'); window.Router.muatUlang(); })
+            .then(function () { window.Toast.show('Surat keluar berhasil dihapus.', 'success'); window.Router.muatUlang(); })
             .catch(function (e) { window.Toast.show(e.message, 'error'); });
         };
       });
       document.querySelectorAll('.btn-tarik-sk').forEach(function (b) {
         b.onclick = function () {
-          var alasan = prompt('Masukkan alasan penarikan (tampil di verifikasi QR publik):', 'Revisi data surat');
+          var alasan = prompt('Konfirmasi Penarikan Surat (Void)\n\nMasukkan alasan penarikan dokumen (keterangan ini akan ditampilkan saat QR Code dipindai):', 'Revisi data dokumen');
           if (!alasan) return;
           window.T('tarikSuratKeluar', { id: b.dataset.id, alasanPublik: alasan }, { sesudah: [['getSuratKeluarList', {}]] })
             .then(function () { window.Toast.show('Surat ditarik (DITARIK).', 'info'); window.Router.muatUlang(); })

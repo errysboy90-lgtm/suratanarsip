@@ -11,9 +11,9 @@
     {
       id: 'surat',
       nama: 'Surat Keluar & QR',
-      badge: '19 Jenis Atomik',
+      badge: '20 Jenis Dokumen',
       judul: 'Penomoran Global & QR',
-      sub: 'Counter LockService anti-duplikasi',
+      sub: 'Penomoran terpusat anti-duplikasi',
       lapis1: 'Kop Perusahaan + Logo Resmi',
       lapis2: 'Nomor Atomik + Perihal + Tujuan',
       lapis3: 'QR Verifikasi 5-Field + TTD'
@@ -36,7 +36,7 @@
       sub: 'Notifikasi H-90 s/d H-7 otomatis',
       lapis1: 'Identitas Pemberi Kerja & Nilai',
       lapis2: 'Masa Berlaku & Status Berkas',
-      lapis3: 'Indikator Merah Otomatis Kadaluarsa'
+      lapis3: 'Indikator Otomatis Dokumen Kadaluarsa'
     },
     {
       id: 'efaktur',
@@ -121,10 +121,11 @@
 
     var rotX = -14;
     var rotY = 22;
-    var urai = 0;
+    var urai = 0; // 0 .. 1
     var uraiManual = false;
     var dragging = false;
     var lastX = 0, lastY = 0;
+    var rafId = null;
 
     var layers = cube.querySelectorAll('.p3d-layer');
     var l1 = document.getElementById('p3dLine1');
@@ -152,7 +153,7 @@
       if (!document.body.contains(wrap)) return;
       if (!dragging) rotY += 0.22;
       terapkanTransform();
-      window.requestAnimationFrame(loop);
+      rafId = window.requestAnimationFrame(loop);
     }
 
     stage.addEventListener('pointerdown', function (e) {
@@ -212,7 +213,8 @@
     }
 
     terapkanTransform();
-    if (window.requestAnimationFrame) window.requestAnimationFrame(loop);
+    if (window.requestAnimationFrame) rafId = window.requestAnimationFrame(loop);
+    void rafId;
     void pub;
   }
 

@@ -58,7 +58,7 @@
 
         ctx.el.innerHTML =
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
-          '  <div><h1 class="h1">CRM Kontak Mitra &amp; Instansi</h1><p class="text-sm text-muted">Direktori mitra bisnis dengan soft-delete &amp; riwayat interaksi dokumen</p></div>' +
+          '  <div><h1 class="h1">CRM Kontak Mitra &amp; Instansi</h1><p class="text-sm text-muted">Direktori mitra bisnis, vendor, dan pelanggan beserta riwayat interaksi dokumen</p></div>' +
           '  <div class="flex gap-2"><button type="button" class="btn btn-secondary" id="btn-crm-quick">' + window.ikon('plus', 16) + ' Tambah Cepat</button><a href="#/crm-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Form Lengkap</a></div>' +
           '</div>' +
           '<div class="table-wrap"><table class="table"><thead><tr><th>Nama Mitra / Instansi</th><th>Kategori</th><th>Telepon</th><th>Email</th><th>PIC</th><th>Interaksi</th><th>Aksi</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
@@ -113,7 +113,7 @@
       });
       document.querySelectorAll('.btn-del-crm').forEach(function (b) {
         b.onclick = function () {
-          if (!confirm('Hapus kontak ini? (Soft-delete, riwayat dokumen tetap terjaga)')) return;
+          if (!confirm('Apakah Anda yakin ingin menghapus kontak ini? Riwayat dokumen terkait tetap tersimpan dengan aman.')) return;
           window.T('deleteKontak', { id: b.dataset.id }, { sesudah: [['getKontakList', {}]] })
             .then(function () { window.Toast.show('Kontak dihapus.', 'success'); window.Router.muatUlang(); });
         };

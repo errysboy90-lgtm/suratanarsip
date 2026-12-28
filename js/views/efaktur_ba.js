@@ -217,7 +217,7 @@
         });
         document.querySelectorAll('.btn-del-ef').forEach(function (b) {
           b.onclick = function () {
-            if (!confirm('Hapus E-Faktur ini (gagal / batal diterbitkan)?')) return;
+            if (!confirm('Apakah Anda yakin ingin menghapus data E-Faktur ini?')) return;
             window.T('deleteEFaktur', { id: b.dataset.id }, { sesudah: [['getEFakturList', {}], ['dash.data', {}]] })
               .then(function () { window.Toast.show('E-Faktur berhasil dihapus.', 'success'); window.Router.muatUlang(); })
               .catch(function (err) { window.Toast.show((err && err.message) || 'Gagal menghapus E-Faktur.', 'error'); });
@@ -420,7 +420,7 @@
       });
       document.querySelectorAll('.btn-del-ba').forEach(function (b) {
         b.onclick = function () {
-          if (!confirm('Hapus Berita Acara ini?')) return;
+          if (!confirm('Apakah Anda yakin ingin menghapus data Berita Acara ini?')) return;
           window.T('deleteBeritaAcara', { id: b.dataset.id }, { sesudah: [['getBeritaAcaraList', {}]] })
             .then(function () { window.Toast.show('Berita Acara dihapus.', 'success'); window.Router.muatUlang(); });
         };

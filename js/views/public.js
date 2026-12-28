@@ -12,7 +12,7 @@
       '</div>' +
       '<div class="flex gap-2 mb-4">' +
       '  <button type="button" class="btn btn-primary" id="btn-cek-qr-modal">' + window.ikon('search', 16) + ' Periksa Keaslian</button>' +
-      '  <button type="button" class="btn btn-secondary" id="btn-demo-qr-modal">Demo: A1B2C3D4E5</button>' +
+      ((window.CONFIG && window.CONFIG.USE_MOCK) ? '  <button type="button" class="btn btn-secondary" id="btn-demo-qr-modal">Contoh Kode Demo</button>' : '') +
       '</div>' +
       '<div id="qr-modal-result"></div>',
       function () {
@@ -46,7 +46,8 @@
           });
         }
         document.getElementById('btn-cek-qr-modal').onclick = cek;
-        document.getElementById('btn-demo-qr-modal').onclick = function () { inp.value = 'A1B2C3D4E5'; cek(); };
+        var btnDemoModal = document.getElementById('btn-demo-qr-modal');
+        if (btnDemoModal) btnDemoModal.onclick = function () { inp.value = 'A1B2C3D4E5'; cek(); };
       }
     );
   };
@@ -73,12 +74,12 @@
           '<main style="max-width:1280px;margin:0 auto;padding:2rem 1rem;position:relative;z-index:1">' +
           '  <section class="grid grid-2 items-center gap-4 mb-6">' +
           '    <div>' +
-          '      <span class="badge badge-cyan mb-3">Enterprise-Grade Pengadaan UMKM</span>' +
+          '      <span class="badge badge-cyan mb-3">Sistem Manajemen Persuratan &amp; Arsip Digital</span>' +
           '      <h1 class="h1 mb-3">Kelola Persuratan, Kontrak &amp; Arsip Digital dengan Akurasi 100%</h1>' +
-          '      <p class="text-muted mb-4">Penomoran atomik bebas duplikasi untuk 19 jenis dokumen pengadaan, E-Faktur immutable, Radar Tenggat bertingkat H-90 s/d H-7, dan verifikasi keaslian QR Code instan.</p>' +
+          '      <p class="text-muted mb-4">Penomoran otomatis bebas duplikasi untuk 20 jenis dokumen bisnis, pencatatan E-Faktur Coretax, Radar Tenggat bertingkat H-90 s/d H-7, dan verifikasi keaslian QR Code secara instan.</p>' +
           '      <div class="flex flex-wrap gap-3">' +
           '        <a href="#/' + (window.Sesi.token ? 'dashboard' : 'login') + '" class="btn btn-primary">Mulai Sekarang</a>' +
-          '        <button type="button" class="btn btn-secondary" id="btn-hero-qr">' + window.ikon('search', 16) + ' Coba Verifikasi QR</button>' +
+          '        <button type="button" class="btn btn-secondary" id="btn-hero-qr">' + window.ikon('search', 16) + ' Verifikasi QR Surat</button>' +
           '      </div>' +
           '    </div>' +
           '    <div>' +
@@ -101,10 +102,10 @@
           '    </div>' +
           '  </section>' +
           '  <section class="grid grid-4 mb-6">' +
-          '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--primary)">' + window.ikon('send', 22) + '</div><h3 class="h3 mb-2">19 Jenis Surat Atomik</h3><p class="text-sm text-muted">Counter global tunggal dengan LockService untuk menjamin nol duplikasi nomor surat.</p></div>' +
-          '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--tertiary)">' + window.ikon('qr', 22) + '</div><h3 class="h3 mb-2">Verifikasi QR Publik</h3><p class="text-sm text-muted">5 field minimal berstandar privasi ISO/IEC 18004 tanpa mengekspos file internal.</p></div>' +
-          '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--amber)">' + window.ikon('radar', 22) + '</div><h3 class="h3 mb-2">Radar Tenggat H-7</h3><p class="text-sm text-muted">Peringatan bertingkat H-90, H-60, H-30, dan H-7 untuk kontrak &amp; arsip penting.</p></div>' +
-          '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--secondary)">' + window.ikon('receipt', 22) + '</div><h3 class="h3 mb-2">E-Faktur &amp; Kontrak</h3><p class="text-sm text-muted">Nomor DJP immutable, validasi kontrak masuk per tahun, dan upload chunking 2MB.</p></div>' +
+          '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--primary)">' + window.ikon('send', 22) + '</div><h3 class="h3 mb-2">20 Jenis Dokumen Terstandar</h3><p class="text-sm text-muted">Sistem penomoran otomatis terpusat untuk menjamin setiap nomor surat unik dan bebas duplikasi.</p></div>' +
+          '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--tertiary)">' + window.ikon('qr', 22) + '</div><h3 class="h3 mb-2">Verifikasi QR Publik</h3><p class="text-sm text-muted">Verifikasi keaslian berbasis QR Code dengan perlindungan privasi penuh tanpa mengekspos dokumen internal.</p></div>' +
+          '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--amber)">' + window.ikon('radar', 22) + '</div><h3 class="h3 mb-2">Radar Tenggat H-7</h3><p class="text-sm text-muted">Peringatan bertingkat H-90, H-60, H-30, dan H-7 untuk pemantauan jatuh tempo kontrak &amp; arsip penting.</p></div>' +
+          '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--secondary)">' + window.ikon('receipt', 22) + '</div><h3 class="h3 mb-2">E-Faktur &amp; Kontrak</h3><p class="text-sm text-muted">Pencatatan E-Faktur Coretax otomatis (DPP &amp; PPN 12%), validasi kontrak tahunan, dan arsip digital terenkripsi.</p></div>' +
           '  </section>' +
           '  <footer class="text-center text-xs text-muted p-4" style="border-top:1px solid var(--border-subtle)">' +
           '    &copy; 2026 e-SURAT UMKM v3.2.1 &bull; Sistem Persuratan &amp; Arsip Digital Terverifikasi' +
@@ -137,7 +138,7 @@
         '      <input id="verif-code-input" class="form-control font-mono" placeholder="Masukkan kode 10 digit..." value="' + window.esc(code) + '" />' +
         '      <button type="button" class="btn btn-primary" id="btn-verif-go">Periksa</button>' +
         '    </div>' +
-        '    <div id="verif-page-result"><p class="text-sm text-muted">Contoh kode demo: <button type="button" class="btn btn-secondary btn-sm" id="btn-fill-demo-qr">A1B2C3D4E5</button></p></div>' +
+        '    <div id="verif-page-result">' + ((window.CONFIG && window.CONFIG.USE_MOCK) ? '<p class="text-sm text-muted">Contoh kode demo: <button type="button" class="btn btn-secondary btn-sm" id="btn-fill-demo-qr">A1B2C3D4E5</button></p>' : '<p class="text-sm text-muted">Masukkan 10 digit kode verifikasi yang tertera di bawah QR Code surat resmi.</p>') + '</div>' +
         '  </div>' +
         '</div>';
     },
@@ -184,15 +185,15 @@
         '    <div class="flex items-center justify-between mb-6">' +
         '      <div class="flex items-center gap-3">' +
         '        <span style="color:var(--primary-container)">' + window.ikon('lock', 26) + '</span>' +
-        '        <div><h1 class="h2">Masuk ke Sistem</h1><p class="text-xs text-muted">e-SURAT UMKM v3.2.1 &bull; ' + ((window.CONFIG && !window.CONFIG.USE_MOCK && window.CONFIG.GAS_API_URL) ? '<span style="color:var(--tertiary)">Terhubung ke GAS</span>' : '<span style="color:var(--amber)">Mode Demo Lokal</span>') + '</p></div>' +
+        '        <div><h1 class="h2">Masuk ke Sistem</h1><p class="text-xs text-muted">e-SURAT UMKM v3.2.1 &bull; ' + ((window.CONFIG && !window.CONFIG.USE_MOCK && window.CONFIG.GAS_API_URL) ? '<span style="color:var(--tertiary)">Server Aktif</span>' : '<span style="color:var(--amber)">Mode Demo Lokal</span>') + '</p></div>' +
         '      </div>' +
         '      <a href="#/' + (window.Sesi.token ? 'dashboard' : 'landing') + '" class="btn btn-secondary btn-sm">' + (window.Sesi.token ? 'Dashboard' : 'Beranda') + '</a>' +
         '    </div>' +
         '    <form id="login-form">' +
-        '      <div class="form-group"><label class="form-label" for="login-user">Username</label><input id="login-user" class="form-control" required autocomplete="username" placeholder="superadmin / admin / staff" /></div>' +
+        '      <div class="form-group"><label class="form-label" for="login-user">Username</label><input id="login-user" class="form-control" required autocomplete="username" placeholder="Masukkan username Anda" /></div>' +
         '      <div class="form-group"><label class="form-label" for="login-pass">Password</label>' +
         '        <div style="position:relative">' +
-        '          <input id="login-pass" type="password" class="form-control" style="padding-right:46px" required autocomplete="current-password" placeholder="••••••••" />' +
+        '          <input id="login-pass" type="password" class="form-control" style="padding-right:46px" required autocomplete="current-password" placeholder="Masukkan kata sandi" />' +
         '          <button type="button" id="btn-toggle-pass" aria-label="Lihat atau sembunyikan password" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;min-width:40px;min-height:40px;display:flex;align-items:center;justify-content:center">' + window.ikon('eye', 18) + '</button>' +
         '        </div>' +
         '      </div>' +
@@ -221,11 +222,11 @@
         var p = document.getElementById('login-pass').value;
         btn.disabled = true; btn.textContent = 'Memproses...'; errBox.textContent = '';
         window.Sesi.masuk(u, p).then(function () {
-          window.Toast.show('Selamat datang, ' + window.Sesi.me.nama, 'success');
+          window.Toast.show('Selamat datang kembali, ' + window.Sesi.me.nama + '.', 'success');
           window.Router.go('dashboard');
         }).catch(function (err) {
           btn.disabled = false; btn.textContent = 'Masuk Sekarang';
-          errBox.textContent = err.message || 'Login gagal.';
+          errBox.textContent = err.message || 'Login gagal. Periksa kembali username dan kata sandi Anda.';
         });
       };
     }
