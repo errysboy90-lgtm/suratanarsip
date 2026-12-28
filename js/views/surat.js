@@ -184,14 +184,13 @@
         '.ttd-grid{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-top:22px;padding:0 10px;}' +
         '.ttd-box{flex:1;text-align:center;font-size:11px;color:#000;}' +
         '.ttd-space{height:58px;}' +
-        '.ttd-line{border-top:1px solid #000;display:inline-block;min-width:155px;padding-top:4px;font-weight:700;}' +
+        '.ttd-name{display:inline-block;min-width:155px;padding-bottom:2px;border-bottom:1px solid #000;font-weight:700;}' +
         '</style></head><body>' +
         '<div class="kop">' +
         '  <div class="kop-left">' + logoHtml + '<div><h1>' + escH(namaPer) + '</h1>' +
         (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') +
         (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') + '</div></div>' +
-        '  <div style="display:flex;align-items:center;gap:10px"><div class="nota-title"><h2>NOTA</h2><div style="font-size:10px;color:#000">' + escH(r.nomorSurat || '(DRAF)') + '</div></div>' +
-        (qrHtml ? '<div style="text-align:center">' + qrHtml + '<div style="font-size:8px;font-family:monospace">' + escH(r.verificationCode) + '</div></div>' : '') + '</div>' +
+        (qrHtml ? '<div style="text-align:center">' + qrHtml + '<div style="font-size:8px;font-family:monospace">' + escH(r.verificationCode) + '</div></div>' : '') +
         '</div>' +
         '<div class="info-grid">' +
         '  <table class="info-box"><thead><tr><th colspan="2">INFORMASI TRANSAKSI</th></tr></thead><tbody>' +
@@ -226,9 +225,9 @@
         '  </table></div>' +
         '</div>' +
         '<div class="ttd-grid">' +
-        '  <div class="ttd-box"><b>Tanda Terima / Pembeli</b><div class="ttd-space"></div><div class="ttd-line">' + escH(det.penerima || ' ') + '</div></div>' +
-        '  <div class="ttd-box"><b>Mengetahui</b><div class="ttd-space"></div><div class="ttd-line">' + escH(mengNama || ' ') + '</div>' + (mengJab ? '<div style="font-size:10px;margin-top:2px">' + escH(mengJab) + '</div>' : '') + '</div>' +
-        '  <div class="ttd-box"><b>Hormat kami</b><div style="font-weight:700;margin-top:2px">' + escH(namaPer) + '</div><div class="ttd-space" style="height:44px"></div><div class="ttd-line">' + escH(ttdNama || ' ') + '</div>' + (ttdJab ? '<div style="font-size:10px;margin-top:2px">' + escH(ttdJab) + '</div>' : '') + '</div>' +
+        '  <div class="ttd-box"><b>Tanda Terima / Pembeli</b><div class="ttd-space"></div><div class="ttd-name">' + (det.penerima ? escH(det.penerima) : '&nbsp;') + '</div></div>' +
+        '  <div class="ttd-box"><b>Mengetahui</b><div class="ttd-space"></div><div class="ttd-name">' + (mengNama ? escH(mengNama) : '&nbsp;') + '</div>' + (mengJab ? '<div style="font-size:10px;margin-top:3px">' + escH(mengJab) + '</div>' : '') + '</div>' +
+        '  <div class="ttd-box"><b>Hormat kami</b><div style="font-weight:700;margin-top:2px">' + escH(namaPer) + '</div><div class="ttd-space" style="height:44px"></div><div class="ttd-name">' + (ttdNama ? escH(ttdNama) : '&nbsp;') + '</div>' + (ttdJab ? '<div style="font-size:10px;margin-top:3px">' + escH(ttdJab) + '</div>' : '') + '</div>' +
         '</div>' +
         '</body></html>';
 
@@ -589,6 +588,10 @@
                 var sel = nd.penandatangan === p.namaPejabat ? ' selected' : '';
                 return '<option value="' + window.esc(p.namaPejabat) + '" data-jabatan="' + window.esc(p.jabatan || '') + '"' + sel + '>' + window.esc(p.namaPejabat) + ' — ' + window.esc(p.jabatan) + '</option>';
               }).join('');
+              var ntMengOpts = '<option value="">-- Kosongkan (Opsional) --</option>' + pejabat.map(function (p) {
+                var sel = nd.mengetahuiNama === p.namaPejabat ? ' selected' : '';
+                return '<option value="' + window.esc(p.namaPejabat) + '" data-jabatan="' + window.esc(p.jabatan || '') + '"' + sel + '>' + window.esc(p.namaPejabat) + ' — ' + window.esc(p.jabatan) + '</option>';
+              }).join('');
               window.Modal.open('Edit Nota Penjualan / Transaksi (NT)',
                 '<form id="sk-ed-form">' +
                 '  <div class="grid grid-2 gap-3 mb-3">' +
@@ -631,7 +634,7 @@
                 '  </div>' +
                 '  <div class="grid grid-3 gap-3 mb-3">' +
                 '    <div class="form-group"><label class="form-label">Tanda Terima / Pembeli</label><input id="nt-ed-penerima" class="form-control" value="' + window.esc(nd.penerima || '') + '" placeholder="Nama pembeli / penerima" /></div>' +
-                '    <div class="form-group"><label class="form-label">Mengetahui (Tengah)</label><input id="nt-ed-meng-nama" class="form-control mb-1" value="' + window.esc(nd.mengetahuiNama || '') + '" placeholder="Nama mengetahui" /><input id="nt-ed-meng-jab" class="form-control" value="' + window.esc(nd.mengetahuiJabatan || '') + '" placeholder="Jabatan (opsional)" /></div>' +
+                '    <div class="form-group"><label class="form-label">Mengetahui (Opsional)</label><select id="nt-ed-meng" class="form-control">' + ntMengOpts + '</select></div>' +
                 '    <div class="form-group"><label class="form-label">Hormat kami</label><select id="nt-ed-ttd" class="form-control">' + ntTtdOpts + '</select></div>' +
                 '  </div>' +
                 '  <div class="form-group"><label class="form-label">Upload Berkas Scan (PDF/JPG/PNG, maks. 10MB)</label>' + window.renderDropzoneHtml('sk-ed', 10, r.scanUrl) + '<input type="hidden" id="sk-ed-scan" value="' + window.esc(r.scanUrl || '') + '" /></div>' +
@@ -713,6 +716,9 @@
                     var ttdSel = document.getElementById('nt-ed-ttd');
                     var ttdNama = ttdSel ? ttdSel.value : '';
                     var ttdJab = (ttdSel && ttdSel.options[ttdSel.selectedIndex]) ? (ttdSel.options[ttdSel.selectedIndex].dataset.jabatan || '') : '';
+                    var mengSel = document.getElementById('nt-ed-meng');
+                    var mengNama = mengSel ? mengSel.value : '';
+                    var mengJab = (mengSel && mengSel.options[mengSel.selectedIndex]) ? (mengSel.options[mengSel.selectedIndex].dataset.jabatan || '') : '';
                     var items = Array.prototype.slice.call(tbody.querySelectorAll('tr')).map(function (tr) {
                       return {
                         nama: tr.querySelector('.nt-ed-n').value.trim(),
@@ -737,8 +743,8 @@
                       catatan: document.getElementById('nt-ed-catatan').value,
                       infoTransfer: document.getElementById('nt-ed-transfer').value.trim(),
                       penerima: document.getElementById('nt-ed-penerima').value.trim(),
-                      mengetahuiNama: document.getElementById('nt-ed-meng-nama').value.trim(),
-                      mengetahuiJabatan: document.getElementById('nt-ed-meng-jab').value.trim(),
+                      mengetahuiNama: mengNama,
+                      mengetahuiJabatan: mengJab,
                       penandatangan: ttdNama,
                       penandatanganJabatan: ttdJab
                     });
@@ -1040,7 +1046,7 @@
           '      </div>' +
           '      <div class="grid grid-3 gap-3">' +
           '        <div class="form-group"><label class="form-label">Tanda Terima / Pembeli (Opsional)</label><input id="nt-penerima" class="form-control" placeholder="Nama penerima / pembeli" /></div>' +
-          '        <div class="form-group"><label class="form-label">Mengetahui (Tengah / Opsional)</label><input id="nt-mengetahui-nama" class="form-control mb-1" placeholder="Nama mengetahui" /><input id="nt-mengetahui-jab" class="form-control" placeholder="Jabatan (opsional)" /></div>' +
+          '        <div class="form-group"><label class="form-label">Mengetahui (Opsional)</label><select id="nt-mengetahui" class="form-control">' + sjTtdOpts + '</select></div>' +
           '        <div class="form-group"><label class="form-label">Hormat kami</label><select id="nt-ttd" class="form-control">' + sjTtdOpts + '</select></div>' +
           '      </div>' +
           '    </div>' +
@@ -1124,6 +1130,9 @@
         var ttdSel = document.getElementById('nt-ttd');
         var ttdNama = ttdSel ? ttdSel.value : '';
         var ttdJab = (ttdSel && ttdSel.options[ttdSel.selectedIndex]) ? (ttdSel.options[ttdSel.selectedIndex].dataset.jabatan || '') : '';
+        var mengSel = document.getElementById('nt-mengetahui');
+        var mengNama = mengSel ? mengSel.value : '';
+        var mengJab = (mengSel && mengSel.options[mengSel.selectedIndex]) ? (mengSel.options[mengSel.selectedIndex].dataset.jabatan || '') : '';
         var catEl = document.getElementById('nt-catatan');
         var items = ntBody ? Array.prototype.slice.call(ntBody.querySelectorAll('tr')).map(function (tr) {
           return {
@@ -1149,8 +1158,8 @@
           catatan: catEl ? catEl.value : '',
           infoTransfer: ((document.getElementById('nt-transfer') || {}).value || '').trim(),
           penerima: ((document.getElementById('nt-penerima') || {}).value || '').trim(),
-          mengetahuiNama: ((document.getElementById('nt-mengetahui-nama') || {}).value || '').trim(),
-          mengetahuiJabatan: ((document.getElementById('nt-mengetahui-jab') || {}).value || '').trim(),
+          mengetahuiNama: mengNama,
+          mengetahuiJabatan: mengJab,
           penandatangan: ttdNama,
           penandatanganJabatan: ttdJab
         });
