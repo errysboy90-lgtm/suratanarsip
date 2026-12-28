@@ -438,7 +438,7 @@
       if (typeof document !== 'undefined' && document.documentElement) {
         document.documentElement.setAttribute('data-theme', m);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', m === 'dark' ? '#121a28' : '#98FF98');
+        if (meta) meta.setAttribute('content', m === 'dark' ? '#121a28' : '#228B22');
       }
       try { localStorage.setItem(this.KEY, m); } catch (e) {}
       return m;
