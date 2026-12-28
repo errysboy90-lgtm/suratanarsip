@@ -75,7 +75,7 @@
         '<style>@page{size:A4 portrait;margin:15mm;}body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#000;background:#fff;margin:0;}' +
         '.kop{display:flex;justify-content:space-between;align-items:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:16px;}' +
         '.kop-left{display:flex;align-items:center;gap:12px;}' +
-        '.kop h1{margin:0 0 2px 0;font-size:16px;text-transform:uppercase;}.kop p{margin:1px 0;font-size:10px;}' +
+        '.kop h1{margin:0 0 2px 0;font-size:16px;text-transform:uppercase;}.kop p{margin:1px 0;font-size:10px;white-space:pre-line;}' +
         '.meta{margin-bottom:18px;line-height:1.6;}.ttd{margin-top:48px;text-align:right;}.ttd-in{display:inline-block;text-align:center;min-width:200px;}</style></head><body>' +
         '<div class="kop"><div class="kop-left">' + logoHtml + '<div><h1>' + escH(namaPer) + '</h1>' + (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') + (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') + '</div></div>' +
         (qrHtml ? '<div style="text-align:center">' + qrHtml + '<div style="font-size:8px;font-family:monospace">' + escH(r.verificationCode) + '</div></div>' : '') + '</div>' +
@@ -218,7 +218,7 @@
         '.kop{display:flex;justify-content:space-between;align-items:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:14px;}' +
         '.kop-left{display:flex;align-items:center;gap:12px;}' +
         '.kop h1{margin:0 0 2px 0;font-size:16px;color:#000;text-transform:uppercase;}' +
-        '.kop p{margin:1px 0;font-size:10px;color:#000;}' +
+        '.kop p{margin:1px 0;font-size:10px;color:#000;white-space:pre-line;}' +
         '.info-grid{display:flex;gap:14px;margin-bottom:14px;}' +
         '.info-box{flex:1;border:1px solid #000;border-collapse:collapse;width:100%;}' +
         '.info-box th{background:#fff;color:#000;text-align:left;padding:6px 8px;font-size:11px;letter-spacing:.3px;border-bottom:1.5px solid #000;font-weight:700;}' +
@@ -337,7 +337,7 @@
         '.kop-left{display:flex;align-items:center;gap:12px;}' +
         '.kop-logo{max-height:58px;max-width:70px;object-fit:contain;}' +
         '.kop h1{margin:0 0 2px 0;font-size:16px;text-transform:uppercase;}' +
-        '.kop p{margin:1px 0;font-size:10px;}' +
+        '.kop p{margin:1px 0;font-size:10px;white-space:pre-line;}' +
         '.qr{text-align:center;}.qrc{font-family:"Courier New",monospace;font-size:8px;margin-top:2px;}' +
         '.judul{text-align:center;margin:8px 0 12px 0;}' +
         '.judul h2{margin:0;font-size:14px;text-decoration:underline;letter-spacing:1px;}' +

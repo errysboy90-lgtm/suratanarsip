@@ -32,7 +32,8 @@
     render: function (ctx) {
       return window.Q('getEFakturList', {}).then(function (rows) {
         if (ctx.basi()) return;
-        var canEdit = window.Sesi.me && window.Sesi.me.role !== 'STAFF';
+        var baseCanEdit = window.Sesi.me && window.Sesi.me.role !== 'STAFF';
+        var canEdit = window.App ? window.App.boleh('efaktur', baseCanEdit, 'ubah') : baseCanEdit;
         var total = rows.length;
         var normalCount = rows.filter(function (r) { return efStatusOf(r) === 'Normal'; }).length;
         var penggantiCount = rows.filter(function (r) { return efStatusOf(r) === 'Pengganti'; }).length;
@@ -64,7 +65,7 @@
               '<button type="button" class="btn-act btn-pay-ef" style="' + payStyle + '" title="' + payTitle + '" data-id="' + window.esc(r.id) + '" data-paid="' + (isPaid ? '1' : '0') + '"' + (canEdit ? '' : ' disabled') + '>' + payIcon + '</button>' +
               '<button type="button" class="btn-act btn-act-view btn-view-ef" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
               (canEdit ? '<button type="button" class="btn-act btn-edit-ef" title="Edit" data-id="' + window.esc(r.id) + '">' + window.ikon('edit', 16) + '</button>' : '') +
-              (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-ef" title="Hapus" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
+              (canEdit ? '<button type="button" class="btn-act btn-act-del btn-del-ef" style="background:rgba(239,68,68,.18);color:#f87171;border:1px solid rgba(239,68,68,.45)" title="Hapus E-Faktur (Gagal / Batal Diterbitkan)" data-id="' + window.esc(r.id) + '">' + window.ikon('trash', 16) + '</button>' : '') +
               '</div></td></tr>';
           }).join('') || '<tr><td colspan="8" class="text-center text-muted p-6">Belum ada arsip E-Faktur.</td></tr>';
         }
@@ -216,9 +217,10 @@
         });
         document.querySelectorAll('.btn-del-ef').forEach(function (b) {
           b.onclick = function () {
-            if (!confirm('Arsipkan (soft-delete) E-Faktur ini?')) return;
-            window.T('deleteEFaktur', { id: b.dataset.id }, { sesudah: [['getEFakturList', {}]] })
-              .then(function () { window.Toast.show('E-Faktur dihapus (soft-delete).', 'success'); window.Router.muatUlang(); });
+            if (!confirm('Hapus E-Faktur ini (gagal / batal diterbitkan)?')) return;
+            window.T('deleteEFaktur', { id: b.dataset.id }, { sesudah: [['getEFakturList', {}], ['dash.data', {}]] })
+              .then(function () { window.Toast.show('E-Faktur berhasil dihapus.', 'success'); window.Router.muatUlang(); })
+              .catch(function (err) { window.Toast.show((err && err.message) || 'Gagal menghapus E-Faktur.', 'error'); });
           };
         });
       }

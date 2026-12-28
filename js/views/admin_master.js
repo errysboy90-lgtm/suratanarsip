@@ -21,6 +21,7 @@
     { key: 'surat-masuk', id: 'getSuratMasukList', nama: 'Surat Masuk', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'], map: function (r) { return { no: r.nomorAgenda, tgl: r.tanggalTerima, perihal: r.perihal, pihak: r.asalSurat, status: r.status, nilai: 0 }; } },
     { key: 'surat-keluar', id: 'getSuratKeluarList', nama: 'Surat Keluar', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'], map: function (r) { return { no: r.nomorSurat || '(Draf)', tgl: r.tanggalSurat, perihal: r.perihal, pihak: r.kepada, status: r.status, nilai: 0 }; } },
     { key: 'surat-jalan', id: 'getSuratKeluarList', nama: 'Surat Jalan', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'], filter: function (r) { return r.kodeJenis === 'SJ'; }, map: function (r) { var det = {}; try { det = JSON.parse(r.detailSj || '{}') || {}; } catch (e) {} var mats = (det.items || []).map(function (m) { return m.nama + ' (' + m.qty + ' ' + m.satuan + ')'; }).join(', '); return { no: r.nomorSurat || '(Draf)', tgl: r.tanggalSurat, perihal: r.perihal + (mats ? ' — Material: ' + mats : ''), pihak: r.kepada, status: r.status, nilai: 0 }; } },
+    { key: 'nota', id: 'getSuratKeluarList', nama: 'Nota', roles: ['SUPER_ADMIN', 'ADMIN', 'STAFF'], filter: function (r) { return r.kodeJenis === 'NT'; }, map: function (r) { var det = {}; try { det = JSON.parse(r.detailSj || '{}') || {}; } catch (e) {} var items = det.items || []; var sub = items.reduce(function (s, m) { return s + (Number(m.qty || 0) * Number(m.harga || 0)); }, 0); var dsk = Number(det.diskon || 0); var dp = Number(det.dpUangMuka || 0); var dpp = (det.dpp !== undefined && det.dpp !== '') ? Number(det.dpp || 0) : Math.max(0, sub - dsk - dp); var dl = (det.dppLainnya !== undefined && det.dppLainnya !== '') ? Number(det.dppLainnya || 0) : Math.round((dpp * 11) / 12); var ppn = (det.ppn !== undefined && det.ppn !== '') ? Number(det.ppn || 0) : Math.round(dl * 0.12); var tot = Math.max(0, dpp + ppn); return { no: r.nomorSurat || '(Draf)', tgl: r.tanggalSurat, perihal: r.perihal || (items[0] ? items[0].nama : 'Nota'), pihak: r.kepada, status: det.statusBayar || r.status, nilai: tot }; } },
     { key: 'kontrak-keluar', id: 'getKontrakKeluarList', nama: 'Kontrak Keluar', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorKontrak, tgl: r.tanggalMulai, perihal: r.kodeJenis + ' — ' + r.mitra, pihak: r.mitra, status: r.status, nilai: Number(r.nilaiKontrak || 0) }; } },
     { key: 'kontrak-masuk', id: 'getKontrakMasukList', nama: 'Kontrak Masuk', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.idInternal + ' / ' + r.nomorKontrak, tgl: r.tanggalMulai, perihal: r.perihal || '-', pihak: r.pihakPemberiKerja, status: r.status, nilai: Number(r.nilaiKontrak || 0) }; } },
     { key: 'efaktur', id: 'getEFakturList', nama: 'E-Faktur', roles: ['SUPER_ADMIN', 'ADMIN'], map: function (r) { return { no: r.nomorEFaktur, tgl: r.tanggalEFaktur, perihal: r.perihal || r.catatan || 'Faktur Pajak DJP', pihak: r.tujuanCustomer, status: r.statusCoretax || 'TERSIMPAN', nilai: Number(r.nilaiFaktur || 0) }; } },
@@ -255,7 +256,7 @@
           '.sheet{position:relative;width:210mm;min-height:297mm;margin:16px auto;padding:14mm 14mm 22mm 14mm;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,0.2);}' +
           '.kop{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:12px;text-align:center;}' +
           '.kop h1{margin:0 0 3px 0;font-size:15px;letter-spacing:.5px;text-transform:uppercase;color:#000;}' +
-          '.kop p{margin:1px 0;font-size:9.5px;color:#000;}' +
+          '.kop p{margin:1px 0;font-size:9.5px;color:#000;white-space:pre-line;}' +
           '.judul{text-align:center;margin:10px 0 12px 0;}' +
           '.judul h2{margin:0;font-size:13px;text-transform:uppercase;text-decoration:underline;color:#000;}' +
           '.meta{font-size:9.5px;margin-top:4px;color:#000;}' +
@@ -354,7 +355,7 @@
           '      </div>' +
           '      <div class="form-group"><label class="form-label">Nama Perusahaan</label><input id="mp-nama" class="form-control" value="' + window.esc(pr.namaPerusahaan || '') + '" required /></div>' +
           '      <div class="form-group"><label class="form-label">Email Resmi</label><input id="mp-email" class="form-control" value="' + window.esc(pr.email || '') + '" /></div>' +
-          '      <div class="form-group"><label class="form-label">Alamat Lengkap</label><textarea id="mp-alamat" class="form-control">' + window.esc(pr.alamat || '') + '</textarea></div>' +
+          '      <div class="form-group"><label class="form-label">Alamat Lengkap (Tekan Enter untuk baris baru)</label><textarea id="mp-alamat" class="form-control" rows="3" placeholder="Jl. ...&#10;Kec. ... Kab. ...">' + window.esc(pr.alamat || '') + '</textarea></div>' +
           '      <div class="form-group">' +
           '        <label class="form-label">Logo Perusahaan (untuk Kop Cetak Semua Berkas)</label>' +
           '        <div class="flex items-center gap-3 mb-2">' +
