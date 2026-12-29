@@ -52,66 +52,89 @@
     );
   };
 
-  // 1. LANDING PAGE
+  // 1. LANDING PAGE (Render Instan 0ms — Statistik Live dimuat diam-diam di latar)
+  function bacaCachePublik() {
+    try {
+      var raw = JSON.parse(localStorage.getItem('esurat_pub_cache') || 'null');
+      if (raw && raw.stats) return raw;
+    } catch (e) { }
+    return { stats: { suratMasuk: 0, suratKeluar: 0, kontrakAktif: 0, radarCount: 0 }, latestLetter: null, hotLeads: [] };
+  }
+
+  function perbaruiStatistikPublik(pub) {
+    if (!pub) return;
+    var st = pub.stats || {};
+    var latest = pub.latestLetter;
+    var el;
+    if ((el = document.getElementById('pub-latest-no'))) el.textContent = latest ? latest.nomorSurat : 'Belum ada surat terbit';
+    if ((el = document.getElementById('pub-latest-meta'))) {
+      el.innerHTML = latest
+        ? ('Jenis: ' + window.esc(latest.kodeJenis) + ' &bull; Terbit: ' + window.esc(window.fmtTgl ? window.fmtTgl(latest.tanggalSurat) : latest.tanggalSurat))
+        : 'Siap menerbitkan nomor global pertama';
+    }
+    if ((el = document.getElementById('pub-stat-sm'))) el.textContent = st.suratMasuk || 0;
+    if ((el = document.getElementById('pub-stat-sk'))) el.textContent = st.suratKeluar || 0;
+    if ((el = document.getElementById('pub-stat-kk'))) el.textContent = st.kontrakAktif || 0;
+    if ((el = document.getElementById('pub-stat-rd'))) el.textContent = st.radarCount || 0;
+  }
+
   window.Router.daftar('landing', {
     publik: true,
     render: function (ctx) {
-      return window.Q('getPublicDashboard', {}).then(function (pub) {
-        if (ctx.basi()) return;
-        pub = pub || { stats: { suratMasuk: 0, suratKeluar: 0, kontrakAktif: 0, radarCount: 0 }, latestLetter: null, hotLeads: [] };
-        var latest = pub.latestLetter;
-        ctx.el.innerHTML =
-          '<header class="topbar">' +
-          '  <div class="flex items-center gap-3">' +
-          '    <span style="color:var(--primary-container)">' + window.ikon('qr', 26) + '</span>' +
-          '    <div><div class="h3">e-SURAT UMKM</div><div class="text-xs text-muted">v3.2.1 Digital Persuratan Terintegrasi</div></div>' +
-          '  </div>' +
-          '  <div class="flex items-center gap-2">' +
-          '    <button type="button" class="btn btn-secondary btn-sm" id="btn-land-qr">' + window.ikon('qr', 16) + ' Cek QR</button>' +
-          '    <a href="#/' + (window.Sesi.token ? 'dashboard' : 'login') + '" class="btn btn-primary btn-sm">' + (window.Sesi.token ? 'Buka Dashboard' : 'Masuk Admin') + '</a>' +
-          '  </div>' +
-          '</header>' +
-          '<main style="max-width:1280px;margin:0 auto;padding:2rem 1rem;position:relative;z-index:1">' +
-          '  <section class="grid grid-2 items-center gap-4 mb-6">' +
-          '    <div>' +
-          '      <span class="badge badge-cyan mb-3">Sistem Manajemen Persuratan &amp; Arsip Digital</span>' +
-          '      <h1 class="h1 mb-3">Kelola Persuratan, Kontrak &amp; Arsip Digital dengan Akurasi 100%</h1>' +
-          '      <p class="text-muted mb-4">Penomoran otomatis bebas duplikasi untuk 20 jenis dokumen bisnis, pencatatan E-Faktur Coretax, Radar Tenggat bertingkat H-90 s/d H-7, dan verifikasi keaslian QR Code secara instan.</p>' +
-          '      <div class="flex flex-wrap gap-3">' +
-          '        <a href="#/' + (window.Sesi.token ? 'dashboard' : 'login') + '" class="btn btn-primary">Mulai Sekarang</a>' +
-          '        <button type="button" class="btn btn-secondary" id="btn-hero-qr">' + window.ikon('search', 16) + ' Verifikasi QR Surat</button>' +
-          '      </div>' +
-          '    </div>' +
-          '    <div>' +
-          (window.Panggung3D ? window.Panggung3D.renderHTML(pub) : '') +
-          '    </div>' +
-          '  </section>' +
-          '  <section class="glass-card cyan-glow p-5 mb-6">' +
-          '    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
-          '      <div>' +
-          '        <div class="text-xs text-muted">NOMOR SURAT TERAKHIR TERBIT (LIVE)</div>' +
-          '        <div class="h2 font-mono" style="color:var(--primary)">' + window.esc(latest ? latest.nomorSurat : 'Belum ada surat terbit') + '</div>' +
-          '      </div>' +
-          '      <div class="text-sm text-muted">' + (latest ? 'Jenis: ' + window.esc(latest.kodeJenis) + ' &bull; Terbit: ' + window.esc(latest.tanggalSurat) : 'Siap menerbitkan nomor global pertama') + '</div>' +
-          '    </div>' +
-          '    <div class="grid grid-4 gap-3">' +
-          '      <div class="glass-card p-3"><div class="text-xs text-muted">Surat Masuk</div><div class="h2">' + pub.stats.suratMasuk + '</div></div>' +
-          '      <div class="glass-card p-3"><div class="text-xs text-muted">Surat Keluar Terbit</div><div class="h2" style="color:var(--primary)">' + pub.stats.suratKeluar + '</div></div>' +
-          '      <div class="glass-card p-3"><div class="text-xs text-muted">Kontrak Aktif</div><div class="h2" style="color:var(--tertiary)">' + pub.stats.kontrakAktif + '</div></div>' +
-          '      <div class="glass-card p-3"><div class="text-xs text-muted">Radar Tenggat</div><div class="h2" style="color:var(--amber)">' + pub.stats.radarCount + '</div></div>' +
-          '    </div>' +
-          '  </section>' +
-          '  <section class="grid grid-4 mb-6">' +
-          '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--primary)">' + window.ikon('send', 22) + '</div><h3 class="h3 mb-2">20 Jenis Dokumen Terstandar</h3><p class="text-sm text-muted">Sistem penomoran otomatis terpusat untuk menjamin setiap nomor surat unik dan bebas duplikasi.</p></div>' +
-          '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--tertiary)">' + window.ikon('qr', 22) + '</div><h3 class="h3 mb-2">Verifikasi QR Publik</h3><p class="text-sm text-muted">Verifikasi keaslian berbasis QR Code dengan perlindungan privasi penuh tanpa mengekspos dokumen internal.</p></div>' +
-          '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--amber)">' + window.ikon('radar', 22) + '</div><h3 class="h3 mb-2">Radar Tenggat H-7</h3><p class="text-sm text-muted">Peringatan bertingkat H-90, H-60, H-30, dan H-7 untuk pemantauan jatuh tempo kontrak &amp; arsip penting.</p></div>' +
-          '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--secondary)">' + window.ikon('receipt', 22) + '</div><h3 class="h3 mb-2">E-Faktur &amp; Kontrak</h3><p class="text-sm text-muted">Pencatatan E-Faktur Coretax otomatis (DPP &amp; PPN 12%), validasi kontrak tahunan, dan arsip digital terenkripsi.</p></div>' +
-          '  </section>' +
-          '  <footer class="text-center text-xs text-muted p-4" style="border-top:1px solid var(--border-subtle)">' +
-          '    &copy; 2026 e-SURAT UMKM v3.2.1 &bull; Sistem Persuratan &amp; Arsip Digital Terverifikasi' +
-          '  </footer>' +
-          '</main>';
-      });
+      var pub = bacaCachePublik();
+      var latest = pub.latestLetter;
+      ctx.data = pub;
+      ctx.el.innerHTML =
+        '<header class="topbar">' +
+        '  <div class="flex items-center gap-3">' +
+        '    <span style="color:var(--primary-container)">' + window.ikon('qr', 26) + '</span>' +
+        '    <div><div class="h3">e-SURAT UMKM</div><div class="text-xs text-muted">v3.2.1 Digital Persuratan Terintegrasi</div></div>' +
+        '  </div>' +
+        '  <div class="flex items-center gap-2">' +
+        '    <button type="button" class="btn btn-secondary btn-sm" id="btn-land-qr">' + window.ikon('qr', 16) + ' Cek QR</button>' +
+        '    <a href="#/' + (window.Sesi.token ? 'dashboard' : 'login') + '" class="btn btn-primary btn-sm">' + (window.Sesi.token ? 'Buka Dashboard' : 'Masuk Admin') + '</a>' +
+        '  </div>' +
+        '</header>' +
+        '<main style="max-width:1280px;margin:0 auto;padding:2rem 1rem;position:relative;z-index:1">' +
+        '  <section class="grid grid-2 items-center gap-4 mb-6">' +
+        '    <div>' +
+        '      <span class="badge badge-cyan mb-3">Sistem Manajemen Persuratan &amp; Arsip Digital</span>' +
+        '      <h1 class="h1 mb-3">Kelola Persuratan, Kontrak &amp; Arsip Digital dengan Akurasi 100%</h1>' +
+        '      <p class="text-muted mb-4">Penomoran otomatis bebas duplikasi untuk 20 jenis dokumen bisnis, pencatatan E-Faktur Coretax, Radar Tenggat bertingkat H-90 s/d H-7, dan verifikasi keaslian QR Code secara instan.</p>' +
+        '      <div class="flex flex-wrap gap-3">' +
+        '        <a href="#/' + (window.Sesi.token ? 'dashboard' : 'login') + '" class="btn btn-primary">Mulai Sekarang</a>' +
+        '        <button type="button" class="btn btn-secondary" id="btn-hero-qr">' + window.ikon('search', 16) + ' Verifikasi QR Surat</button>' +
+        '      </div>' +
+        '    </div>' +
+        '    <div>' +
+        (window.Panggung3D ? window.Panggung3D.renderHTML(pub) : '') +
+        '    </div>' +
+        '  </section>' +
+        '  <section class="glass-card cyan-glow p-5 mb-6">' +
+        '    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
+        '      <div>' +
+        '        <div class="text-xs text-muted">NOMOR SURAT TERAKHIR TERBIT (LIVE)</div>' +
+        '        <div class="h2 font-mono" id="pub-latest-no" style="color:var(--primary)">' + window.esc(latest ? latest.nomorSurat : 'Memuat nomor terbaru...') + '</div>' +
+        '      </div>' +
+        '      <div class="text-sm text-muted" id="pub-latest-meta">' + (latest ? 'Jenis: ' + window.esc(latest.kodeJenis) + ' &bull; Terbit: ' + window.esc(window.fmtTgl ? window.fmtTgl(latest.tanggalSurat) : latest.tanggalSurat) : 'Siap menerbitkan nomor global') + '</div>' +
+        '    </div>' +
+        '    <div class="grid grid-4 gap-3">' +
+        '      <div class="glass-card p-3"><div class="text-xs text-muted">Surat Masuk</div><div class="h2" id="pub-stat-sm">' + (pub.stats.suratMasuk || 0) + '</div></div>' +
+        '      <div class="glass-card p-3"><div class="text-xs text-muted">Surat Keluar Terbit</div><div class="h2" id="pub-stat-sk" style="color:var(--primary)">' + (pub.stats.suratKeluar || 0) + '</div></div>' +
+        '      <div class="glass-card p-3"><div class="text-xs text-muted">Kontrak Aktif</div><div class="h2" id="pub-stat-kk" style="color:var(--tertiary)">' + (pub.stats.kontrakAktif || 0) + '</div></div>' +
+        '      <div class="glass-card p-3"><div class="text-xs text-muted">Radar Tenggat</div><div class="h2" id="pub-stat-rd" style="color:var(--amber)">' + (pub.stats.radarCount || 0) + '</div></div>' +
+        '    </div>' +
+        '  </section>' +
+        '  <section class="grid grid-4 mb-6">' +
+        '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--primary)">' + window.ikon('send', 22) + '</div><h3 class="h3 mb-2">20 Jenis Dokumen Terstandar</h3><p class="text-sm text-muted">Sistem penomoran otomatis terpusat untuk menjamin setiap nomor surat unik dan bebas duplikasi.</p></div>' +
+        '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--tertiary)">' + window.ikon('qr', 22) + '</div><h3 class="h3 mb-2">Verifikasi QR Publik</h3><p class="text-sm text-muted">Verifikasi keaslian berbasis QR Code dengan perlindungan privasi penuh tanpa mengekspos dokumen internal.</p></div>' +
+        '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--amber)">' + window.ikon('radar', 22) + '</div><h3 class="h3 mb-2">Radar Tenggat H-7</h3><p class="text-sm text-muted">Peringatan bertingkat H-90, H-60, H-30, dan H-7 untuk pemantauan jatuh tempo kontrak &amp; arsip penting.</p></div>' +
+        '    <div class="glass-card glass-card-hover p-5"><div class="mb-2" style="color:var(--secondary)">' + window.ikon('receipt', 22) + '</div><h3 class="h3 mb-2">E-Faktur &amp; Kontrak</h3><p class="text-sm text-muted">Pencatatan E-Faktur Coretax otomatis (DPP &amp; PPN 12%), validasi kontrak tahunan, dan arsip digital terenkripsi.</p></div>' +
+        '  </section>' +
+        '  <footer class="text-center text-xs text-muted p-4" style="border-top:1px solid var(--border-subtle)">' +
+        '    &copy; 2026 e-SURAT UMKM v3.2.1 &bull; Sistem Persuratan &amp; Arsip Digital Terverifikasi' +
+        '  </footer>' +
+        '</main>';
     },
     afterRender: function (ctx) {
       var b1 = document.getElementById('btn-land-qr');
@@ -119,6 +142,11 @@
       if (b1) b1.onclick = function () { window.bukaModalVerifikasi(); };
       if (b2) b2.onclick = function () { window.bukaModalVerifikasi(); };
       if (window.Panggung3D) window.Panggung3D.pasang(ctx && ctx.data);
+      window.API.panggil('getPublicDashboard', {}, { diam: true }).then(function (livePub) {
+        if (!livePub || (ctx && ctx.basi())) return;
+        try { localStorage.setItem('esurat_pub_cache', JSON.stringify(livePub)); } catch (e) { }
+        perbaruiStatistikPublik(livePub);
+      }).catch(function () { });
     }
   });
 
