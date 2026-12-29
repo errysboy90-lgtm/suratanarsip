@@ -32,35 +32,35 @@
     }
     function dots(cs, stroke) {
       return cs.map(function (p) {
-        return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4.5" fill="#0d1321" stroke="' + stroke + '" stroke-width="2.5"><title>' + p.v + '</title></circle>';
+        return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4.5" fill="var(--surface)" stroke="' + stroke + '" stroke-width="2.5"><title>' + p.v + '</title></circle>';
       }).join('');
     }
 
     var yTicks = [0, step, step * 2, maxVal].map(function (val, idx) {
       var y = bottom - (idx / 3) * (bottom - top);
       var dash = idx === 0 ? '' : ' stroke-dasharray="4 4"';
-      return '<line x1="' + left + '" x2="' + right + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#3c494e" stroke-opacity="0.38"' + dash + '/>' +
-        '<text x="14" y="' + (y + 4).toFixed(1) + '" fill="#bbc9cf" font-size="11">' + Math.round(val) + '</text>';
+      return '<line x1="' + left + '" x2="' + right + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="var(--outline-variant)" stroke-opacity="0.7"' + dash + '/>' +
+        '<text x="14" y="' + (y + 4).toFixed(1) + '" fill="var(--text-muted)" font-size="11">' + Math.round(val) + '</text>';
     }).join('');
 
     var xLabels = days.map(function (d, i) {
       var x = left + i * spanX;
       var isLast = i === days.length - 1;
-      return '<text x="' + x.toFixed(1) + '" y="198" fill="' + (isLast ? '#a8e8ff' : '#bbc9cf') + '" font-weight="' + (isLast ? '600' : '400') + '" font-size="12" text-anchor="middle">' + d + '</text>';
+      return '<text x="' + x.toFixed(1) + '" y="198" fill="' + (isLast ? 'var(--primary)' : 'var(--text-muted)') + '" font-weight="' + (isLast ? '600' : '400') + '" font-size="12" text-anchor="middle">' + d + '</text>';
     }).join('');
 
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block">' +
       '<defs>' +
-      '  <linearGradient id="cyanArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#00d4ff" stop-opacity="0.28"/><stop offset="100%" stop-color="#00d4ff" stop-opacity="0"/></linearGradient>' +
-      '  <linearGradient id="purpleArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d0bcff" stop-opacity="0.22"/><stop offset="100%" stop-color="#d0bcff" stop-opacity="0"/></linearGradient>' +
+      '  <linearGradient id="cyanArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7" stop-opacity="0.22"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/></linearGradient>' +
+      '  <linearGradient id="purpleArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7c3aed" stop-opacity="0.18"/><stop offset="100%" stop-color="#7c3aed" stop-opacity="0"/></linearGradient>' +
       '</defs>' +
       yTicks +
       '<path d="' + areaPath(cSm) + '" fill="url(#cyanArea)"/>' +
-      '<path d="' + linePath(cSm) + '" fill="none" stroke="#00d4ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + linePath(cSm) + '" fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<path d="' + areaPath(cSk) + '" fill="url(#purpleArea)"/>' +
-      '<path d="' + linePath(cSk) + '" fill="none" stroke="#d0bcff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
-      dots(cSm, '#00d4ff') +
-      dots(cSk, '#d0bcff') +
+      '<path d="' + linePath(cSk) + '" fill="none" stroke="#7c3aed" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      dots(cSm, '#0284c7') +
+      dots(cSk, '#7c3aed') +
       xLabels +
       '</svg>';
   }
@@ -120,18 +120,18 @@
           '</div>' +
 
           '<div class="grid grid-6 gap-3 mb-6">' +
-          '  <div class="glass-card cyan-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(0,212,255,0.15);color:var(--primary);display:inline-flex">' + window.ikon('inbox', 20) + '</span><span class="badge badge-emerald">Aktif</span></div><div class="h1">' + (k.suratMasuk || 0) + '</div><div class="text-xs text-muted mt-1">Total Surat Masuk</div></div>' +
-          '  <div class="glass-card purple-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(87,27,193,0.28);color:var(--secondary);display:inline-flex">' + window.ikon('send', 20) + '</span><span class="badge badge-emerald">Draf: ' + (k.suratKeluarDraf || 0) + '</span></div><div class="h1">' + (k.suratKeluarTerbit || 0) + '</div><div class="text-xs text-muted mt-1">Total Surat Keluar Terbit</div></div>' +
-          '  <div class="glass-card cyan-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(0,212,255,0.15);color:var(--primary);display:inline-flex">' + window.ikon('contract', 20) + '</span><span class="badge badge-cyan">Keluar</span></div><div class="h1">' + (k.kontrakKeluarAktif || 0) + '</div><div class="text-xs text-muted mt-1">Kontrak Keluar Aktif</div></div>' +
-          '  <div class="glass-card purple-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(87,27,193,0.28);color:var(--secondary);display:inline-flex">' + window.ikon('check', 20) + '</span><span class="badge badge-purple">Masuk</span></div><div class="h1">' + (k.kontrakMasukAktif || 0) + '</div><div class="text-xs text-muted mt-1">Kontrak Masuk Aktif</div></div>' +
-          '  <div class="glass-card cyan-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(0,212,255,0.15);color:var(--primary);display:inline-flex">' + window.ikon('receipt', 20) + '</span><span class="badge badge-cyan">Coretax</span></div><div class="h1">' + (k.efaktur || 0) + '</div><div class="text-xs text-muted mt-1">Total E-Faktur Keluar</div></div>' +
-          '  <div class="glass-card error-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(147,0,10,0.4);color:var(--error);display:inline-flex">' + window.ikon('radar', 20) + '</span><span class="badge badge-red">Darurat</span></div><div class="h1" style="color:var(--error)">' + (k.radarUrgent || 0) + ' H-7</div><div class="text-xs text-muted mt-1">Radar Tenggat Alert</div></div>' +
+          '  <div class="glass-card cyan-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(29,78,216,0.12);color:var(--primary);display:inline-flex">' + window.ikon('inbox', 20) + '</span><span class="badge badge-emerald">Aktif</span></div><div class="h1">' + (k.suratMasuk || 0) + '</div><div class="text-xs text-muted mt-1">Total Surat Masuk</div></div>' +
+          '  <div class="glass-card purple-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(109,40,217,0.12);color:var(--secondary);display:inline-flex">' + window.ikon('send', 20) + '</span><span class="badge badge-emerald">Draf: ' + (k.suratKeluarDraf || 0) + '</span></div><div class="h1">' + (k.suratKeluarTerbit || 0) + '</div><div class="text-xs text-muted mt-1">Total Surat Keluar Terbit</div></div>' +
+          '  <div class="glass-card cyan-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(29,78,216,0.12);color:var(--primary);display:inline-flex">' + window.ikon('contract', 20) + '</span><span class="badge badge-cyan">Keluar</span></div><div class="h1">' + (k.kontrakKeluarAktif || 0) + '</div><div class="text-xs text-muted mt-1">Kontrak Keluar Aktif</div></div>' +
+          '  <div class="glass-card purple-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(109,40,217,0.12);color:var(--secondary);display:inline-flex">' + window.ikon('check', 20) + '</span><span class="badge badge-purple">Masuk</span></div><div class="h1">' + (k.kontrakMasukAktif || 0) + '</div><div class="text-xs text-muted mt-1">Kontrak Masuk Aktif</div></div>' +
+          '  <div class="glass-card cyan-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(29,78,216,0.12);color:var(--primary);display:inline-flex">' + window.ikon('receipt', 20) + '</span><span class="badge badge-cyan">Coretax</span></div><div class="h1">' + (k.efaktur || 0) + '</div><div class="text-xs text-muted mt-1">Total E-Faktur Keluar</div></div>' +
+          '  <div class="glass-card error-glow p-5"><div class="flex items-center justify-between mb-3"><span style="padding:8px;border-radius:8px;background:rgba(178,34,34,0.14);color:var(--error);display:inline-flex">' + window.ikon('radar', 20) + '</span><span class="badge badge-red">Darurat</span></div><div class="h1" style="color:var(--error)">' + (k.radarUrgent || 0) + ' H-7</div><div class="text-xs text-muted mt-1">Radar Tenggat Alert</div></div>' +
           '</div>' +
 
           '<div class="glass-card cyan-glow p-6 mb-6">' +
           '  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '    <div><h2 class="h2">Tren Surat Masuk vs Keluar (7 Hari)</h2><p class="text-xs text-muted">Perbandingan volume korespondensi harian ' + window.esc(perusahaan) + '</p></div>' +
-          '    <div class="flex items-center gap-4 text-xs text-muted"><span><span style="color:#00d4ff">&bull;</span> Surat Masuk</span><span><span style="color:#d0bcff">&bull;</span> Surat Keluar</span></div>' +
+          '    <div class="flex items-center gap-4 text-xs text-muted"><span><span style="color:#0284c7">&bull;</span> Surat Masuk</span><span><span style="color:#7c3aed">&bull;</span> Surat Keluar</span></div>' +
           '  </div>' +
           svgTrendChart(d.tren7Hari) +
           '</div>' +

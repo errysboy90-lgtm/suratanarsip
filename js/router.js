@@ -62,7 +62,7 @@
   // Navbar Helper (untuk form/modul, kecuali dashboard)
   window.renderTopNavbar = function (currentPage) {
     var searchVal = window.HST.cariSearch || '';
-    return '<div class="navbar-top" style="display:flex;align-items:center;gap:1.5rem;padding:1rem 1.5rem;background:#000080;border-bottom:1px solid rgba(255,255,255,0.22);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);position:sticky;top:0;z-index:99">' +
+    return '<div class="navbar-top" style="display:flex;align-items:center;gap:1.5rem;padding:1rem 1.5rem;background:#1E293B;border-bottom:1px solid rgba(148,163,184,0.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);position:sticky;top:0;z-index:99">' +
       '<a href="#/dashboard" style="text-decoration:none;color:var(--text);font-weight:600;padding:0.5rem 0.75rem;border-radius:4px;transition:all 0.2s" class="navbar-link" id="nav-beranda">Beranda</a>' +
       '<a href="#/arsip-radar" style="text-decoration:none;color:var(--text);font-weight:600;padding:0.5rem 0.75rem;border-radius:4px;transition:all 0.2s" class="navbar-link" id="nav-radar">Radar Tanggal</a>' +
       '<div style="flex:1"></div>' +
@@ -271,7 +271,7 @@
       } else {
         if (document.documentElement) document.documentElement.removeAttribute('data-public');
         var metaApp = document.querySelector('meta[name="theme-color"]');
-        if (metaApp && window.Theme) metaApp.setAttribute('content', window.Theme.current() === 'dark' ? '#121a28' : '#228B22');
+        if (metaApp && window.Theme) metaApp.setAttribute('content', window.Theme.current() === 'dark' ? '#0F172A' : '#1E293B');
         window.Shell.ensure(id);
         var isi = document.getElementById('page-content');
         this._renderTarget(isi, spec, parsed.q, seq, isSilent);
@@ -444,7 +444,7 @@
       if (typeof document !== 'undefined' && document.documentElement) {
         document.documentElement.setAttribute('data-theme', m);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', m === 'dark' ? '#121a28' : '#228B22');
+        if (meta) meta.setAttribute('content', m === 'dark' ? '#0F172A' : '#1E293B');
       }
       try { localStorage.setItem(this.KEY, m); } catch (e) {}
       return m;
