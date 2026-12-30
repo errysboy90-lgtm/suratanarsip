@@ -545,7 +545,11 @@ textarea.form-control { min-height: 96px; resize: vertical; }
   border-top: 1px solid var(--border-subtle);
 }
 .chip-filter {
-  padding: 0.375rem 0.875rem;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.92rem;
   border-radius: var(--radius-full);
   font-size: 0.75rem;
   font-weight: 600;
@@ -553,12 +557,186 @@ textarea.form-control { min-height: 96px; resize: vertical; }
   background: var(--surface-low);
   color: var(--text-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+              color 0.2s ease,
+              border-color 0.22s ease,
+              transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.24s ease;
+  user-select: none;
 }
-.chip-filter.active, .chip-filter:hover {
-  background: rgba(0, 212, 255, 0.16);
+.chip-filter:hover {
+  background: rgba(29, 78, 216, 0.10);
   border-color: var(--primary-container);
   color: var(--primary);
+  transform: translateY(-1px);
+}
+.chip-filter:active {
+  transform: scale(0.95);
+}
+.chip-filter.active {
+  background: var(--primary-container);
+  border-color: var(--primary-container);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.28);
+  transform: translateY(-1px);
+}
+@keyframes chipFadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.chip-panel-anim {
+  animation: chipFadeSlide 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Status Pulse Dot */
+.pulse-dot {
+  position: relative;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.pulse-dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.45;
+  animation: statusPulse 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.pulse-dot-emerald { background: #10B981; color: #10B981; }
+.pulse-dot-red { background: #EF4444; color: #EF4444; }
+.pulse-dot-amber { background: #F59E0B; color: #F59E0B; }
+.pulse-dot-cyan { background: #0284C7; color: #0284C7; }
+.pulse-dot-white { background: #FFFFFF; color: #FFFFFF; }
+@keyframes statusPulse {
+  0% { transform: scale(0.8); opacity: 0.65; }
+  70% { transform: scale(2.1); opacity: 0; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+/* Animated KPI Counter */
+.kpi-num {
+  font-variant-numeric: tabular-nums;
+  display: inline-block;
+}
+
+/* Interactive Sparkline Chart & Floating Tooltip */
+.spark-wrap {
+  position: relative;
+  width: 100%;
+}
+.spark-series {
+  transition: opacity 0.28s ease;
+}
+.spark-series.dimmed {
+  opacity: 0.08;
+}
+.spark-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+.spark-dot {
+  transition: r 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), stroke-width 0.16s ease;
+}
+.spark-tooltip {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  z-index: 15;
+  min-width: 158px;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: #0F172A;
+  color: #F8FAFC;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.32);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 6px) scale(0.96);
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), left 0.12s ease;
+}
+.spark-tooltip.show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* Activity Heatmap (35 Hari) */
+.hm-wrap {
+  position: relative;
+}
+.hm-day-labels {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.hm-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.hm-cell {
+  aspect-ratio: 1 / 1;
+  min-height: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.hm-cell:hover, .hm-cell.active {
+  transform: scale(1.14);
+  border-color: var(--primary-container);
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.22);
+  z-index: 2;
+}
+.hm-l0 { background: #E2E8F0; }
+.hm-l1 { background: #BFDBFE; }
+.hm-l2 { background: #60A5FA; }
+.hm-l3 { background: #2563EB; }
+.hm-l4 { background: #1E3A8A; }
+.hm-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.hm-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.hm-tooltip {
+  position: absolute;
+  z-index: 15;
+  padding: 0.4rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: #0F172A;
+  color: #F8FAFC;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.3);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -100%) scale(0.95);
+  transition: opacity 0.14s ease, transform 0.16s ease;
+}
+.hm-tooltip.show {
+  opacity: 1;
+  transform: translate(-50%, calc(-100% - 8px)) scale(1);
 }
 .a4-paper {
   background: #ffffff;
@@ -950,6 +1128,17 @@ html[data-theme="dark"] .badge-slate { background: rgba(148, 163, 184, 0.16); co
 html[data-theme="dark"] .navbar-search { background: rgba(30, 41, 59, 0.85); }
 html[data-theme="dark"] .dropzone { background: #131C31; border-color: #334155; }
 html[data-theme="dark"] .dropzone:hover, html[data-theme="dark"] .dropzone.dragover { background: rgba(37, 99, 235, 0.12); border-color: #38BDF8; }
+html[data-theme="dark"] .chip-filter { background: #131C31; border-color: #334155; color: #94A3B8; }
+html[data-theme="dark"] .chip-filter:hover { background: rgba(37, 99, 235, 0.22); border-color: #38BDF8; color: #7DD3FC; }
+html[data-theme="dark"] .chip-filter.active { background: #2563EB; border-color: #38BDF8; color: #FFFFFF; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.42); }
+html[data-theme="dark"] .hm-cell { border-color: rgba(148, 163, 184, 0.10); }
+html[data-theme="dark"] .hm-l0 { background: #131C31; }
+html[data-theme="dark"] .hm-l1 { background: #1E3A5F; }
+html[data-theme="dark"] .hm-l2 { background: #1D4ED8; }
+html[data-theme="dark"] .hm-l3 { background: #3B82F6; }
+html[data-theme="dark"] .hm-l4 { background: #38BDF8; }
+html[data-theme="dark"] .spark-tooltip,
+html[data-theme="dark"] .hm-tooltip { background: #0B1120; border-color: rgba(56, 189, 248, 0.45); }
 
 /* ============================================================================
    HALAMAN PUBLIK (Landing Page, Form Login, Verifikasi QR) — Warna Dasar Asli

@@ -7,9 +7,9 @@
     return r.status === 'BERAKHIR' || (r.tanggalBerakhir && String(r.tanggalBerakhir).slice(0, 10) < todayIso);
   }
   function badgeStatus(st, isExp) {
-    if (st === 'BERAKHIR' || isExp) return '<span class="badge badge-red" style="background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff">BERAKHIR</span>';
-    if (st === 'AKAN_BERAKHIR') return '<span class="badge badge-amber">AKAN BERAKHIR</span>';
-    return '<span class="badge badge-emerald">AKTIF</span>';
+    if (st === 'BERAKHIR' || isExp) return '<span class="badge badge-red" style="background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff"><span class="pulse-dot pulse-dot-white"></span>BERAKHIR</span>';
+    if (st === 'AKAN_BERAKHIR') return '<span class="badge badge-amber"><span class="pulse-dot pulse-dot-amber"></span>AKAN BERAKHIR</span>';
+    return '<span class="badge badge-emerald"><span class="pulse-dot pulse-dot-emerald"></span>AKTIF</span>';
   }
 
   // 1. KONTRAK KELUAR LIST

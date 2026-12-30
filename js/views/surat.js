@@ -533,6 +533,7 @@
         var canEdit = me.role === 'SUPER_ADMIN' || me.role === 'ADMIN';
         var trs = rows.map(function (r) {
           var stClass = r.status === 'TERBIT' ? 'badge-emerald' : r.status === 'DITARIK' ? 'badge-red' : 'badge-amber';
+          var stDot = r.status === 'TERBIT' ? 'pulse-dot-emerald' : r.status === 'DITARIK' ? 'pulse-dot-red' : 'pulse-dot-amber';
           var chk = r.kodeJenis === 'SJ'
             ? '<input type="checkbox" class="sj-chk" value="' + window.esc(r.id) + '" title="Pilih untuk Cetak Massal SJ" />'
             : (r.kodeJenis === 'NT' ? '<input type="checkbox" class="nt-chk" value="' + window.esc(r.id) + '" title="Pilih untuk Cetak Massal Nota" />' : '');
@@ -543,7 +544,7 @@
             '<td class="nowrap">' + window.esc(fmtTglId(r.tanggalSurat)) + '</td>' +
             '<td><b>' + window.esc(r.kepada) + '</b></td>' +
             '<td style="max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + window.esc(r.perihal) + '">' + window.esc(r.perihal) + '</td>' +
-            '<td class="nowrap"><span class="badge ' + stClass + '">' + window.esc(r.status) + '</span></td>' +
+            '<td class="nowrap"><span class="badge ' + stClass + '"><span class="pulse-dot ' + stDot + '"></span>' + window.esc(r.status) + '</span></td>' +
             '<td class="nowrap"><div class="flex items-center gap-1">' +
             '<button type="button" class="btn-act btn-act-view btn-view-sk" title="Lihat Detail" data-id="' + window.esc(r.id) + '">' + window.ikon('eye', 16) + '</button>' +
             '<button type="button" class="btn-act btn-act-view btn-print-sk" title="Cetak" data-id="' + window.esc(r.id) + '">' + IKON_PRINT + '</button>' +

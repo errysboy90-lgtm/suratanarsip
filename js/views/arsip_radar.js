@@ -20,8 +20,9 @@
           var titleStyle = isExpired ? 'color:#ffffff' : '';
           var subStyle = isExpired ? 'color:#ffffff' : '';
           var badgeInline = isExpired ? 'background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff' : '';
+          var badgeDot = isExpired ? '<span class="pulse-dot pulse-dot-white"></span>' : (r.sisaHari <= 7 ? '<span class="pulse-dot pulse-dot-red"></span>' : '');
           return '<div class="glass-card p-4 flex items-center justify-between gap-3" style="' + cardStyle + '">' +
-            '<div><div class="flex items-center gap-2 mb-1"><span class="badge ' + cls + '" style="' + badgeInline + '">' + badgeLabel + '</span><span class="text-xs" style="' + (subStyle || 'color:var(--text-muted)') + '">' + window.esc(r.sumber.replace('_', ' ')) + '</span></div>' +
+            '<div><div class="flex items-center gap-2 mb-1"><span class="badge ' + cls + '" style="' + badgeInline + '">' + badgeDot + badgeLabel + '</span><span class="text-xs" style="' + (subStyle || 'color:var(--text-muted)') + '">' + window.esc(r.sumber.replace('_', ' ')) + '</span></div>' +
             '<div class="h3" style="' + titleStyle + '">' + window.esc(r.judul) + '</div><div class="text-xs font-mono" style="' + (subStyle || 'color:var(--text-muted)') + '">' + window.esc(r.nomor) + ' &bull; Berakhir: ' + window.esc(window.fmtTgl(r.tanggalBerakhir)) + '</div></div>' +
             '<div class="text-xs" style="' + (subStyle || 'color:var(--text-muted)') + '">Notif: <b>' + window.esc(r.lastNotifiedStage || 'Belum') + '</b></div>' +
             '</div>';
@@ -36,7 +37,7 @@
             '<td><b>' + window.esc(a.judulDokumen) + '</b></td>' +
             '<td>' + window.esc(a.jenisDokumen) + '</td>' +
             '<td class="font-mono">' + window.esc(a.nomorDokumen) + '</td>' +
-            '<td class="nowrap"><b>' + window.esc(window.fmtTgl(a.tanggalBerakhir)) + '</b>' + (isExp ? ' <span class="badge badge-red" style="background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff">EXPIRED</span>' : '') + '</td>' +
+            '<td class="nowrap"><b>' + window.esc(window.fmtTgl(a.tanggalBerakhir)) + '</b>' + (isExp ? ' <span class="badge badge-red" style="background:rgba(0,0,0,0.28);color:#ffffff;border-color:#ffffff"><span class="pulse-dot pulse-dot-white"></span>EXPIRED</span>' : '') + '</td>' +
             '<td><span class="badge ' + kCls + '"' + expBadgeStyle + '>' + window.esc(a.klasifikasi) + '</span></td>' +
             '<td><div class="flex gap-2">' +
             '<button type="button" class="btn btn-secondary btn-sm btn-view-arsip" title="Lihat Detail" data-id="' + window.esc(a.id) + '">' + window.ikon('eye', 14) + '</button>' +

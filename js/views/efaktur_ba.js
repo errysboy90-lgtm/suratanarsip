@@ -20,10 +20,10 @@
     return window.fmtTgl ? window.fmtTgl(s) : (s || '-');
   }
   function efBadge(st) {
-    if (st === 'Pengganti') return '<span class="badge badge-amber">Pengganti</span>';
-    if (st === 'Batal') return '<span class="badge badge-red">Batal</span>';
+    if (st === 'Pengganti') return '<span class="badge badge-amber"><span class="pulse-dot pulse-dot-amber"></span>Pengganti</span>';
+    if (st === 'Batal') return '<span class="badge badge-red"><span class="pulse-dot pulse-dot-red"></span>Batal</span>';
     if (st === 'Draf') return '<span class="badge badge-slate">Draf</span>';
-    return '<span class="badge badge-cyan">Aktif / Normal</span>';
+    return '<span class="badge badge-cyan"><span class="pulse-dot pulse-dot-cyan"></span>Aktif / Normal</span>';
   }
 
   // 1. E-FAKTUR LIST

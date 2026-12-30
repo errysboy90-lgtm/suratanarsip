@@ -113,7 +113,7 @@
           '    <h1 class="h1">Laporan &amp; Ekspor Data</h1>' +
           '    <p class="text-sm text-muted">Ekspor laporan operasional &amp; audit trail ke format Excel (.xlsx/.csv) dan PDF resmi</p>' +
           '  </div>' +
-          '  <span class="badge badge-emerald">Sinkronisasi Real-time Aktif</span>' +
+          '  <span class="badge badge-emerald"><span class="pulse-dot pulse-dot-emerald"></span>Sinkronisasi Real-time Aktif</span>' +
           '</div>' +
 
           '<div class="glass-card p-6 mb-6" style="border-color:rgba(0,212,255,0.25)">' +
@@ -151,7 +151,7 @@
           '    <div class="flex items-center gap-2"><span style="color:var(--primary)">' + window.ikon('eye', 18) + '</span><h3 class="h3">Pratinjau Tabel Laporan: <span style="color:var(--primary)">' + window.esc(activeSpec.nama) + '</span></h3></div>' +
           '    <span class="badge badge-slate">Menampilkan ' + filtered.length + ' baris data</span>' +
           '  </div>' +
-          '  <div class="table-wrap" style="border:none;border-radius:0">' +
+          '  <div class="table-wrap chip-panel-anim" style="border:none;border-radius:0">' +
           '    <table class="table">' +
           '      <thead><tr><th>No. Dokumen</th><th>Tanggal</th><th>Perihal / Deskripsi</th><th>Pihak Terkait</th><th>Status</th><th style="text-align:right">Nilai Transaksi (Rp)</th></tr></thead>' +
           '      <tbody>' + trs + '</tbody>' +
