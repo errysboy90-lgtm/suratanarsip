@@ -724,6 +724,15 @@
               '  </div>' +
               '  <button type="button" class="btn btn-danger btn-sm" id="btn-hapus-modul">' + window.ikon('trash', 15) + ' Hapus Data Modul Terpilih</button>' +
               '</div>' +
+              '<div class="glass-card p-6" style="border-color:rgba(245,158,11,0.45)">' +
+              '  <h2 class="h2 mb-2">Reset Nomor Surat Keluar</h2>' +
+              '  <p class="text-xs text-muted mb-3">Khusus Superadmin. Mengatur ulang urutan nomor surat keluar (misalnya setelah uji coba) tanpa menghapus data modul lain. Isi <b>1</b> agar surat berikutnya dimulai dari <b>001</b>.</p>' +
+              '  <div class="grid grid-2 gap-2">' +
+              '    <div class="form-group"><label class="form-label">Tahun</label><select id="set-rst-sk-tahun" class="form-control"><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select></div>' +
+              '    <div class="form-group"><label class="form-label">Mulai dari Nomor Berikutnya</label><input type="number" id="set-rst-sk-mulai" class="form-control font-mono" min="1" value="1" /></div>' +
+              '  </div>' +
+              '  <button type="button" class="btn btn-danger btn-sm" id="btn-set-reset-sk-no">' + window.ikon('refresh', 15) + ' Reset Nomor Surat Keluar</button>' +
+              '</div>' +
               '<div class="glass-card p-6" style="border-color:rgba(255,180,171,0.5)">' +
               '  <h2 class="h2 mb-2" style="color:var(--error)">Reset Aplikasi</h2>' +
               '  <p class="text-xs text-muted mb-3">Khusus Superadmin. Menghapus seluruh data aplikasi (Surat, Kontrak, E-Faktur, Berita Acara, Arsip, CRM, Log, Counter, Perusahaan &amp; Pejabat), <b>kecuali bagian Pengaturan dan User Manajemen Pengguna</b>.</p>' +
@@ -805,6 +814,18 @@
           window.Data.hapusSemua();
           window.Toast.show('Data modul ' + label + ' berhasil dihapus.', 'success');
         }).catch(function (err) { window.Toast.show(err.message, 'error'); });
+      };
+
+      var btnResetSkNo = document.getElementById('btn-set-reset-sk-no');
+      if (btnResetSkNo) btnResetSkNo.onclick = function () {
+        var y = document.getElementById('set-rst-sk-tahun').value;
+        var m = parseInt(document.getElementById('set-rst-sk-mulai').value || '1', 10);
+        if (isNaN(m) || m < 1) { window.Toast.show('Nomor urut berikutnya minimal 1.', 'error'); return; }
+        var preview = String(m).padStart(3, '0');
+        if (!confirm('Konfirmasi Reset Nomor: Atur ulang nomor surat keluar tahun ' + y + ' agar surat berikutnya dimulai dari ' + preview + '?')) return;
+        window.T('resetCounterSuratKeluar', { tahun: y, mulaiDari: m }, { sesudah: [['getCounterSuratKeluar', { tahun: y }]] }).then(function (res) {
+          window.Toast.show('Nomor surat keluar tahun ' + res.tahun + ' berhasil direset. Nomor berikutnya: ' + res.nomorBerikutnya + '.', 'success');
+        }).catch(function (err) { window.Toast.show((err && err.message) || 'Gagal mereset nomor surat keluar.', 'error'); });
       };
 
       var rstAll = document.getElementById('btn-reset-all-data');

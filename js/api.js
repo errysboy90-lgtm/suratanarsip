@@ -16,7 +16,7 @@
     'getKontrakKeluarList getKontrakKeluarById getKontrakMasukList getKontrakMasukById ' +
     'getEFakturList getEFakturById getBeritaAcaraList getArsipPentingList getRadarTenggat ' +
     'getKontakList getKontakDetail getMasterPerusahaan getMasterPejabat getJenisSuratList ' +
-    'getPenggunaList getLogAktivitas de.templateList de.dokumenList akses.get tpl.list doc.data'
+    'getPenggunaList getLogAktivitas de.templateList de.dokumenList akses.get tpl.list doc.data getCounterSuratKeluar'
   );
 
   window.isAksiBaca = function (a) { return !!BACA[a]; };

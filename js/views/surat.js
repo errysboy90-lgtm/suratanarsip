@@ -530,6 +530,7 @@
       return window.Q('getSuratKeluarList', {}).then(function (rows) {
         if (ctx.basi()) return;
         var me = window.Sesi.me || {};
+        var isSuper = me.role === 'SUPER_ADMIN';
         var canEdit = me.role === 'SUPER_ADMIN' || me.role === 'ADMIN';
         var trs = rows.map(function (r) {
           var stClass = r.status === 'TERBIT' ? 'badge-emerald' : r.status === 'DITARIK' ? 'badge-red' : 'badge-amber';
@@ -563,6 +564,7 @@
           '  <div class="flex flex-wrap gap-2">' +
           '    <button type="button" class="btn btn-secondary" id="btn-sk-print-sj">' + window.ikon('download', 16) + ' Cetak Massal SJ (Mail Merge)</button>' +
           '    <button type="button" class="btn btn-secondary" id="btn-sk-print-nt">' + IKON_PRINT + ' Cetak Massal Nota</button>' +
+          (isSuper ? '    <button type="button" class="btn btn-danger" id="btn-sk-reset-no">' + window.ikon('refresh', 16) + ' Reset Nomor</button>' : '') +
           (canEdit ? '    <a href="#/surat-keluar-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Buat / Terbitkan Surat</a>' : '') +
           '  </div>' +
           '</div>' +
@@ -583,6 +585,68 @@
         var allNt = (window._skRowsCache || []).filter(function (r) { return r.kodeJenis === 'NT'; });
         var targets = checkedIds.length ? allNt.filter(function (r) { return checkedIds.indexOf(r.id) !== -1; }) : allNt;
         cetakNotaMassal(targets);
+      };
+      var btnResetNo = document.getElementById('btn-sk-reset-no');
+      if (btnResetNo) btnResetNo.onclick = function () {
+        var thnNow = String(new Date(Date.now() + 7 * 3600000).getUTCFullYear());
+        window.Q('getCounterSuratKeluar', { tahun: thnNow }, { paksa: true }).catch(function () {
+          return { tahun: thnNow, nomorTerakhir: 0, nomorBerikutnya: '001' };
+        }).then(function (info) {
+          var thnOpts = ['2026', '2027', '2028', '2029', '2030'].map(function (y) {
+            return '<option value="' + y + '"' + (y === info.tahun ? ' selected' : '') + '>' + y + '</option>';
+          }).join('');
+          window.Modal.open('Reset Nomor Surat Keluar',
+            '<p class="text-xs text-muted mb-3">Gunakan fitur ini untuk mengatur ulang urutan nomor surat keluar setelah uji coba. Surat yang sudah terbit sebelumnya tidak akan dihapus.</p>' +
+            '<div class="glass-card p-3 mb-4" id="sk-cnt-info">' +
+            '  <div class="text-xs text-muted">Status Counter Tahun <b id="sk-cnt-thn-lbl">' + window.esc(info.tahun) + '</b></div>' +
+            '  <div class="text-sm mt-1">Nomor Terakhir: <b class="font-mono" id="sk-cnt-last">' + window.esc(String(info.nomorTerakhir).padStart(3, '0')) + '</b> &bull; Nomor Berikutnya: <b class="font-mono" style="color:var(--primary)" id="sk-cnt-next">' + window.esc(info.nomorBerikutnya) + '</b></div>' +
+            '</div>' +
+            '<form id="sk-reset-no-form">' +
+            '  <div class="grid grid-2 gap-3">' +
+            '    <div class="form-group"><label class="form-label">Tahun Counter</label><select id="sk-rst-tahun" class="form-control">' + thnOpts + '</select></div>' +
+            '    <div class="form-group"><label class="form-label">Mulai dari Nomor Berikutnya</label><input type="number" id="sk-rst-mulai" class="form-control font-mono" min="1" value="1" required /></div>' +
+            '  </div>' +
+            '  <div class="text-xs text-muted mb-4">Isi <b>1</b> agar surat keluar berikutnya dimulai kembali dari <b>001/...</b></div>' +
+            '  <div class="flex gap-2 justify-end">' +
+            '    <button type="button" class="btn btn-secondary btn-sm" id="sk-rst-cancel">Batal</button>' +
+            '    <button type="submit" class="btn btn-danger btn-sm" id="sk-rst-submit">' + window.ikon('refresh', 15) + ' Reset Nomor Sekarang</button>' +
+            '  </div>' +
+            '</form>',
+            function () {
+              var selThn = document.getElementById('sk-rst-tahun');
+              var btnBatal = document.getElementById('sk-rst-cancel');
+              if (btnBatal) btnBatal.onclick = function () { window.Modal.close(); };
+              if (selThn) selThn.onchange = function () {
+                var y = selThn.value;
+                window.Q('getCounterSuratKeluar', { tahun: y }, { paksa: true }).then(function (d) {
+                  var e1 = document.getElementById('sk-cnt-thn-lbl');
+                  var e2 = document.getElementById('sk-cnt-last');
+                  var e3 = document.getElementById('sk-cnt-next');
+                  if (e1) e1.textContent = d.tahun;
+                  if (e2) e2.textContent = String(d.nomorTerakhir).padStart(3, '0');
+                  if (e3) e3.textContent = d.nomorBerikutnya;
+                }).catch(function () { });
+              };
+              document.getElementById('sk-reset-no-form').onsubmit = function (e) {
+                e.preventDefault();
+                var y = document.getElementById('sk-rst-tahun').value;
+                var m = parseInt(document.getElementById('sk-rst-mulai').value || '1', 10);
+                if (isNaN(m) || m < 1) { window.Toast.show('Nomor urut minimal 1.', 'error'); return; }
+                var preview = String(m).padStart(3, '0');
+                if (!confirm('Konfirmasi Reset Nomor: Atur ulang nomor surat keluar tahun ' + y + ' agar surat berikutnya dimulai dari ' + preview + '?')) return;
+                var btn = document.getElementById('sk-rst-submit');
+                if (btn) { btn.disabled = true; btn.textContent = 'Memproses...'; }
+                window.T('resetCounterSuratKeluar', { tahun: y, mulaiDari: m }, { sesudah: [['getCounterSuratKeluar', { tahun: y }]] }).then(function (res) {
+                  window.Modal.close();
+                  window.Toast.show('Nomor surat keluar tahun ' + res.tahun + ' berhasil direset. Nomor berikutnya: ' + res.nomorBerikutnya + '.', 'success');
+                }).catch(function (err) {
+                  if (btn) { btn.disabled = false; btn.textContent = 'Reset Nomor Sekarang'; }
+                  window.Toast.show((err && err.message) || 'Gagal mereset nomor surat keluar.', 'error');
+                });
+              };
+            }
+          );
+        });
       };
       document.querySelectorAll('.btn-print-sk').forEach(function (b) {
         b.onclick = function () {

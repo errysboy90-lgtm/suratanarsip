@@ -349,6 +349,20 @@ var CC = {
       var ba = CC.env.db.all('Berita_Acara').filter(function (r) { return !r.deletedAt; });
       var radar = kumpulkanRadar(ctx.user.role);
       var logs = ctx.user.role === 'STAFF' ? [] : CC.env.db.all('Log_Aktivitas').slice(-7).reverse();
+
+      // Hitung tren 7 hari terakhir (hari ini - 6 s/d hari ini) dari data nyata
+      var hariNama = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+      var labels = [], smArr = [], skArr = [];
+      var todayStr = CC.env.today();
+      var baseDate = new Date(todayStr + 'T00:00:00Z');
+      for (var dOff = 6; dOff >= 0; dOff--) {
+        var dt = new Date(baseDate.getTime() - dOff * 86400000);
+        var ymd = dt.toISOString().slice(0, 10);
+        labels.push(hariNama[dt.getUTCDay()]);
+        smArr.push(sm.filter(function (r) { return String(r.tanggalTerima || '').slice(0, 10) === ymd; }).length);
+        skArr.push(sk.filter(function (r) { return String(r.tanggalSurat || '').slice(0, 10) === ymd; }).length);
+      }
+
       return {
         kpi: {
           suratMasuk: sm.length,
@@ -360,6 +374,7 @@ var CC = {
           beritaAcara: ba.length,
           radarUrgent: radar.filter(function (r) { return r.sisaHari <= 30; }).length
         },
+        tren7Hari: { labels: labels, sm: smArr, sk: skArr },
         radarWidget: radar.slice(0, 7),
         recentLogs: logs
       };
@@ -506,6 +521,7 @@ var CC = {
         if (p[k] !== undefined) patch[k] = p[k];
       });
       CC.env.db.update('Surat_Keluar', p.id, patch);
+      logAktivitas(ctx.user, 'UPDATE', 'SURAT_KELUAR', p.id, 'Update surat keluar ' + (r.nomorSurat || '(Draf)'));
       return CC.env.db.get('Surat_Keluar', p.id);
     }
   };
@@ -1285,18 +1301,19 @@ var CC = {
     }
   };
 
+  function ekstrakDriveId(v) {
+    var s = String(v || '').trim();
+    var m = s.match(/\/folders\/([A-Za-z0-9_-]{10,})/) || s.match(/\/d\/([A-Za-z0-9_-]{10,})/) || s.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+    return m ? m[1] : s;
+  }
+
   CC.A['simpanPenyimpanan'] = {
     roles: ['SUPER_ADMIN'], tulis: true,
     fn: function (ctx, p) {
-      var map = {
-        email: 'STORAGE_EMAIL',
-        rootFolderId: 'ROOT_FOLDER_ID',
-        uploadsFolderId: 'UPLOADS_FOLDER',
-        exportsFolderId: 'EXPORTS_FOLDER'
-      };
-      Object.keys(map).forEach(function (k) {
-        if (p[k] !== undefined) CC.env.setProp(map[k], String(p[k]).trim());
-      });
+      if (p.email !== undefined) CC.env.setProp('STORAGE_EMAIL', String(p.email).trim());
+      if (p.rootFolderId !== undefined) CC.env.setProp('ROOT_FOLDER_ID', ekstrakDriveId(p.rootFolderId));
+      if (p.uploadsFolderId !== undefined) CC.env.setProp('UPLOADS_FOLDER', ekstrakDriveId(p.uploadsFolderId));
+      if (p.exportsFolderId !== undefined) CC.env.setProp('EXPORTS_FOLDER', ekstrakDriveId(p.exportsFolderId));
       CC.env.flushProp();
       logAktivitas(ctx.user, 'UPDATE_STORAGE', 'PENGATURAN', 'DRIVE_EMAIL', 'Perbarui email & folder Google Drive penyimpanan');
       return {
@@ -1305,6 +1322,61 @@ var CC = {
         uploadsFolderId: CC.env.prop('UPLOADS_FOLDER', ''),
         exportsFolderId: CC.env.prop('EXPORTS_FOLDER', ''),
         spreadsheetId: CC.env.prop('SPREADSHEET_ID', '')
+      };
+    }
+  };
+
+  CC.A['getCounterSuratKeluar'] = {
+    roles: ['SUPER_ADMIN', 'ADMIN'],
+    fn: function (ctx, p) {
+      var tahun = String((p && p.tahun) || CC.env.today().slice(0, 4)).trim();
+      var counters = CC.env.db.all('Counter_Nomor');
+      var row = counters.filter(function (c) {
+        return String(c.tahun) === tahun && String(c.counterType || 'GLOBAL') === 'GLOBAL';
+      })[0];
+      var lastNum = row ? Number(row.nomorTerakhir || 0) : 0;
+      return {
+        tahun: tahun,
+        nomorTerakhir: lastNum,
+        nomorBerikutnya: pad(lastNum + 1, 3)
+      };
+    }
+  };
+
+  CC.A['resetCounterSuratKeluar'] = {
+    roles: ['SUPER_ADMIN'], tulis: true,
+    fn: function (ctx, p) {
+      var tahun = String((p && p.tahun) || CC.env.today().slice(0, 4)).trim();
+      if (!/^\d{4}$/.test(tahun)) throw err('VALIDATION', 'Tahun tidak valid (gunakan 4 digit, contoh: 2026).');
+      var mulaiDari = parseInt(p && p.mulaiDari != null ? p.mulaiDari : 1, 10);
+      if (isNaN(mulaiDari) || mulaiDari < 1) throw err('VALIDATION', 'Nomor urut berikutnya minimal 1.');
+      var targetLast = mulaiDari - 1;
+      var counters = CC.env.db.all('Counter_Nomor');
+      var row = counters.filter(function (c) {
+        return String(c.tahun) === tahun && String(c.counterType || 'GLOBAL') === 'GLOBAL';
+      })[0];
+      if (!row) {
+        CC.env.db.insert('Counter_Nomor', [{
+          id: 'CNT-' + tahun + '-GLOBAL',
+          tahun: tahun,
+          counterType: 'GLOBAL',
+          nomorTerakhir: targetLast
+        }]);
+      } else {
+        CC.env.db.update('Counter_Nomor', row.id, { nomorTerakhir: targetLast });
+      }
+      logAktivitas(
+        ctx.user,
+        'RESET_COUNTER',
+        'SURAT_KELUAR',
+        tahun,
+        'Reset nomor surat keluar tahun ' + tahun + ' (nomor berikutnya: ' + pad(mulaiDari, 3) + ')'
+      );
+      return {
+        success: true,
+        tahun: tahun,
+        nomorTerakhir: targetLast,
+        nomorBerikutnya: pad(mulaiDari, 3)
       };
     }
   };
