@@ -298,9 +298,7 @@
 
   function enrichHeatmapFromLists(ctx, seedCounts) {
     var actions = ['getSuratMasukList', 'getSuratKeluarList', 'getEFakturList', 'getKontrakKeluarList', 'getKontrakMasukList'];
-    Promise.all(actions.map(function (act) {
-      return window.Q(act, {}).catch(function () { return []; });
-    })).then(function (lists) {
+    function paint(lists) {
       if (ctx && ctx.basi()) return;
       var counts = {};
       lists.forEach(function (rows, idx) {
@@ -325,7 +323,29 @@
       slot.innerHTML = hm.html;
       if (badge) badge.textContent = hm.total + ' Aktivitas';
       bindHeatmapTooltips();
-    }).catch(function () { });
+    }
+
+    // 1. Pakai data yang sudah ada di memori (0ms, 0 jaringan)
+    var cachedLists = actions.map(function (act) {
+      var entry = window.Data && window.Data.c && window.Data.c[window.Data.kunci(act, {})];
+      return entry && Array.isArray(entry.d) ? entry.d : null;
+    });
+    if (cachedLists.some(Boolean)) {
+      paint(cachedLists.map(function (x) { return x || []; }));
+    }
+    // 2. Hanya ambil sisa yang belum ada secara diam-diam saat idle (tanpa blokir & tanpa bilah progres)
+    var missing = actions.filter(function (act, i) { return !cachedLists[i]; });
+    if (!missing.length) return;
+    var runIdle = function () {
+      if (ctx && ctx.basi()) return;
+      Promise.all(actions.map(function (act, i) {
+        return cachedLists[i]
+          ? Promise.resolve(cachedLists[i])
+          : window.Q(act, {}, { diam: true }).catch(function () { return []; });
+      })).then(paint).catch(function () { });
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(runIdle, { timeout: 2200 });
+    else setTimeout(runIdle, 900);
   }
 
   window.Router.daftar('dashboard', {

@@ -412,9 +412,18 @@
         bd.onclick = closeSb;
         document.getElementById('btn-logout-sidebar').onclick = function () { window.Sesi.keluar(); };
         document.getElementById('btn-refresh-page').onclick = function () {
-          window.Data.hapusSemua();
+          var id = window.Router.currentRoute;
+          var spec = window.Halaman[id];
+          if (spec && spec.muat) {
+            (spec.muat({}) || []).forEach(function (x) {
+              var k = window.Data.kunci(x[0], x[1] || {});
+              delete window.Data.c[k];
+            });
+          } else {
+            window.Data.hapusSemua();
+          }
           window.Router.muatUlang();
-          window.Toast.show('Menyegarkan data terbaru...', 'info');
+          window.Toast.show('Menyegarkan data halaman ini...', 'info');
         };
         var btnTheme = document.getElementById('btn-toggle-theme');
         if (btnTheme && window.Theme) {
@@ -500,7 +509,8 @@
     }
   };
 
-  // Prefetch peran saat idle + prefetch niat (mouseover/touchstart/focusin) per Turbo2 §4.4
+  // Prefetch peran saat idle (1 batch ringkas 5 data inti agar tidak memadati server GAS)
+  // + prefetch niat (mouseover/touchstart/focusin) per Turbo2 §4.4 + Keep-Warm adaptif 4 menit
   var _prefetchedRoleFor = '';
   function jalankanPrefetchPeran() {
     if (!window.Sesi.token || !window.Sesi.me || !window.Data) return;
@@ -511,23 +521,20 @@
       ['getSuratMasukList', {}],
       ['getSuratKeluarList', {}],
       ['getKontrakKeluarList', {}],
-      ['getKontrakMasukList', {}],
-      ['getEFakturList', {}],
-      ['getBeritaAcaraList', {}],
       ['getMasterPejabat', {}],
       ['getJenisSuratList', {}]
     ];
-    if (window.Sesi.me.role !== 'STAFF') {
-      daftar.push(['getArsipPentingList', {}]);
-      daftar.push(['doc.data', { jenis: 'SURAT_JALAN' }]);
-    }
-    if (window.Sesi.me.role === 'SUPER_ADMIN') {
-      daftar.push(['akses.get', {}]);
-    }
     window.Data.prefetch(daftar, false);
   }
   if (window.addEventListener) window.addEventListener('hashchange', jalankanPrefetchPeran);
-  setTimeout(jalankanPrefetchPeran, 700);
+  setTimeout(jalankanPrefetchPeran, 1200);
+
+  // Jaga server GAS tetap hangat selama tab aktif (1 ping ringan / 4 menit, tanpa memuat data)
+  setInterval(function () {
+    if (window.Sesi && window.Sesi.token && (!document.visibilityState || document.visibilityState === 'visible')) {
+      if (window.API && window.API.hangatkan) window.API.hangatkan('app');
+    }
+  }, 240000);
 
   var niatTerakhir = {};
   ['mouseover', 'touchstart', 'focusin'].forEach(function (ev) {

@@ -17,6 +17,16 @@
     getEFakturById: 'getEFakturList'
   };
 
+  // Master data jarang berubah: jangan dipaksa blocking reload saat transaksi modul lain ditulis
+  var MASTER_STABIL = {
+    getMasterPerusahaan: 1,
+    getMasterPejabat: 1,
+    getJenisSuratList: 1,
+    getKontakList: 1,
+    'akses.get': 1,
+    'tpl.list': 1
+  };
+
   window.Data = {
     c: {},
     inflight: {},
@@ -31,7 +41,7 @@
       o = o || {};
       var k = this.kunci(a, p), e = this.c[k];
       var segar = o.ttl == null ? this.SEGAR : o.ttl;
-      this.dipakai[k] = 1;
+      if (!o.diam) this.dipakai[k] = 1;
       if (e && !o.paksa && !e.tulis) {
         if (e.basi || Date.now() - e.t > segar) this._jaringan(a, p, k, true);
         return Promise.resolve(e.d);
@@ -44,7 +54,7 @@
           if (found) return Promise.resolve(found);
         }
       }
-      return this._jaringan(a, p, k, false);
+      return this._jaringan(a, p, k, !!o.diam);
     },
 
     _jaringan: function (a, p, k, latar) {
@@ -74,7 +84,7 @@
       return new Promise(function (ok, gagal) {
         if (!self.antre) {
           self.antre = [];
-          setTimeout(function () { self._kirimAntre(); }, 0);
+          setTimeout(function () { self._kirimAntre(); }, 12);
         }
         self.antre.push({ a: a, p: p, ok: ok, gagal: gagal, diam: diam });
       });
@@ -117,13 +127,26 @@
     setelahTulis: function (minta, hasil) {
       this.epoch++;
       var c = this.c, self = this;
-      Object.keys(c).forEach(function (k) { c[k].basi = true; c[k].tulis = true; });
+      var segarDariSesudah = {};
       (hasil || []).forEach(function (r, i) {
         var q = minta && minta[i];
         if (r && r.ok && q) {
-          self.c[self.kunci(q[0], q[1])] = { d: r.data, t: Date.now(), h: window.hashData(r.data) };
+          var kk = self.kunci(q[0], q[1]);
+          c[kk] = { d: r.data, t: Date.now(), h: window.hashData(r.data) };
+          segarDariSesudah[kk] = 1;
         }
       });
+      // SWR cerdas: data yang sudah dikembalikan _sesudah langsung segar (0ms);
+      // tabel lain tetap tampil instan (basi=true, segarkan diam-diam) agar pindah menu tidak lag!
+      Object.keys(c).forEach(function (k) {
+        if (segarDariSesudah[k]) return;
+        var act = k.split('|')[0];
+        c[k].basi = true;
+        if (!MASTER_STABIL[act] && !Object.keys(segarDariSesudah).length) {
+          c[k].tulis = true;
+        }
+      });
+      self.simpanSesi();
     },
 
     hapusSemua: function () {
