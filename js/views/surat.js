@@ -518,7 +518,7 @@
 
         ctx.el.innerHTML =
           '<div class="mb-4"><a href="#/surat-masuk" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
-          '<div class="glass-card p-6" style="max-width:760px">' +
+          '<div class="glass-card p-6" style="max-width:860px">' +
           '  <h1 class="h2 mb-4">' + (editId ? 'Edit Surat Masuk' : 'Tambah Surat Masuk Baru') + '</h1>' +
           '  <form id="sm-form">' +
           '    <div class="grid grid-2 gap-3">' +
@@ -1126,7 +1126,7 @@
 
         ctx.el.innerHTML =
           '<div class="mb-4"><a href="#/surat-keluar" class="btn btn-secondary btn-sm">' + window.ikon('arrowLeft', 16) + ' Kembali</a></div>' +
-          '<div class="glass-card p-6" style="max-width:760px">' +
+          '<div class="glass-card p-6" style="max-width:1040px">' +
           '  <h1 class="h2 mb-4">Buat &amp; Terbitkan Surat Keluar</h1>' +
           '  <form id="sk-form">' +
           '    <div class="grid grid-3 gap-3">' +

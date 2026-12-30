@@ -21,9 +21,13 @@
     open: function (title, html, onMount) {
       var root = document.getElementById('modal-root');
       if (!root) return;
+      var bodyStr = String(html || '');
+      var sizeCls = /<table\b/i.test(bodyStr)
+        ? ' modal-xl'
+        : (/<form\b|grid-2|grid-3/i.test(bodyStr) ? ' modal-lg' : '');
       root.innerHTML =
         '<div class="modal-overlay" id="modal-overlay">' +
-        '  <div class="modal-box" role="dialog" aria-modal="true">' +
+        '  <div class="modal-box' + sizeCls + '" role="dialog" aria-modal="true">' +
         '    <div class="flex items-center justify-between mb-4">' +
         '      <h3 class="h2">' + window.esc(title) + '</h3>' +
         '      <button type="button" class="btn-icon" id="modal-close-btn" aria-label="Tutup">' + window.ikon('close', 18) + '</button>' +
