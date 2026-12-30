@@ -59,6 +59,34 @@
   }
 
   var IKON_PRINT = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>';
+  var IKON_COPY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  var IKON_COPY_OK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  function salinKeClipboard(teks, onOk) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(teks).then(onOk).catch(function () {
+        var ta = document.createElement('textarea');
+        ta.value = teks;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) { }
+        document.body.removeChild(ta);
+        if (onOk) onOk();
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = teks;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) { }
+      document.body.removeChild(ta);
+      if (onOk) onOk();
+    }
+  }
 
   function cetakSuratKeluarTunggal(r) {
     window.Q('getMasterPejabat', {}).catch(function () { return []; }).then(function (pejabatList) {
@@ -540,7 +568,9 @@
             : (r.kodeJenis === 'NT' ? '<input type="checkbox" class="nt-chk" value="' + window.esc(r.id) + '" title="Pilih untuk Cetak Massal Nota" />' : '');
           return '<tr>' +
             '<td class="text-center">' + chk + '</td>' +
-            '<td class="font-mono table-code">' + (r.nomorSurat ? window.esc(r.nomorSurat) : '<span class="text-muted">(Draf)</span>') + '</td>' +
+            '<td class="font-mono table-code">' + (r.nomorSurat
+              ? '<span style="display:inline-flex;align-items:center;gap:6px"><span>' + window.esc(r.nomorSurat) + '</span><button type="button" class="btn-act btn-act-view btn-copy-no-sk" style="min-width:26px;min-height:26px;padding:3px" title="Salin Nomor Surat" aria-label="Salin Nomor Surat" data-no="' + window.esc(r.nomorSurat) + '">' + IKON_COPY + '</button></span>'
+              : '<span class="text-muted">(Draf)</span>') + '</td>' +
             '<td class="nowrap"><span class="badge badge-cyan">' + window.esc(r.kodeJenis) + '</span></td>' +
             '<td class="nowrap">' + window.esc(fmtTglId(r.tanggalSurat)) + '</td>' +
             '<td><b>' + window.esc(r.kepada) + '</b></td>' +
@@ -572,6 +602,22 @@
       });
     },
     afterRender: function () {
+      document.querySelectorAll('.btn-copy-no-sk').forEach(function (b) {
+        b.onclick = function (e) {
+          e.stopPropagation();
+          var no = b.dataset.no || '';
+          if (!no) return;
+          salinKeClipboard(no, function () {
+            b.innerHTML = IKON_COPY_OK;
+            b.style.color = 'var(--emerald)';
+            window.Toast.show('Nomor surat disalin: ' + no, 'success');
+            setTimeout(function () {
+              b.innerHTML = IKON_COPY;
+              b.style.color = '';
+            }, 1400);
+          });
+        };
+      });
       var btnPrintSj = document.getElementById('btn-sk-print-sj');
       if (btnPrintSj) btnPrintSj.onclick = function () {
         var checkedIds = Array.prototype.slice.call(document.querySelectorAll('.sj-chk:checked')).map(function (c) { return c.value; });
