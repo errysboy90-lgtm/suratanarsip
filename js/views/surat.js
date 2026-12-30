@@ -392,6 +392,160 @@
     });
   }
 
+  function cetakTerpilihGabungan(selectedList) {
+    if (!selectedList || !selectedList.length) {
+      window.Toast.show('Centang minimal 1 surat pada kolom Pilih untuk dicetak sekaligus.', 'error');
+      return;
+    }
+    var onlySj = selectedList.every(function (r) { return r.kodeJenis === 'SJ'; });
+    if (onlySj) { cetakSuratJalanMassal(selectedList); return; }
+    var onlyNt = selectedList.every(function (r) { return r.kodeJenis === 'NT'; });
+    if (onlyNt) { cetakNotaMassal(selectedList); return; }
+
+    window.Q('getMasterPejabat', {}).catch(function () { return []; }).then(function (pejabatList) {
+      var per = (window.Sesi.boot && window.Sesi.boot.perusahaan) || {};
+      var namaPer = per.namaPerusahaan || 'PERUSAHAAN';
+      var alamatPer = per.alamat || '';
+      var kontakPer = [per.telepon ? 'Telp: ' + per.telepon : '', per.email ? 'Email: ' + per.email : ''].filter(Boolean).join(' | ');
+      var escH = window.esc;
+      var pMap = {};
+      (pejabatList || []).forEach(function (p) { pMap[p.id] = p; });
+      var logoHtml = per.logoUrl ? '<img src="' + escH(per.logoUrl) + '" class="kop-logo" alt="Logo" />' : '';
+
+      var pagesHtml = selectedList.map(function (r, idx) {
+        var brk = idx < selectedList.length - 1 ? ' page-break' : '';
+        var verUrl = location.origin + location.pathname + '#/verifikasi?code=' + (r.verificationCode || '');
+        var qrHtml = r.verificationCode ? window.qrSvg(verUrl, 74) : '';
+        var pej = pMap[r.pejabatTtdId] || {};
+
+        if (r.kodeJenis === 'SJ') {
+          var detSj = parseSjDetail(r);
+          var mats = (detSj.items && detSj.items.length) ? detSj.items : [];
+          var matRows = mats.map(function (m, i) {
+            return '<tr><td class="c">' + (i + 1) + '</td><td>' + escH(m.nama || '-') + '</td><td class="c">' + escH(m.qty || '-') + '</td><td class="c">' + escH(m.satuan || '-') + '</td><td>' + escH(m.ket || '-') + '</td></tr>';
+          }).join('') || '<tr><td colspan="5" class="c">' + escH(r.perihal || 'Pengiriman material sesuai surat jalan') + '</td></tr>';
+          var hormatNama = detSj.penandatangan || '';
+          var pejByName = (pejabatList || []).filter(function (p) { return p.namaPejabat === hormatNama; })[0] || {};
+          var hormatJab = detSj.penandatanganJabatan || pejByName.jabatan || (hormatNama ? pej.jabatan : '') || '';
+          var penerimaHtml = detSj.penerimaNama ? '<b><u>' + escH(detSj.penerimaNama) + '</u></b>' : '____________________';
+          var mengetahuiHtml = detSj.mengetahuiNama
+            ? '<b><u>' + escH(detSj.mengetahuiNama) + '</u></b>' + (detSj.mengetahuiJabatan ? '<br><span>' + escH(detSj.mengetahuiJabatan) + '</span>' : '')
+            : '____________________';
+          var hormatHtml = hormatNama
+            ? '<b><u>' + escH(hormatNama) + '</u></b>' + (hormatJab ? '<br><span>' + escH(hormatJab) + '</span>' : '')
+            : '____________________';
+          return '<div class="doc-sj' + brk + '">' +
+            '<div class="kop"><div class="kop-left">' + logoHtml + '<div><h1>' + escH(namaPer) + '</h1>' + (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') + (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') + '</div></div>' + (qrHtml ? '<div class="qr">' + qrHtml + '<div class="qrc">' + escH(r.verificationCode) + '</div></div>' : '') + '</div>' +
+            '<div class="judul"><h2>SURAT JALAN</h2><div class="nosj">Nomor: <b>' + escH(r.nomorSurat || '(DRAF)') + '</b></div></div>' +
+            '<table class="info"><tr><td style="width:55%"><div><b>Kepada Yth:</b> ' + escH(r.kepada || '-') + '</div>' + (detSj.alamat ? '<div><b>Alamat:</b> ' + escH(detSj.alamat) + '</div>' : '') + '<div><b>Perihal:</b> ' + escH(r.perihal || '-') + '</div></td>' +
+            '<td style="width:45%"><div><b>Tanggal:</b> ' + escH(fmtTglId(r.tanggalSurat)) + '</div>' + (detSj.kendaraan ? '<div><b>No. Kendaraan:</b> ' + escH(detSj.kendaraan) + '</div>' : '') + (detSj.driver ? '<div><b>Driver / Ekspedisi:</b> ' + escH(detSj.driver) + '</div>' : '') + '</td></tr></table>' +
+            '<table class="mat"><thead><tr><th style="width:6%">No</th><th style="width:44%">Nama Material / Barang</th><th style="width:12%">Qty</th><th style="width:14%">Satuan</th><th style="width:24%">Keterangan</th></tr></thead><tbody>' + matRows + '</tbody></table>' +
+            '<table class="ttd-sj"><tr><td>Penerima<br><br><br><br><br>' + penerimaHtml + '</td><td>Mengetahui<br><br><br><br><br>' + mengetahuiHtml + '</td><td>Hormat kami<br><b>' + escH(namaPer) + '</b><br><br><br><br>' + hormatHtml + '</td></tr></table>' +
+            '</div>';
+        }
+
+        if (r.kodeJenis === 'NT') {
+          var detNt = parseSjDetail(r);
+          var items = (detNt.items && detNt.items.length) ? detNt.items : [];
+          var ttdNama = (detNt.penandatangan !== undefined) ? String(detNt.penandatangan || '').trim() : (pej.namaPejabat || '');
+          var pejNt = ttdNama ? ((pejabatList || []).filter(function (p) { return p.namaPejabat === ttdNama; })[0] || {}) : {};
+          var ttdJab = ttdNama ? (detNt.penandatanganJabatan || pejNt.jabatan || pej.jabatan || '') : '';
+          var subtotal = 0;
+          var rowsHtml = items.map(function (m, i) {
+            var q = Number(m.qty || 0), h = Number(m.harga || 0), sub = q * h;
+            subtotal += sub;
+            return '<tr><td class="c">' + (i + 1) + '</td><td>' + escH(m.nama || '') + '</td><td class="c">' + escH(String(m.qty || '')) + '</td><td class="c">' + escH(m.satuan || '') + '</td><td class="r">' + (h ? rpNota(h) : 'Rp 0') + '</td><td class="r">' + (sub ? rpNota(sub) : 'Rp 0') + '</td></tr>';
+          }).join('');
+          var diskon = Number(detNt.diskon || 0);
+          var dpUangMuka = Number(detNt.dpUangMuka || 0);
+          var dpp = (detNt.dpp !== undefined && detNt.dpp !== '') ? Number(detNt.dpp || 0) : Math.max(0, subtotal - diskon - dpUangMuka);
+          var dppLainnya = (detNt.dppLainnya !== undefined && detNt.dppLainnya !== '') ? Number(detNt.dppLainnya || 0) : Math.round((dpp * 11) / 12);
+          var ppn = (detNt.ppn !== undefined && detNt.ppn !== '') ? Number(detNt.ppn || 0) : Math.round(dppLainnya * 0.12);
+          var totalAkhir = Math.max(0, dpp + ppn);
+          var rawCat = detNt.catatan !== undefined ? String(detNt.catatan) : NOTA_CATATAN_DEFAULT;
+          var catLines = rawCat.split(/\r?\n/).filter(function (l) { return l.trim() !== ''; }).map(function (l) { return '<div>' + escH(l) + '</div>'; }).join('');
+          var transferText = String(detNt.infoTransfer || '').trim();
+          var mengNama = String(detNt.mengetahuiNama || '').trim();
+          var mengJab = mengNama ? String(detNt.mengetahuiJabatan || '').trim() : '';
+          var penNama = String(detNt.penerima || '').trim();
+          var penHtml = penNama ? '<span class="ttd-name-filled">' + escH(penNama) + '</span>' : '<span class="ttd-line-empty">&nbsp;</span>';
+          var mengHtml = mengNama ? '<span class="ttd-name-filled">' + escH(mengNama) + '</span>' : '<span class="ttd-line-empty">&nbsp;</span>';
+          var hormatNtHtml = ttdNama ? '<span class="ttd-name-filled">' + escH(ttdNama) + '</span>' : '<span class="ttd-line-empty">&nbsp;</span>';
+          return '<div class="doc-nt' + brk + '">' +
+            '<div class="kop"><div class="kop-left">' + logoHtml + '<div><h1>' + escH(namaPer) + '</h1>' + (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') + (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') + '</div></div>' + (qrHtml ? '<div class="qr">' + qrHtml + '<div class="qrc">' + escH(r.verificationCode) + '</div></div>' : '') + '</div>' +
+            '<div class="info-grid">' +
+            '  <table class="info-box"><thead><tr><th colspan="2">INFORMASI TRANSAKSI</th></tr></thead><tbody>' +
+            '    <tr><td class="lbl">No. Nota</td><td><b>' + escH(r.nomorSurat || '(Otomatis)') + '</b></td></tr>' +
+            '    <tr><td class="lbl">Tanggal</td><td>' + escH(fmtTglId(r.tanggalSurat)) + '</td></tr>' +
+            '    <tr><td class="lbl">Metode Bayar</td><td>' + escH(detNt.metodeBayar || '-') + '</td></tr>' +
+            '    <tr><td class="lbl">Status</td><td><b>' + escH(detNt.statusBayar || '-') + '</b></td></tr>' +
+            '  </tbody></table>' +
+            '  <table class="info-box"><thead><tr><th colspan="2">DATA PEMBELI / PELANGGAN</th></tr></thead><tbody>' +
+            '    <tr><td class="lbl">Nama Pembeli</td><td><b>' + escH(r.kepada || '-') + '</b></td></tr>' +
+            '    <tr><td class="lbl">Alamat</td><td>' + escH(detNt.alamat || '-') + '</td></tr>' +
+            '    <tr><td class="lbl">No. Telepon</td><td>' + escH(detNt.telepon || '-') + '</td></tr>' +
+            '    <tr><td class="lbl">No. PO</td><td>' + escH(detNt.noPo || '-') + '</td></tr>' +
+            '  </tbody></table>' +
+            '</div>' +
+            '<table class="tbl-items"><thead><tr><th style="width:6%">No.</th><th style="width:39%">Nama Barang &amp; Spesifikasi</th><th style="width:12%">Qty</th><th style="width:11%">Satuan</th><th style="width:15%">Harga Satuan</th><th style="width:17%">Subtotal</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+            '<div class="bottom-grid">' +
+            '  <div class="cat-col">' + (catLines ? '<h4>Catatan &amp; Ketentuan:</h4>' + catLines : '') + (transferText ? '<div class="tf-box"><b>Pembayaran via Transfer:</b>\n' + escH(transferText) + '</div>' : '') + '</div>' +
+            '  <div class="tot-col"><table class="tbl-tot">' +
+            '    <tr><td class="k">Subtotal</td><td class="v">' + rpNota(subtotal) + '</td></tr>' +
+            (diskon > 0 ? '    <tr><td class="k">Diskon</td><td class="v">' + rpNota(diskon) + '</td></tr>' : '') +
+            '    <tr><td class="k">DP / Uang Muka</td><td class="v">' + rpNota(dpUangMuka) + '</td></tr>' +
+            '    <tr><td class="k">DPP</td><td class="v">' + rpNota(dpp) + '</td></tr>' +
+            '    <tr><td class="k">DPP Lainnya (11/12)</td><td class="v">' + rpNota(dppLainnya) + '</td></tr>' +
+            '    <tr><td class="k">PPN 12%</td><td class="v">' + rpNota(ppn) + '</td></tr>' +
+            '    <tr class="grand"><td>TOTAL AKHIR</td><td style="text-align:right;white-space:nowrap">' + rpNota(totalAkhir) + '</td></tr>' +
+            '  </table></div>' +
+            '</div>' +
+            '<div class="ttd-grid">' +
+            '  <div class="ttd-box"><b>Tanda Terima / Pembeli</b><div class="ttd-space"></div><div>' + penHtml + '</div></div>' +
+            '  <div class="ttd-box"><b>Mengetahui</b><div class="ttd-space"></div><div>' + mengHtml + '</div>' + (mengJab ? '<div style="font-size:10px;margin-top:3px">' + escH(mengJab) + '</div>' : '') + '</div>' +
+            '  <div class="ttd-box"><b>Hormat kami</b><div style="font-weight:700;margin-top:2px">' + escH(namaPer) + '</div><div class="ttd-space" style="height:44px"></div><div>' + hormatNtHtml + '</div>' + (ttdJab ? '<div style="font-size:10px;margin-top:3px">' + escH(ttdJab) + '</div>' : '') + '</div>' +
+            '</div>' +
+            '</div>';
+        }
+
+        return '<div class="doc-umum' + brk + '">' +
+          '<div class="kop"><div class="kop-left">' + logoHtml + '<div><h1>' + escH(namaPer) + '</h1>' + (alamatPer ? '<p>' + escH(alamatPer) + '</p>' : '') + (kontakPer ? '<p>' + escH(kontakPer) + '</p>' : '') + '</div></div>' + (qrHtml ? '<div class="qr">' + qrHtml + '<div class="qrc">' + escH(r.verificationCode) + '</div></div>' : '') + '</div>' +
+          '<div class="meta-umum"><div><b>Nomor</b> : ' + escH(r.nomorSurat || '(Draf)') + '</div><div><b>Tanggal</b> : ' + escH(fmtTglId(r.tanggalSurat)) + '</div><div><b>Kepada Yth</b> : ' + escH(r.kepada || '-') + '</div><div><b>Perihal</b> : ' + escH(r.perihal || '-') + '</div></div>' +
+          '<div class="ttd-umum"><div class="ttd-umum-in">Hormat kami,<br><b>' + escH(namaPer) + '</b><br><br><br><br><b><u>' + escH(pej.namaPejabat || '____________________') + '</u></b>' + (pej.jabatan ? '<br><span>' + escH(pej.jabatan) + '</span>' : '') + '</div></div>' +
+          '</div>';
+      }).join('');
+
+      var html = '<!doctype html><html><head><meta charset="utf-8"><title>Cetak Surat Terpilih (' + selectedList.length + ' Dokumen)</title>' +
+        '<style>' +
+        '@page{size:A4 portrait;margin:12mm;}' +
+        '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+        'body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#000;background:#fff;margin:0;padding:0;}' +
+        '.page-break{page-break-after:always;}' +
+        '.kop{display:flex;justify-content:space-between;align-items:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:12px;}' +
+        '.kop-left{display:flex;align-items:center;gap:12px;}' +
+        '.kop-logo{max-height:58px;max-width:72px;object-fit:contain;}' +
+        '.kop h1{margin:0 0 2px 0;font-size:16px;color:#000;text-transform:uppercase;}' +
+        '.kop p{margin:1px 0;font-size:10px;color:#000;white-space:pre-line;}' +
+        '.qr{text-align:center;}.qrc{font-family:"Courier New",monospace;font-size:8px;margin-top:2px;}' +
+        '.c{text-align:center;}.r{text-align:right;white-space:nowrap;}' +
+        '.doc-sj .judul{text-align:center;margin:8px 0 12px 0;}.doc-sj .judul h2{margin:0;font-size:14px;text-decoration:underline;letter-spacing:1px;}.doc-sj .nosj{font-size:11px;margin-top:3px;font-family:"Courier New",monospace;}' +
+        '.doc-sj table.info{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:10.5px;}.doc-sj table.info td{vertical-align:top;padding:3px 4px;}' +
+        '.doc-sj table.mat{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:18px;border:1.5px solid #000;}.doc-sj table.mat th,.doc-sj table.mat td{border:1px solid #000;padding:5px 6px;word-wrap:break-word;}.doc-sj table.mat th:first-child,.doc-sj table.mat td:first-child{border-left:1.5px solid #000;}.doc-sj table.mat th:last-child,.doc-sj table.mat td:last-child{border-right:1.5px solid #000;}.doc-sj table.mat th{text-align:center;font-size:10px;text-transform:uppercase;}' +
+        '.doc-sj table.ttd-sj{width:100%;border-collapse:collapse;margin-top:24px;text-align:center;font-size:10.5px;}.doc-sj table.ttd-sj td{width:33.33%;vertical-align:top;}' +
+        '.doc-nt .info-grid{display:flex;gap:14px;margin-bottom:14px;}.doc-nt .info-box{flex:1;border:1px solid #000;border-collapse:collapse;width:100%;}.doc-nt .info-box th{background:#fff;color:#000;text-align:left;padding:6px 8px;font-size:11px;border-bottom:1.5px solid #000;font-weight:700;}.doc-nt .info-box td{padding:5px 8px;border-bottom:1px solid #000;font-size:11px;color:#000;}.doc-nt .info-box td.lbl{width:38%;border-right:1px solid #000;}' +
+        '.doc-nt .tbl-items{width:100%;border-collapse:collapse;margin-bottom:14px;}.doc-nt .tbl-items thead th{background:#fff;color:#000;padding:7px 8px;font-size:11px;border:1px solid #000;border-bottom:2px solid #000;font-weight:700;}.doc-nt .tbl-items tbody td{padding:6px 8px;border:1px solid #000;height:26px;color:#000;background:#fff;}' +
+        '.doc-nt .bottom-grid{display:flex;gap:16px;align-items:flex-start;margin-bottom:26px;}.doc-nt .cat-col{flex:1.15;font-size:10.5px;line-height:1.5;}.doc-nt .cat-col h4{margin:0 0 4px 0;font-size:11px;}.doc-nt .tf-box{margin-top:8px;border:1px solid #000;padding:7px 9px;background:#fff;font-size:10.5px;white-space:pre-line;}.doc-nt .tot-col{flex:0.9;}.doc-nt .tbl-tot{width:100%;border-collapse:collapse;}.doc-nt .tbl-tot td{padding:6px 10px;border:1px solid #000;font-size:11px;background:#fff;color:#000;}.doc-nt .tbl-tot td.k{font-weight:700;width:48%;}.doc-nt .tbl-tot td.v{text-align:right;font-weight:600;white-space:nowrap;}.doc-nt .tbl-tot tr.grand td{font-size:12.5px;font-weight:700;border-top:2px solid #000;padding:8px 10px;}' +
+        '.doc-nt .ttd-grid{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-top:22px;padding:0 10px;}.doc-nt .ttd-box{flex:1;text-align:center;font-size:11px;}.doc-nt .ttd-space{height:58px;}.doc-nt .ttd-name-filled{display:inline-block;padding:0 2px 2px 2px;border-bottom:1px solid #000;font-weight:700;}.doc-nt .ttd-line-empty{display:inline-block;width:150px;border-bottom:1px solid #000;}' +
+        '.doc-umum .meta-umum{margin:16px 0 24px 0;line-height:1.7;font-size:11.5px;}.doc-umum .ttd-umum{margin-top:48px;text-align:right;}.doc-umum .ttd-umum-in{display:inline-block;text-align:center;min-width:200px;}' +
+        '</style></head><body>' + pagesHtml + '</body></html>';
+
+      var w = window.open('', '_blank', 'width=920,height=740');
+      if (!w) { window.Toast.show('Popup diblokir browser. Izinkan pop-up untuk mencetak surat terpilih.', 'error'); return; }
+      w.document.open(); w.document.write(html); w.document.close(); w.focus();
+      setTimeout(function () { w.print(); }, 250);
+    });
+  }
+
   function bukaModalTerbitSukses(r) {
     var url = location.origin + location.pathname + '#/verifikasi?code=' + (r.verificationCode || '');
     var nt = r && r.notaTerkait;
@@ -577,9 +731,8 @@
         var trs = rows.map(function (r) {
           var stClass = r.status === 'TERBIT' ? 'badge-emerald' : r.status === 'DITARIK' ? 'badge-red' : 'badge-amber';
           var stDot = r.status === 'TERBIT' ? 'pulse-dot-emerald' : r.status === 'DITARIK' ? 'pulse-dot-red' : 'pulse-dot-amber';
-          var chk = r.kodeJenis === 'SJ'
-            ? '<input type="checkbox" class="sj-chk" value="' + window.esc(r.id) + '" title="Pilih untuk Cetak Massal SJ" />'
-            : (r.kodeJenis === 'NT' ? '<input type="checkbox" class="nt-chk" value="' + window.esc(r.id) + '" title="Pilih untuk Cetak Massal Nota" />' : '');
+          var chkCls = 'sk-chk' + (r.kodeJenis === 'SJ' ? ' sj-chk' : (r.kodeJenis === 'NT' ? ' nt-chk' : ''));
+          var chk = '<input type="checkbox" class="' + chkCls + '" value="' + window.esc(r.id) + '" title="Pilih untuk Cetak Sekaligus" />';
           return '<tr>' +
             '<td class="text-center">' + chk + '</td>' +
             '<td class="font-mono table-code">' + (r.nomorSurat
@@ -606,13 +759,14 @@
           '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
           '  <div><h1 class="h1">Daftar Surat Keluar</h1><p class="text-sm text-muted">19 jenis dokumen keluar dengan penomoran atomik global &amp; QR Code</p></div>' +
           '  <div class="flex flex-wrap gap-2">' +
+          '    <button type="button" class="btn btn-primary" id="btn-sk-print-selected">' + IKON_PRINT + ' Cetak Terpilih <span id="sk-sel-count"></span></button>' +
           '    <button type="button" class="btn btn-secondary" id="btn-sk-print-sj">' + window.ikon('download', 16) + ' Cetak Massal SJ (Mail Merge)</button>' +
           '    <button type="button" class="btn btn-secondary" id="btn-sk-print-nt">' + IKON_PRINT + ' Cetak Massal Nota</button>' +
           (isSuper ? '    <button type="button" class="btn btn-danger" id="btn-sk-reset-no">' + window.ikon('refresh', 16) + ' Reset Nomor</button>' : '') +
           (canEdit ? '    <a href="#/surat-keluar-form" class="btn btn-primary">' + window.ikon('plus', 16) + ' Buat / Terbitkan Surat</a>' : '') +
           '  </div>' +
           '</div>' +
-          '<div class="table-wrap"><table class="table"><thead><tr><th style="width:42px">Pilih</th><th>Nomor Surat</th><th>Jenis</th><th>Tanggal</th><th>Kepada</th><th>Perihal</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
+          '<div class="table-wrap"><table class="table"><thead><tr><th style="width:46px;text-align:center"><input type="checkbox" id="sk-chk-all" title="Pilih Semua" /></th><th>Nomor Surat</th><th>Jenis</th><th>Tanggal</th><th>Kepada</th><th>Perihal</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
       });
     },
     afterRender: function () {
@@ -632,6 +786,29 @@
           });
         };
       });
+      function updateSkSelCount() {
+        var chks = Array.prototype.slice.call(document.querySelectorAll('.sk-chk'));
+        var checked = chks.filter(function (c) { return c.checked; });
+        var cntEl = document.getElementById('sk-sel-count');
+        if (cntEl) cntEl.textContent = checked.length ? ('(' + checked.length + ')') : '';
+        var allChk = document.getElementById('sk-chk-all');
+        if (allChk) allChk.checked = chks.length > 0 && checked.length === chks.length;
+      }
+      var chkAllEl = document.getElementById('sk-chk-all');
+      if (chkAllEl) chkAllEl.onchange = function () {
+        document.querySelectorAll('.sk-chk').forEach(function (c) { c.checked = chkAllEl.checked; });
+        updateSkSelCount();
+      };
+      document.querySelectorAll('.sk-chk').forEach(function (c) {
+        c.onchange = updateSkSelCount;
+      });
+      var btnPrintSel = document.getElementById('btn-sk-print-selected');
+      if (btnPrintSel) btnPrintSel.onclick = function () {
+        var checkedIds = Array.prototype.slice.call(document.querySelectorAll('.sk-chk:checked')).map(function (c) { return c.value; });
+        var rowsAll = window._skRowsCache || [];
+        var targets = rowsAll.filter(function (r) { return checkedIds.indexOf(r.id) !== -1; });
+        cetakTerpilihGabungan(targets);
+      };
       var btnPrintSj = document.getElementById('btn-sk-print-sj');
       if (btnPrintSj) btnPrintSj.onclick = function () {
         var checkedIds = Array.prototype.slice.call(document.querySelectorAll('.sj-chk:checked')).map(function (c) { return c.value; });
