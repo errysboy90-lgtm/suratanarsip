@@ -480,22 +480,101 @@ var CC = {
     }
   };
 
+  function buildNotaDetailFromSj(sjRow, sjNomor) {
+    var sj = {};
+    try { sj = JSON.parse(sjRow.detailSj || '{}') || {}; } catch (e) { sj = {}; }
+    var items = (sj.items || []).filter(function (m) { return m && m.nama; }).map(function (m) {
+      return {
+        nama: String(m.nama || '').trim(),
+        qty: Number(m.qty || 0),
+        satuan: String(m.satuan || 'Pcs').trim(),
+        harga: 0
+      };
+    });
+    return JSON.stringify({
+      jenisForm: 'NOTA',
+      metodeBayar: 'Transfer Bank',
+      statusBayar: 'Belum Lunas',
+      alamat: String(sj.alamat || '').trim(),
+      telepon: '',
+      noPo: String(sjNomor || '').trim(),
+      items: items,
+      diskon: 0,
+      dpp: 0,
+      dppLainnya: 0,
+      ppn: 0,
+      dpUangMuka: 0,
+      catatan: '',
+      infoTransfer: '',
+      penerima: String(sj.penerimaNama || '').trim(),
+      mengetahuiNama: String(sj.mengetahuiNama || '').trim(),
+      mengetahuiJabatan: String(sj.mengetahuiJabatan || '').trim(),
+      penandatangan: String(sj.penandatangan || '').trim(),
+      penandatanganJabatan: String(sj.penandatanganJabatan || '').trim(),
+      sumberSjId: sjRow.id || '',
+      sumberSjNomor: sjNomor || ''
+    });
+  }
+
+  function buatNotaOtomatisDariSj(ctx, sjRow, langsungTerbit) {
+    var tgl = sjRow.tanggalSurat || CC.env.today();
+    var nomorNt = '';
+    var verNt = '';
+    if (langsungTerbit) {
+      nomorNt = alokasiNomorGlobal('NT', tgl);
+      verNt = CC.env.acak(10, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');
+    }
+    var perihalNt = /^nota\b/i.test(String(sjRow.perihal || ''))
+      ? sjRow.perihal
+      : ('Nota ' + (sjRow.perihal || sjRow.kepada || 'Pengiriman'));
+    var notaRow = {
+      id: CC.env.uuid(),
+      nomorSurat: nomorNt,
+      kodeJenis: 'NT',
+      tanggalSurat: tgl,
+      kontakId: sjRow.kontakId || '',
+      kepada: sjRow.kepada || '',
+      perihal: perihalNt,
+      pejabatTtdId: sjRow.pejabatTtdId || '',
+      status: langsungTerbit ? 'TERBIT' : 'DRAF',
+      qrCodeUrl: verNt ? ('?v=' + verNt) : '',
+      verificationCode: verNt,
+      alasanPublik: '',
+      scanUrl: '',
+      detailSj: buildNotaDetailFromSj(sjRow, sjRow.nomorSurat || ''),
+      createdBy: ctx.user.username,
+      deletedAt: ''
+    };
+    CC.env.db.insert('Surat_Keluar', [notaRow]);
+    if (langsungTerbit) {
+      catatInteraksi(notaRow.kontakId, 'SK', nomorNt, notaRow.perihal, tgl);
+      logAktivitas(ctx.user, 'TERBIT', 'SURAT_KELUAR', notaRow.id, 'Terbit Nota otomatis dari SJ ' + (sjRow.nomorSurat || '') + ': ' + nomorNt);
+    } else {
+      logAktivitas(ctx.user, 'CREATE_DRAF', 'SURAT_KELUAR', notaRow.id, 'Draf Nota otomatis dari SJ: ' + notaRow.perihal);
+    }
+    return notaRow;
+  }
+
   CC.A['addSuratKeluar'] = {
     roles: ['SUPER_ADMIN', 'ADMIN'], tulis: true,
     fn: function (ctx, p) {
       if (!p.kodeJenis || !p.perihal) throw err('VALIDATION', 'Jenis surat dan perihal wajib diisi.');
+      var tgl = p.tanggalSurat || CC.env.today();
+      var langsungTerbit = !!p.langsungTerbit;
+      var nomor = langsungTerbit ? alokasiNomorGlobal(p.kodeJenis, tgl) : '';
+      var verCode = langsungTerbit ? CC.env.acak(10, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789') : '';
       var row = {
         id: CC.env.uuid(),
-        nomorSurat: '', // BR-NOM-07: DRAF belum punya nomor
+        nomorSurat: nomor, // BR-NOM-07: DRAF belum punya nomor
         kodeJenis: p.kodeJenis,
-        tanggalSurat: p.tanggalSurat || CC.env.today(),
+        tanggalSurat: tgl,
         kontakId: p.kontakId || '',
         kepada: p.kepada || '',
         perihal: p.perihal,
         pejabatTtdId: p.pejabatTtdId || '',
-        status: 'DRAF',
-        qrCodeUrl: '',
-        verificationCode: '',
+        status: langsungTerbit ? 'TERBIT' : 'DRAF',
+        qrCodeUrl: verCode ? ('?v=' + verCode) : '',
+        verificationCode: verCode,
         alasanPublik: '',
         scanUrl: '',
         detailSj: p.detailSj || '',
@@ -503,8 +582,71 @@ var CC = {
         deletedAt: ''
       };
       CC.env.db.insert('Surat_Keluar', [row]);
-      logAktivitas(ctx.user, 'CREATE_DRAF', 'SURAT_KELUAR', row.id, 'Draf SK: ' + row.perihal);
-      return row;
+      if (langsungTerbit) {
+        catatInteraksi(row.kontakId, 'SK', nomor, row.perihal, tgl);
+        logAktivitas(ctx.user, 'TERBIT', 'SURAT_KELUAR', row.id, 'Terbit nomor: ' + nomor);
+      } else {
+        logAktivitas(ctx.user, 'CREATE_DRAF', 'SURAT_KELUAR', row.id, 'Draf SK: ' + row.perihal);
+      }
+      var hasil = Object.assign({}, row);
+      if (p.kodeJenis === 'SJ' && p.buatNotaOtomatis) {
+        hasil.notaTerkait = buatNotaOtomatisDariSj(ctx, row, langsungTerbit);
+      }
+      return hasil;
+    }
+  };
+
+  CC.A['simpanSuratJalanBatch'] = {
+    roles: ['SUPER_ADMIN', 'ADMIN'], tulis: true,
+    fn: function (ctx, p) {
+      var list = (p && Array.isArray(p.items)) ? p.items : [];
+      if (!list.length) throw err('VALIDATION', 'Daftar tujuan Surat Jalan batch tidak boleh kosong.');
+      var langsungTerbit = !!(p && p.langsungTerbit);
+      var buatNota = !!(p && p.buatNotaOtomatis);
+      var createdSj = [];
+      var createdNota = [];
+      list.forEach(function (it) {
+        if (!it || !it.kepada) return;
+        var tgl = it.tanggalSurat || (p && p.tanggalSurat) || CC.env.today();
+        var perihal = it.perihal || (p && p.perihal) || 'Pengiriman Barang';
+        var nomor = langsungTerbit ? alokasiNomorGlobal('SJ', tgl) : '';
+        var verCode = langsungTerbit ? CC.env.acak(10, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789') : '';
+        var row = {
+          id: CC.env.uuid(),
+          nomorSurat: nomor,
+          kodeJenis: 'SJ',
+          tanggalSurat: tgl,
+          kontakId: it.kontakId || '',
+          kepada: String(it.kepada || '').trim(),
+          perihal: perihal,
+          pejabatTtdId: it.pejabatTtdId || (p && p.pejabatTtdId) || '',
+          status: langsungTerbit ? 'TERBIT' : 'DRAF',
+          qrCodeUrl: verCode ? ('?v=' + verCode) : '',
+          verificationCode: verCode,
+          alasanPublik: '',
+          scanUrl: '',
+          detailSj: it.detailSj || '',
+          createdBy: ctx.user.username,
+          deletedAt: ''
+        };
+        CC.env.db.insert('Surat_Keluar', [row]);
+        if (langsungTerbit) {
+          catatInteraksi(row.kontakId, 'SK', nomor, row.perihal, tgl);
+          logAktivitas(ctx.user, 'TERBIT', 'SURAT_KELUAR', row.id, 'Terbit SJ batch: ' + nomor);
+        } else {
+          logAktivitas(ctx.user, 'CREATE_DRAF', 'SURAT_KELUAR', row.id, 'Draf SJ batch: ' + row.kepada);
+        }
+        createdSj.push(row);
+        if (buatNota) {
+          createdNota.push(buatNotaOtomatisDariSj(ctx, row, langsungTerbit));
+        }
+      });
+      return {
+        sjList: createdSj,
+        notaList: createdNota,
+        totalSj: createdSj.length,
+        totalNota: createdNota.length
+      };
     }
   };
 
@@ -1438,7 +1580,7 @@ var CC = {
   var FITUR_KATALOG = [
     { id: 'dashboard', label: 'Dashboard Ringkasan', icon: 'dashboard', menu: ['dashboard'], ubah: false, bawaan: { ADMIN: 'baca', STAFF: 'baca' }, baca: ['dash.data'], tulis: [] },
     { id: 'surat-masuk', label: 'Surat Masuk', icon: 'inbox', menu: ['surat-masuk', 'surat-masuk-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'crud' }, baca: ['getSuratMasukList', 'getSuratMasukById'], tulis: ['addSuratMasuk', 'updateSuratMasuk', 'deleteSuratMasuk'] },
-    { id: 'surat-keluar', label: 'Surat Keluar & Surat Jalan', icon: 'send', menu: ['surat-keluar', 'surat-keluar-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'baca' }, baca: ['getSuratKeluarList', 'getSuratKeluarById', 'getJenisSuratList', 'getMasterPejabat'], tulis: ['addSuratKeluar', 'updateSuratKeluarDraf', 'deleteSuratKeluarDraf', 'terbitkanSuratKeluar', 'tarikSuratKeluar'] },
+    { id: 'surat-keluar', label: 'Surat Keluar & Surat Jalan', icon: 'send', menu: ['surat-keluar', 'surat-keluar-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'baca' }, baca: ['getSuratKeluarList', 'getSuratKeluarById', 'getJenisSuratList', 'getMasterPejabat'], tulis: ['addSuratKeluar', 'simpanSuratJalanBatch', 'updateSuratKeluarDraf', 'deleteSuratKeluarDraf', 'terbitkanSuratKeluar', 'tarikSuratKeluar'] },
     { id: 'kontrak-keluar', label: 'Kontrak Keluar', icon: 'contract', menu: ['kontrak-keluar', 'kontrak-keluar-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'baca' }, baca: ['getKontrakKeluarList', 'getKontrakKeluarById'], tulis: ['addKontrakKeluar', 'updateKontrakKeluar', 'deleteKontrakKeluar'] },
     { id: 'kontrak-masuk', label: 'Kontrak Masuk', icon: 'contract', menu: ['kontrak-masuk', 'kontrak-masuk-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'baca' }, baca: ['getKontrakMasukList', 'getKontrakMasukById'], tulis: ['addKontrakMasuk', 'updateKontrakMasuk', 'deleteKontrakMasuk'] },
     { id: 'efaktur', label: 'E-Faktur Coretax', icon: 'receipt', menu: ['efaktur', 'efaktur-form'], ubah: true, bawaan: { ADMIN: 'crud', STAFF: 'baca' }, baca: ['getEFakturList', 'getEFakturById'], tulis: ['addEFaktur', 'updateEFaktur', 'deleteEFaktur'] },

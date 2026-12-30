@@ -394,6 +394,13 @@
 
   function bukaModalTerbitSukses(r) {
     var url = location.origin + location.pathname + '#/verifikasi?code=' + (r.verificationCode || '');
+    var nt = r && r.notaTerkait;
+    var ntBox = nt
+      ? '<div class="glass-card p-3 mb-3 flex items-center justify-between gap-2" style="border-color:rgba(16,185,129,0.5)">' +
+        '  <div style="text-align:left"><div class="text-xs text-muted">NOTA (NT) OTOMATIS TERHUBUNG</div><div class="font-mono text-sm" style="color:var(--emerald);font-weight:700">' + window.esc(nt.nomorSurat || '(Draf Nota)') + '</div></div>' +
+        (nt.nomorSurat ? '  <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-nota-terbit">Salin No. Nota</button>' : '') +
+        '</div>'
+      : '';
     window.Modal.open('Surat Keluar Berhasil Diterbitkan',
       '<div class="text-center">' +
       '  <div class="text-xs text-muted mb-2">NOMOR SURAT RESMI (OTOMATIS)</div>' +
@@ -401,6 +408,7 @@
       '    <span id="terbit-nomor-text" class="font-mono h3" style="color:var(--primary);user-select:all">' + window.esc(r.nomorSurat) + '</span>' +
       '    <button type="button" class="btn btn-primary btn-sm" id="btn-copy-nomor-terbit">Salin Nomor</button>' +
       '  </div>' +
+      ntBox +
       '  <div class="mb-3" style="display:inline-block">' + window.qrSvg(url, 150) + '</div>' +
       '  <div class="text-xs text-muted mb-3">Kode Verifikasi QR: <b class="font-mono" style="user-select:all">' + window.esc(r.verificationCode) + '</b></div>' +
       '  <div class="flex justify-center gap-2">' +
@@ -412,13 +420,19 @@
       function () {
         var pSj = document.getElementById('btn-print-sj-terbit');
         if (pSj) pSj.onclick = function () { cetakSuratJalanMassal([r]); };
+        var cNt = document.getElementById('btn-copy-nota-terbit');
+        if (cNt && nt && nt.nomorSurat) cNt.onclick = function () {
+          salinKeClipboard(nt.nomorSurat, function () {
+            window.Toast.show('Nomor Nota disalin: ' + nt.nomorSurat, 'success');
+          });
+        };
         document.getElementById('btn-copy-nomor-terbit').onclick = function () {
-          navigator.clipboard.writeText(r.nomorSurat || '').then(function () {
+          salinKeClipboard(r.nomorSurat || '', function () {
             window.Toast.show('Nomor surat disalin: ' + r.nomorSurat, 'success');
           });
         };
         document.getElementById('btn-copy-kode-terbit').onclick = function () {
-          navigator.clipboard.writeText(r.verificationCode || '').then(function () {
+          salinKeClipboard(r.verificationCode || '', function () {
             window.Toast.show('Kode verifikasi disalin: ' + r.verificationCode, 'success');
           });
         };
@@ -1084,14 +1098,17 @@
 
   // 4. FORM BUAT & TERBITKAN SURAT KELUAR (Terintegrasi Doc Engine)
   window.Router.daftar('surat-keluar-form', {
-    muat: function () { return [['getJenisSuratList', {}], ['getMasterPejabat', {}]]; },
+    muat: function () { return [['getJenisSuratList', {}], ['getMasterPejabat', {}], ['getSuratKeluarList', {}]]; },
     render: function (ctx) {
       return Promise.all([
         window.Q('getJenisSuratList', {}),
-        window.Q('getMasterPejabat', {})
+        window.Q('getMasterPejabat', {}),
+        window.Q('getSuratKeluarList', {}).catch(function () { return []; })
       ]).then(function (res) {
         if (ctx.basi()) return;
-        var jenis = (res[0] || []).slice(), pejabat = res[1] || [];
+        var jenis = (res[0] || []).slice(), pejabat = res[1] || [], allSk = res[2] || [];
+        var sjList = allSk.filter(function (x) { return x && x.kodeJenis === 'SJ'; });
+        ctx._sjList = sjList;
         if (!jenis.some(function (j) { return String(j.kodeJenis) === 'NT'; })) {
           jenis.push({ kodeJenis: 'NT', namaJenis: 'Nota', modul: 'SK', counterType: 'GLOBAL', isActive: 'true' });
         }
@@ -1099,6 +1116,12 @@
         var pOpts = pejabat.map(function (p) { return '<option value="' + window.esc(p.id) + '">' + window.esc(p.namaPejabat) + ' (' + window.esc(p.jabatan) + ')</option>'; }).join('');
         var sjTtdOpts = '<option value="">-- Kosongkan (Garis Tanda Tangan) --</option>' + pejabat.map(function (p) {
           return '<option value="' + window.esc(p.namaPejabat) + '" data-jabatan="' + window.esc(p.jabatan || '') + '">' + window.esc(p.namaPejabat) + ' — ' + window.esc(p.jabatan) + '</option>';
+        }).join('');
+        var sjPickOpts = '<option value="">-- Pilih Nomor Surat Jalan (SJ) untuk isi otomatis --</option>' + sjList.map(function (s) {
+          var nItems = 0;
+          try { nItems = ((JSON.parse(s.detailSj || '{}') || {}).items || []).length; } catch (e) { }
+          var lbl = (s.nomorSurat || '(Draf SJ)') + ' — ' + (s.kepada || '-') + ' (' + fmtTglId(s.tanggalSurat) + ', ' + nItems + ' barang)';
+          return '<option value="' + window.esc(s.id) + '">' + window.esc(lbl) + '</option>';
         }).join('');
 
         ctx.el.innerHTML =
@@ -1133,6 +1156,10 @@
           '        <button type="button" class="btn btn-secondary btn-sm" id="btn-sj-add-mat">+ Tambah Baris Material</button>' +
           '      </div>' +
           '      <div class="table-wrap mb-4"><table class="table"><thead><tr><th>Nama Material</th><th style="width:130px;min-width:115px">Qty</th><th style="width:100px">Satuan</th><th>Keterangan</th><th style="width:46px"></th></tr></thead><tbody id="sj-mat-body"></tbody></table></div>' +
+          '      <div class="p-3 glass-card mb-3" style="border-color:rgba(200,155,60,0.45)">' +
+          '        <label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" id="sj-link-nota" checked /> <b>Terhubung ke Nota (NT)</b> <span class="badge badge-emerald">Otomatis</span></label>' +
+          '        <p class="text-xs text-muted mt-1" style="margin-bottom:0">Saat disimpan, Nota (NT) langsung dibuat &amp; terisi otomatis dalam 1 eksekusi yang sama (tanggal, tujuan, alamat, No. PO = No. SJ, penanda tangan &amp; seluruh daftar barang).</p>' +
+          '      </div>' +
           '      <div class="p-3 glass-card" style="border-color:rgba(255,255,255,0.08)">' +
           '        <label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" id="sj-bulk-chk" /> <b>Mode Mail Merge — Terbitkan &amp; Cetak Banyak Tujuan Sekaligus</b></label>' +
           '        <div id="sj-bulk-area" class="mt-3" style="display:none">' +
@@ -1145,6 +1172,13 @@
           '      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
           '        <h3 class="h3" style="color:#eab308;margin:0">Form Khusus Nota Penjualan / Transaksi (NT)</h3>' +
           '        <button type="button" class="btn btn-secondary btn-sm" id="btn-nt-preview-print">' + IKON_PRINT + ' Pratinjau &amp; Cetak Nota</button>' +
+          '      </div>' +
+          '      <div class="glass-card p-3 mb-3" style="border-color:rgba(29,78,216,0.35)">' +
+          '        <div class="form-group" style="margin-bottom:0">' +
+          '          <label class="form-label" for="sk-nt-from-sj"><b>Tarik Data Otomatis dari Surat Jalan (Opsional)</b></label>' +
+          '          <select id="sk-nt-from-sj" class="form-control">' + sjPickOpts + '</select>' +
+          '          <div class="text-xs text-muted mt-1">Memilih nomor Surat Jalan langsung mengisi seluruh kolom Nota (tanggal, tujuan, alamat, No. PO, penanda tangan) dan daftar barang secara otomatis tanpa mengetik ulang.</div>' +
+          '        </div>' +
           '      </div>' +
           '      <div class="grid grid-2 gap-3 mb-3">' +
           '        <div class="glass-card p-3">' +
@@ -1198,7 +1232,7 @@
           '</div>';
       });
     },
-    afterRender: function () {
+    afterRender: function (ctx) {
       var mode = 'DRAF';
       document.getElementById('btn-sk-draf').onclick = function () { mode = 'DRAF'; };
       document.getElementById('btn-sk-terbit').onclick = function () { mode = 'TERBIT'; };
@@ -1356,6 +1390,47 @@
       if (document.getElementById('nt-ppn-auto')) document.getElementById('nt-ppn-auto').onclick = function () { hitungNota('fromDpp'); };
       if (document.getElementById('btn-nt-preview-print')) document.getElementById('btn-nt-preview-print').onclick = previewCetakNotaForm;
       if (btnPrintNota) btnPrintNota.onclick = previewCetakNotaForm;
+      var selFromSj = document.getElementById('sk-nt-from-sj');
+      if (selFromSj) selFromSj.onchange = function () {
+        var sjId = selFromSj.value;
+        if (!sjId) return;
+        var list = (ctx && ctx._sjList) || [];
+        var sj = list.filter(function (x) { return x.id === sjId; })[0];
+        if (!sj) return;
+        var det = {};
+        try { det = JSON.parse(sj.detailSj || '{}') || {}; } catch (e) { det = {}; }
+        if (sj.tanggalSurat && document.getElementById('sk-tgl')) document.getElementById('sk-tgl').value = String(sj.tanggalSurat).slice(0, 10);
+        if (sj.kepada && document.getElementById('sk-kepada')) document.getElementById('sk-kepada').value = sj.kepada;
+        if (document.getElementById('sk-perihal')) {
+          var pr = sj.perihal || sj.kepada || '';
+          document.getElementById('sk-perihal').value = /^nota\b/i.test(pr) ? pr : ('Nota ' + pr);
+        }
+        if (sj.pejabatTtdId && document.getElementById('sk-pejabat')) document.getElementById('sk-pejabat').value = sj.pejabatTtdId;
+        if (document.getElementById('nt-alamat')) document.getElementById('nt-alamat').value = det.alamat || '';
+        if (document.getElementById('nt-po')) document.getElementById('nt-po').value = sj.nomorSurat || '';
+        if (document.getElementById('nt-penerima')) document.getElementById('nt-penerima').value = det.penerimaNama || '';
+        var mengEl = document.getElementById('nt-mengetahui');
+        if (mengEl && det.mengetahuiNama) {
+          for (var mi = 0; mi < mengEl.options.length; mi++) {
+            if (mengEl.options[mi].value === det.mengetahuiNama) { mengEl.selectedIndex = mi; break; }
+          }
+        }
+        var ttdEl = document.getElementById('nt-ttd');
+        if (ttdEl && det.penandatangan) {
+          for (var ti = 0; ti < ttdEl.options.length; ti++) {
+            if (ttdEl.options[ti].value === det.penandatangan) { ttdEl.selectedIndex = ti; break; }
+          }
+        }
+        var sjItems = (det.items || []).filter(function (m) { return m && m.nama; });
+        if (ntBody && sjItems.length) {
+          ntBody.innerHTML = '';
+          sjItems.forEach(function (m) {
+            addNtRow(m.nama, Number(m.qty || 1), m.satuan || 'Pcs', 0);
+          });
+        }
+        hitungNota(true);
+        window.Toast.show('Data Nota & ' + sjItems.length + ' barang berhasil ditarik dari SJ ' + (sj.nomorSurat || '(Draf)') + '.', 'success');
+      };
       if (bulkChk) bulkChk.onchange = function () {
         if (bulkArea) bulkArea.style.display = bulkChk.checked ? 'block' : 'none';
         kepadaEl.required = !bulkChk.checked;
@@ -1387,11 +1462,12 @@
         var mengNama = document.getElementById('sj-mengetahui-nama') ? document.getElementById('sj-mengetahui-nama').value.trim() : '';
         var mengJab = document.getElementById('sj-mengetahui-jab') ? document.getElementById('sj-mengetahui-jab').value.trim() : '';
 
+        var linkNota = kode === 'SJ' && !!(document.getElementById('sj-link-nota') && document.getElementById('sj-link-nota').checked);
+
         if (kode === 'SJ' && bulkChk && bulkChk.checked) {
           var rawLines = (document.getElementById('sj-bulk-lines').value || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
           if (!rawLines.length) { window.Toast.show('Isi minimal 1 baris tujuan pada Mode Mail Merge.', 'error'); return; }
-          var createdList = [];
-          var chain = Promise.resolve();
+          var batchItems = [];
           rawLines.forEach(function (line) {
             var cols = line.indexOf('|') !== -1 ? line.split('|') : line.split('\t');
             var kpd = (cols[0] || '').trim();
@@ -1407,19 +1483,29 @@
               mengetahuiJabatan: mengJab,
               items: mats
             });
-            chain = chain.then(function () {
-              return window.T('addSuratKeluar', { kodeJenis: 'SJ', tanggalSurat: document.getElementById('sk-tgl').value, pejabatTtdId: pejabatId, kontakId: '', kepada: kpd, perihal: perihal, detailSj: det }).then(function (draf) {
-                if (mode === 'TERBIT') {
-                  return window.T('terbitkanSuratKeluar', { id: draf.id }).then(function (terbit) { createdList.push(terbit); });
-                }
-                createdList.push(draf);
-              });
+            batchItems.push({
+              tanggalSurat: document.getElementById('sk-tgl').value,
+              pejabatTtdId: pejabatId,
+              kontakId: '',
+              kepada: kpd,
+              perihal: perihal,
+              detailSj: det
             });
           });
-          chain.then(function () {
-            window.Toast.show(createdList.length + ' Surat Jalan berhasil diproses (Mail Merge)!', 'success');
+          if (!batchItems.length) { window.Toast.show('Isi minimal 1 baris tujuan yang valid.', 'error'); return; }
+          window.T('simpanSuratJalanBatch', {
+            items: batchItems,
+            tanggalSurat: document.getElementById('sk-tgl').value,
+            pejabatTtdId: pejabatId,
+            perihal: perihal,
+            langsungTerbit: mode === 'TERBIT',
+            buatNotaOtomatis: linkNota
+          }, { sesudah: [['getSuratKeluarList', {}], ['dash.data', {}], ['getPublicDashboard', {}]] }).then(function (res) {
+            var sjCreated = (res && res.sjList) || [];
+            var ntCount = (res && res.totalNota) || 0;
+            window.Toast.show(sjCreated.length + ' Surat Jalan' + (ntCount ? (' + ' + ntCount + ' Nota (NT) otomatis') : '') + ' berhasil diproses!', 'success');
             window.Router.go('surat-keluar');
-            setTimeout(function () { cetakSuratJalanMassal(createdList); }, 200);
+            setTimeout(function () { cetakSuratJalanMassal(sjCreated); }, 200);
           }).catch(function (err) { window.Toast.show(err.message, 'error'); });
           return;
         }
@@ -1443,14 +1529,23 @@
           kontakId: '',
           kepada: document.getElementById('sk-kepada').value.trim(),
           perihal: perihal,
-          detailSj: detailSj
+          detailSj: detailSj,
+          langsungTerbit: mode === 'TERBIT',
+          buatNotaOtomatis: linkNota
         };
-        window.T('addSuratKeluar', payload, { sesudah: [['getSuratKeluarList', {}]] }).then(function (draf) {
+        var sesudahList = mode === 'TERBIT'
+          ? [['getSuratKeluarList', {}], ['dash.data', {}], ['getPublicDashboard', {}]]
+          : [['getSuratKeluarList', {}]];
+        window.T('addSuratKeluar', payload, { sesudah: sesudahList }).then(function (hasil) {
           if (mode === 'TERBIT') {
-            return window.T('terbitkanSuratKeluar', { id: draf.id }, { sesudah: [['getSuratKeluarList', {}], ['dash.data', {}], ['getPublicDashboard', {}]] })
-              .then(function (terbit) { window.Router.go('surat-keluar'); setTimeout(function () { bukaModalTerbitSukses(terbit); }, 120); });
+            window.Router.go('surat-keluar');
+            setTimeout(function () { bukaModalTerbitSukses(hasil); }, 120);
+            return;
           }
-          window.Toast.show('Draf surat keluar disimpan.', 'success');
+          var msg = (hasil && hasil.notaTerkait)
+            ? 'Draf Surat Jalan & Draf Nota (NT) otomatis berhasil disimpan.'
+            : 'Draf surat keluar disimpan.';
+          window.Toast.show(msg, 'success');
           window.Router.go('surat-keluar');
         }).catch(function (err) { window.Toast.show(err.message, 'error'); });
       };
